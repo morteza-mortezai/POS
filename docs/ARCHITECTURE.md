@@ -3,6 +3,11 @@
 How Posnic is put together, and why. If you are about to change something and
 want to know what else it touches, start here.
 
+**Ghazal / extended fork docs:** structured architecture and localization
+analysis lives under [architecture/](architecture/SYSTEM_OVERVIEW.md),
+[localization/](localization/LOCALIZATION_OVERVIEW.md), and
+[product/](product/GHAZAL_PRODUCT_VISION.md).
+
 ## The shape of it
 
 Posnic is a point of sale that keeps working when the internet does not. That

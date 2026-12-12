@@ -2,6 +2,86 @@
 
 Posnic credits people, not software tools.
 
+## Project overview (this repository)
+
+Open-source **offline-first POS** (Electron + bundled MongoDB + in-process Express API + Gulp-built jQuery UI). The Ghazal (غزال) effort is a **Persian-first, Iran-market fork** of this codebase; treat upstream Posnic behavior as baseline unless a `docs/product/` or `docs/localization/` document records an intentional Ghazal change.
+
+## Technology stack
+
+| Layer | Stack |
+|-------|--------|
+| Desktop | Electron (`src/main.js`), Node ≥ 22.12 |
+| API | Express, Mongoose — `api/` |
+| UI | HTML modules, `PosnicPro` global, jQuery — `frontend/` |
+| Data | MongoDB database `PosnicPro` (local) |
+| Build | Gulp (`npm run prepare:frontend`), electron-builder |
+
+## Repository structure (entry points)
+
+| Path | Purpose |
+|------|---------|
+| `src/main.js` | Electron main process |
+| `src/server.js` | Boots API inside Electron |
+| `api/server.js` | Standalone API entry |
+| `frontend/gulpfile.js` | Frontend build |
+| `languages/<code>.json` | UI translations (`lang_*` keys) |
+| `languages/server/<code>.json` | API message catalogs |
+
+Detailed map: [docs/architecture/SYSTEM_OVERVIEW.md](docs/architecture/SYSTEM_OVERVIEW.md).
+
+## Development and testing commands
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Minimum before PRs:
+
+```bash
+cd api && npm test
+npm test                 # repo root desktop tests
+npm run check:attribution
+```
+
+Ghazal fork notes: [docs/development/DEVELOPMENT_GUIDE.md](docs/development/DEVELOPMENT_GUIDE.md).
+
+## Architecture rules (summary)
+
+Follow layered API naming and **do not rename persisted MongoDB fields** in routine PRs. Read `process.env.POSNIC_*` inside functions, not at module scope. New packaged `src/` files must appear in `package.json` `build.files`. Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Localization principles (Ghazal)
+
+- English source lives in HTML/JS; translations in `languages/`. Missing keys fall back to English — see [docs/TRANSLATING.md](docs/TRANSLATING.md).
+- Runtime: `PosnicPro.i18n` in `frontend/static/script/js/core/PosnicPro.js`.
+- Persian pack: `fa`, RTL, **not reviewed** until maintainers set `reviewed: true` in `frontend/gulpfile.js/config.js`.
+- Overview: [docs/localization/LOCALIZATION_OVERVIEW.md](docs/localization/LOCALIZATION_OVERVIEW.md).
+
+## RTL development principles
+
+- Direction from `PosnicPro.i18n.mark()` → `<html dir="rtl">` for `fa`, `ar`, `he`, `ur`, etc.
+- Global mirror: `frontend/static/style/css/rtl.css` (load last). Prefer **logical CSS** for new layout rules.
+- Guide: [docs/localization/RTL_IMPLEMENTATION_GUIDE.md](docs/localization/RTL_IMPLEMENTATION_GUIDE.md).
+
+## Monetary precision and Toman (Ghazal)
+
+- API policy: `api/src/utils/currency.js` (`currencyDigits`, `toMinor`/`fromMinor`). Sale totals are mostly **Number major units**; newer flows use **minor integers**.
+- **Do not** relabel Rial→Toman or scale amounts without an approved storage design: [docs/localization/TOMAN_CURRENCY_DESIGN.md](docs/localization/TOMAN_CURRENCY_DESIGN.md).
+- Integrity checks: `api/src/utils/money-invariants.js`, read-only `api/scripts/audit-money.js`.
+
+## Database safety
+
+- Default DB name `PosnicPro`; changing it breaks existing installs.
+- Money migrations require backup, `audit-money.js`, and sync manifest review.
+- Jalali is **display-only**; keep UTC `Date` storage unless a dedicated migration says otherwise — [docs/localization/JALALI_CALENDAR_DESIGN.md](docs/localization/JALALI_CALENDAR_DESIGN.md).
+
+## Documentation conventions
+
+- Ghazal architecture and localization docs live under `docs/architecture/`, `docs/localization/`, `docs/product/`, `docs/planning/`.
+- Mark unverified behavior as **NEEDS INVESTIGATION**. Distinguish **current** vs **proposed** behavior.
+- Do not duplicate [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); link to it.
+
+## Ghazal implementation restrictions
+
+- Preserve AGPL obligations and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) in distributed packages.
+- Branding: see [docs/product/BRANDING_CUSTOMIZATION.md](docs/product/BRANDING_CUSTOMIZATION.md) before changing `appId`, protocols, or database names.
+- Roadmap: [docs/planning/LOCALIZATION_ROADMAP.md](docs/planning/LOCALIZATION_ROADMAP.md).
+
 - Do not add an AI assistant, agent, model, bot, automation, coding tool, or
   generated-by footer as an author, contributor, co-author, reviewer,
   maintainer, credit, DCO sign-off, changelog credit, release-note credit,
