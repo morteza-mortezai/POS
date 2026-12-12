@@ -4994,7 +4994,8 @@ PosnicPro.i18n = {
                 'zh-sg': 'zh-cn', 'zh-hans-sg': 'zh-cn', 'zh-hant': 'zh-tw',
                 'zh-hant-tw': 'zh-tw', 'zh-hk': 'zh-tw', 'zh-mo': 'zh-tw',
                 'zh-hant-hk': 'zh-tw', 'zh-hant-mo': 'zh-tw', 'no': 'nb', 'no-no': 'nb',
-                'fil': 'tl', 'fil-ph': 'tl', 'iw': 'he', 'iw-il': 'he' };
+                'fil': 'tl', 'fil-ph': 'tl', 'iw': 'he', 'iw-il': 'he',
+                'fa-ir': 'fa', 'fa-af': 'fa' };
             if (aliases[tag] && byCode[aliases[tag]]) return byCode[aliases[tag]];
             var primary = tag.split('-')[0];
             if (byCode[primary]) return byCode[primary];
@@ -5380,6 +5381,17 @@ PosnicPro.i18n.ready = (function firstRun() {
             .then(function (list) {
                 var detected = PosnicPro.i18n.detect(list || []);
                 if (detected !== 'en') return PosnicPro.i18n.change(detected);
+                return fetch('languages/install-default.json')
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (def) {
+                        if (!def || !def.code || def.code === 'en') return;
+                        var offered = {};
+                        (list || []).forEach(function (l) {
+                            if (l && l.code) offered[String(l.code).toLowerCase()] = l.code;
+                        });
+                        var code = offered[String(def.code).toLowerCase()];
+                        if (code) return PosnicPro.i18n.change(code);
+                    });
             });
     return settle
         .then(function () { return PosnicPro.i18n.load(); })

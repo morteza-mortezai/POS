@@ -274,7 +274,7 @@ function buildLangPacks(cb) {
          * with them; a build without tests/ beside it simply carries no
          * number.
          */
-        const { shippedLanguages } = require('./config');
+        const { shippedLanguages, defaultInstallLanguage } = require('./config');
         let used = null;
         try {
             used = require(pathx.join(process.cwd(), '..', 'tests', 'tools', 'i18n-coverage.js')).keysUsed().used;
@@ -294,6 +294,16 @@ function buildLangPacks(cb) {
             return entry;
         });
         fsx.writeFileSync(pathx.join(outDir, 'index.json'), JSON.stringify(list), 'utf8');
+        if (defaultInstallLanguage) {
+            fsx.writeFileSync(
+                pathx.join(outDir, 'install-default.json'),
+                JSON.stringify({
+                    code: defaultInstallLanguage,
+                    locale: defaultInstallLanguage === 'fa' ? 'fa-IR' : defaultInstallLanguage,
+                }),
+                'utf8'
+            );
+        }
         cb();
     } catch (e) { cb(e); }
 }

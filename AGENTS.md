@@ -49,7 +49,7 @@ Follow layered API naming and **do not rename persisted MongoDB fields** in rout
 
 - English source lives in HTML/JS; translations in `languages/`. Missing keys fall back to English — see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - Runtime: `PosnicPro.i18n` in `frontend/static/script/js/core/PosnicPro.js`.
-- Persian pack: `fa`, RTL, **not reviewed** until maintainers set `reviewed: true` in `frontend/gulpfile.js/config.js`.
+- Persian pack: `fa` (locale `fa-IR`), RTL, Ghazal **first-install default** via `defaultInstallLanguage` / `languages/install-default.json`; **not reviewed** until maintainers set `reviewed: true` in `frontend/gulpfile.js/config.js`.
 - Overview: [docs/localization/LOCALIZATION_OVERVIEW.md](docs/localization/LOCALIZATION_OVERVIEW.md).
 
 ## RTL development principles

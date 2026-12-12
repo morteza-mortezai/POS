@@ -111,6 +111,17 @@ const LANGUAGES = [
    asked for: the default build offers everything, honestly labelled. */
 const reviewedOnly = process.env.POSNIC_REVIEWED_LANGUAGES_ONLY === '1';
 
+/*
+ * Language for a first-time install when the browser locale matches nothing
+ * this build ships. Ghazal targets Iran: Persian unless a build overrides with
+ * POSNIC_DEFAULT_LANGUAGE (empty string keeps upstream English behaviour).
+ */
+const defaultInstallLanguage = (() => {
+    if (process.env.POSNIC_DEFAULT_LANGUAGE === '') return null;
+    if (process.env.POSNIC_DEFAULT_LANGUAGE) return process.env.POSNIC_DEFAULT_LANGUAGE;
+    return 'fa';
+})();
+
 /* What this build actually offers. */
 const shippedLanguages = LANGUAGES.filter((l) => !reviewedOnly || l.reviewed);
 
@@ -128,6 +139,7 @@ module.exports = {
     LANGUAGES,
     shippedLanguages,
     reviewedOnly,
+    defaultInstallLanguage,
     langDir,
     publicDir,
     s,

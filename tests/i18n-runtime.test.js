@@ -476,7 +476,8 @@ test('browser language detection keeps Chinese scripts and language aliases dist
   const { PosnicPro } = loadI18n(dom, {});
   const offered = ['en', 'zh-CN', 'zh-TW', 'nb', 'tl', 'he'].map(code => ({ code }));
   for (const [locale, expected] of [['zh-Hant-HK', 'zh-TW'], ['zh-Hans', 'zh-CN'],
-    ['zh-TW', 'zh-TW'], ['zh', 'zh-CN'], ['fil-PH', 'tl'], ['no-NO', 'nb'], ['iw-IL', 'he']]) {
+    ['zh-TW', 'zh-TW'], ['zh', 'zh-CN'], ['fil-PH', 'tl'], ['no-NO', 'nb'], ['iw-IL', 'he'],
+    ['fa-IR', 'fa'], ['fa-AF', 'fa']]) {
     assert.equal(PosnicPro.i18n.detect(offered, [locale]), expected, locale);
   }
   dom.window.close();

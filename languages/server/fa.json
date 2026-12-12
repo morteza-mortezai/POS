@@ -1010,5 +1010,19 @@
   "Use a paired handset and a current print request.": "از یک گوشی جفت شده و یک درخواست چاپ فعلی استفاده کنید.",
   "Use the paired Cloud handset to check this print request.": "برای بررسی این درخواست چاپ از گوشی Cloud زوج شده استفاده کنید.",
   "Write access requires Cloud.": "دسترسی به نوشتن نیاز به ابر دارد.",
-  "Your role cannot view sales totals.": "نقش شما نمی تواند مجموع فروش را مشاهده کند."
+  "Your role cannot view sales totals.": "نقش شما نمی تواند مجموع فروش را مشاهده کند.",
+  "AI Assist help is disabled for your role.": "راهنمای AI Assist برای نقش شما غیرفعال است.",
+  "Choose an available AI Assist model.": "یک مدل در دسترس AI Assist را انتخاب کنید.",
+  "Contact Posnic Support to enable advanced models for this shop.": "برای فعال‌سازی مدل‌های پیشرفته در این فروشگاه با پشتیبانی پوزنیک تماس بگیرید.",
+  "Item read access and AI Assist insights are required.": "دسترسی خواندن کالا و بینش‌های AI Assist لازم است.",
+  "Purchase write permission and AI Assist purchase orders are required.": "مجوز ثبت خرید و سفارش‌های خرید AI Assist لازم است.",
+  "Report access is required to view tax payable.": "برای دیدن مالیات پرداختنی دسترسی به گزارش لازم است.",
+  "Run the sales report again for this outlet.": "گزارش فروش را برای این شعبه دوباره اجرا کنید.",
+  "Sales read access is required.": "دسترسی خواندن فروش لازم است.",
+  "Sales report access is required.": "دسترسی به گزارش فروش لازم است.",
+  "Sign in to POS to use AI Assist.": "برای استفاده از AI Assist وارد POS شوید.",
+  "The application model is unavailable. Check AI Assist settings.": "مدل کاربرد در دسترس نیست. تنظیمات AI Assist را بررسی کنید.",
+  "This model is unavailable for this shop.": "این مدل برای این فروشگاه در دسترس نیست.",
+  "Unsupported reasoning effort for this model.": "تلاش استدلال برای این مدل پشتیبانی نمی‌شود.",
+  "Your role needs sales and receipt reprint permission.": "نقش شما به مجوز فروش و چاپ مجدد رسید نیاز دارد."
 }

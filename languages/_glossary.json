@@ -1314,7 +1314,7 @@
       "hi": "खरीद",
       "ml": "വാങ്ങൽ",
       "kn": "ಖರೀದಿ",
-      "te": "కొనుగోలు",
+      "te": "కొనుగోলు",
       "si": "මිලදී ගැනීම",
       "ne": "खरिद",
       "ar": "شراء",
@@ -1326,7 +1326,8 @@
       "sw": "Manunuzi",
       "de": "Einkauf",
       "nl": "Inkoop",
-      "it": "Acquisto"
+      "it": "Acquisto",
+      "fa": "خرید"
     },
     "Purchases": {
       "ta": "கொள்முதல் ஆர்டர்கள்",
@@ -2547,7 +2548,8 @@
       "sw": "Dashibodi",
       "de": "Übersicht",
       "nl": "Dashboard",
-      "it": "Cruscotto"
+      "it": "Cruscotto",
+      "fa": "داشبورد"
     },
     "Home": {
       "ta": "முகப்பு பக்கம்",
@@ -2566,7 +2568,8 @@
       "sw": "Mwanzo",
       "de": "Start",
       "nl": "Start",
-      "it": "Home"
+      "it": "Home",
+      "fa": "خانه"
     },
     "Cash Register": {
       "ta": "பண ரிஜிஸ்டர்",
@@ -2585,7 +2588,14 @@
       "sw": "Sanduku la fedha",
       "de": "Kasse",
       "nl": "Kassa",
-      "it": "Cassa"
+      "it": "Cassa",
+      "fa": "صندوق"
+    },
+    "Employee": {
+      "fa": "کارمند"
+    },
+    "Cashier": {
+      "fa": "صندوقدار"
     },
     "Recycle Bin": {
       "ta": "மறுசுழற்சி தொட்டி",

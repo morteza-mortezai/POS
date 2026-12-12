@@ -19,13 +19,15 @@ Upstream contributor guide: [TRANSLATING.md](../TRANSLATING.md).
 | Item names | Per-item translations in DB — [ITEM_LANGUAGES.md](../ITEM_LANGUAGES.md) |
 | Receipt scripts | Separate font/rendering path — [RECEIPT-LANGUAGES.md](../RECEIPT-LANGUAGES.md) |
 
-## Persian (`fa`) status (verified Dec 2025 workspace)
+## Persian (`fa`) status (Ghazal foundation)
 
 | Item | Status |
 |------|--------|
+| Language code | **`fa`** in packs; BCP 47 locale **`fa-IR`** in `languages/install-default.json` |
 | Registered in language picker | Yes — `{ code: 'fa', name: 'فارسی', …, dir: 'rtl' }` in `config.js` |
-| `reviewed` flag | **`false`** (beta / machine-assisted) |
-| UI key coverage | ~**5357** / **5434** `lang_*` keys filled in `languages/fa.json`; **~77** empty/missing → English fallback |
+| New-install default (Ghazal) | **`fa`** when browser locale matches nothing shipped — `defaultInstallLanguage` in `frontend/gulpfile.js/config.js`; override with `POSNIC_DEFAULT_LANGUAGE=` (empty) for upstream English behaviour |
+| `reviewed` flag | **`false`** until native-speaker sign-off (not beta-blocked in default builds) |
+| UI key coverage | Regenerate: `node tests/tools/i18n-coverage.js --worksheet fa` — targets **100%** of keys in `languages/_english.json` |
 | RTL document direction | **Yes** — `fa` ∈ `PosnicPro.i18n._rtl` |
 | Receipt proof sample | `tests/fixtures/receipt-languages.json` includes `fa` |
 | Dedicated Noto Persian font in `src/fonts/manifest.json` | **No** — Arabic Noto used for RTL receipts per RECEIPT-LANGUAGES.md |
@@ -65,12 +67,22 @@ Changing language via `PosnicPro.i18n.select(href)` clears cached dict and serve
 - Customer menu / order microsites (`menu/`, `order/`)
 - Summernote Persian: `summernote-fa-IR.js` (plugin only)
 
-## Ghazal principles (target — not current code)
+## Ghazal principles
 
-1. **fa-IR** as default for new Ghazal installs (detection + setup wizard defaults).
-2. **Persian reviewed** pack — flip `reviewed: true` only after native speaker sign-off.
-3. **Terminology glossary** — extend `_glossary.json` for Iranian retail terms before bulk translation edits.
+1. **fa-IR** preference: `fa-IR` / `fa-AF` browser tags map to pack **`fa`**; first run reads `languages/install-default.json` when detection would stay on English.
+2. **Persian reviewed** pack — flip `reviewed: true` in `config.js` only after native speaker sign-off.
+3. **Terminology glossary** — Iranian retail terms in `languages/_glossary.json` (کالا، مشتری، فاکتور، …); seed with `node tests/tools/seed-from-glossary.js` without overwriting hand edits.
 4. **Do not** raise coverage by copying English into empty keys.
+
+### Verifying completeness
+
+```bash
+node tests/tools/i18n-coverage.js --worksheet fa
+node tests/tools/check-translations.js
+npm test -- tests/i18n.test.js tests/i18n-runtime.test.js tests/translation-checks.test.js tests/translation-quality.test.js tests/ghazal-default-language.test.js
+```
+
+Empty `fa` values and missing keys fall back to English in `PosnicPro.i18n.t()` — the worksheet lists gaps with screen context.
 
 ## Related documents
 
