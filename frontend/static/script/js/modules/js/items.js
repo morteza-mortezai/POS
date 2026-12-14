@@ -2,6 +2,9 @@ function itemHsnAvailable() {
     return ['india', 'in', 'ind'].includes(String(PosnicPro.local.get('country_setting') || '').trim().toLowerCase());
 }
 PosnicPro.items = {
+    displayMoney: function (n) {
+        return PosnicPro.formatMoney(Number(n) || 0);
+    },
     itemStatus: '',
     imageParams: [],
     form_data: new FormData(),
@@ -702,8 +705,8 @@ PosnicPro.items = {
                     + '<td class="i-col-category">' + esc(r.category_name || '-') + '</td>'
                     + '<td class="i-col-supplier">' + esc(r.supplier_name || '-') + '</td>'
                     + '<td class="text-right">' + stockCell + '</td>'
-                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? cur + '&nbsp;' + cost.toFixed(2) : '-') + '</td>'
-                    + '<td class="text-right i-col-price">' + cur + '&nbsp;' + sell.toFixed(2) + '</td>'
+                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? PosnicPro.items.displayMoney(cost) : '-') + '</td>'
+                    + '<td class="text-right i-col-price">' + PosnicPro.items.displayMoney(sell) + '</td>'
                     + '<td class="text-right i-col-margin">' + marginCell + '</td>'
                     + '<td class="text-right i-col-tax q-muted">' + taxCell + '</td>'
 
@@ -840,10 +843,10 @@ PosnicPro.items = {
             + '<div class="s-stat"><div class="s-stat-value"' + (low ? ' style="color: var(--theme-danger-color, #c0392b);"' : '') + '>'
             + (tracked ? esc(d.available_quantity) + ' ' + esc(d.unit || 'qty') : '\u2014') + '</div>'
             + '<div class="s-stat-label">' + (tracked ? 'In stock' + (low ? ' \u00b7 low' : '') : 'Not tracked') + '</div></div>'
-            + '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + sell.toFixed(2) + '</div>'
+            + '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.items.displayMoney(sell) + '</div>'
             + '<div class="s-stat-label"><lang class="lang_selling_price_2">Selling price</lang></div></div>'
             + (cost > 0
-                ? '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + cost.toFixed(2) + '</div>'
+                ? '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.items.displayMoney(cost) + '</div>'
                     + '<div class="s-stat-label"><lang class="lang_companyamount_title">Cost</lang></div></div>'
                 : '')
             + (margin !== null
@@ -863,7 +866,7 @@ PosnicPro.items = {
         }
         if (real(d.supplier_name)) { pricingBits += '<div class="q-muted">Supplier: ' + esc(d.supplier_name) + '</div>'; }
         var pricing = '<div class="q-block"><div class="q-label"><lang class="lang_pricing_supply">Pricing &amp; supply</lang></div>'
-            + '<div>MRP ' + cur + '&nbsp;' + (Number(d.mrp_price || d.selling_price) || 0).toFixed(2) + '</div>'
+            + '<div>MRP ' + PosnicPro.items.displayMoney(d.mrp_price || d.selling_price) + '</div>'
             + pricingBits
             + '</div>';
         var record = '<div class="q-block"><div class="q-label"><lang class="lang_on_record">On record</lang></div>'
@@ -1674,9 +1677,10 @@ PosnicPro.items = {
             $('#stock-access-item').html(PosnicPro.i18n.t('lang_off_2', 'OFF'));
         }
 
-        $('#item_view_mrpprice').number(data.mrp_price, 2);
-        $('#item_view_companyprice').number(data.company_price, 2);
-        $('#item_view_sellingprice').number(data.selling_price, 2);
+        var moneyDigits = PosnicPro.moneyDigits();
+        $('#item_view_mrpprice').number(data.mrp_price, moneyDigits);
+        $('#item_view_companyprice').number(data.company_price, moneyDigits);
+        $('#item_view_sellingprice').number(data.selling_price, moneyDigits);
         var image_path = (data.image && data.image !== "item.svg") ? data.image : 'static/images/default/item.svg';
         $('.itemimageview').attr('src', image_path);
         $('.itemimageview').attr('onerror', "this.onerror=null;this.src='static/images/default/item.svg';");
@@ -4214,7 +4218,7 @@ PosnicPro.itemdetails = {
                         let updateDate = rawDate ? PosnicPro.convertDate(rawDate) : '';
                         let trow = '<tr> <td scope="row" data-label="#">' + row_no + '</td> <td data-label="Sale">' + row.sales_id + '</td> <td class="export-date" data-label="Date">' + updateDate + '</td> <td class="text-center" data-label="Process"><span class="' + process_class + '">' + (row.sale_process || 'Add') + '</span></td> <td class="text-center text-danger" data-label="Return qty">' + returnQty + '</td> <td class="text-right text-danger" data-label="Return total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowReturnTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td><td class="text-center text-success" data-label="Qty">' + salesQty + '</td><td class="text-right text-success" data-label="Total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowSaleTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td></tr>';
                         $('#view_itemdetails').children('tbody').append(trow);
-                        $('span.number').number(true, 2);
+                        $('span.number').number(true, PosnicPro.moneyDigits());
                     }
                     let total = 0;
                     $('.item_details_totalsale').html('0');
@@ -4370,7 +4374,7 @@ PosnicPro.itemdetails = {
                 .replace(/"/g, '&quot;');
         };
         var show = function (v, type) {
-            if (type === 'money') return currency + '&nbsp;' + (Number(v) || 0).toFixed(2);
+            if (type === 'money') return PosnicPro.items.displayMoney(v);
             if (type === 'percent') return (Number(v) || 0) + '%';
             var t = esc(v);
             return t === '' ? '<span class="text-muted">-</span>' : t;
@@ -4391,9 +4395,11 @@ PosnicPro.itemdetails = {
             if (type === 'money' || type === 'percent') {
                 var oldN = Number(r.old_value) || 0;
                 var newN = Number(r.new_value) || 0;
+                var delta = Math.abs(newN - oldN);
+                var deltaText = type === 'money' ? PosnicPro.formatMoneyAmount(delta) : delta.toFixed(2);
                 change = (newN >= oldN)
-                    ? '<span class="text-success"><i class="feather icon-arrow-up"></i> ' + (newN - oldN).toFixed(2) + '</span>'
-                    : '<span class="text-danger"><i class="feather icon-arrow-down"></i> ' + (oldN - newN).toFixed(2) + '</span>';
+                    ? '<span class="text-success"><i class="feather icon-arrow-up"></i> ' + deltaText + '</span>'
+                    : '<span class="text-danger"><i class="feather icon-arrow-down"></i> ' + deltaText + '</span>';
             }
 
             var rawDate = r.date || r.created_date || r.updated_date;

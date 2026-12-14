@@ -1,6 +1,6 @@
 # Toman currency design (Ghazal)
 
-**Status:** design document only — Posnic today uses **configurable shop currency** with ISO-oriented metadata and **does not implement Toman**.
+**Status:** Ghazal implements **Option B** (store Toman, display Toman) for new Iranian branches — see [MONETARY_AUDIT.md](MONETARY_AUDIT.md). Upstream Posnic without Ghazal defaults still uses configurable ISO-oriented currency.
 
 ## Executive summary
 
@@ -16,13 +16,13 @@ Ghazal must choose an explicit **amount semantics** contract and migrate existin
 
 ### Configuration surfaces
 
-| Surface | Location |
-|---------|----------|
-| Settings UI | `frontend/static/script/js/modules/js/settings.js` — `currencyText`, `currency_type`, `currencySign` in `localStorage` |
-| Reference list | `frontend/static/json/currency.json` — includes "Iran Rial" entry (HTML entity &#65020;) |
-| Branch persistence | `api/src/models/setting.model.js` — `currency`, `currency_text`, `currency_type`, `currency_value[]` |
-| API utility | `api/src/utils/currency.js` + `api/src/utils/currency-label.js` |
-| Browser helper | `frontend/static/script/js/core/captain-money.js` (parallel to API currency util) |
+| Surface            | Location                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Settings UI        | `frontend/static/script/js/modules/js/settings.js` — `currencyText`, `currency_type`, `currencySign` in `localStorage` |
+| Reference list     | `frontend/static/json/currency.json` — includes "Iran Rial" entry (HTML entity &#65020;)                               |
+| Branch persistence | `api/src/models/setting.model.js` — `currency`, `currency_text`, `currency_type`, `currency_value[]`                   |
+| API utility        | `api/src/utils/currency.js` + `api/src/utils/currency-label.js`                                                        |
+| Browser helper     | `frontend/static/script/js/core/captain-money.js` (parallel to API currency util)                                      |
 
 ### `policy(setting)` behavior (`api/src/utils/currency.js`)
 
@@ -50,17 +50,17 @@ Services use `toMinor` / `fromMinor` / `totalMinor` for captain payments, guest 
 
 ## Questions answered
 
-| Question | Answer |
-|----------|--------|
-| Internal representation | Mostly **major-unit Number** on sale/item documents; increasing use of **integer minor** + `currencyDigits` on snapshots |
-| Integers vs floats | **Float `Number`** in MongoDB for legacy totals; minor integers in newer subdocuments |
-| Currency configurable? | **Yes** — per shop/branch settings |
-| Formatting centralized? | **Partially** — `currency.js` / `captain-money.js`, but many ad-hoc concatenations remain |
-| Decimal places configurable? | **Via `currencyDigits`** inferred or stored; branch validation allows **0–3** in some services (`business-summary-preparer.js`) |
-| Where displayed? | Essentially all modules showing money — sales, reports, receipts, PDF, captain, shelf labels |
-| All amounts Rial? | **No** — India-first defaults (₹, INR); Iran only as selectable reference currency |
-| Display change without storage? | **Can mislead** operators and break integration if factor ≠ operator mental model |
-| Third-party integrations | Extensions / payment connectors carry `currencyCode` / `currencyDigits` — expect consistency (`api/src/services/extension-payments.js`) |
+| Question                        | Answer                                                                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Internal representation         | Mostly **major-unit Number** on sale/item documents; increasing use of **integer minor** + `currencyDigits` on snapshots                |
+| Integers vs floats              | **Float `Number`** in MongoDB for legacy totals; minor integers in newer subdocuments                                                   |
+| Currency configurable?          | **Yes** — per shop/branch settings                                                                                                      |
+| Formatting centralized?         | **Partially** — `currency.js` / `captain-money.js`, but many ad-hoc concatenations remain                                               |
+| Decimal places configurable?    | **Via `currencyDigits`** inferred or stored; branch validation allows **0–3** in some services (`business-summary-preparer.js`)         |
+| Where displayed?                | Essentially all modules showing money — sales, reports, receipts, PDF, captain, shelf labels                                            |
+| All amounts Rial?               | **No** — India-first defaults (₹, INR); Iran only as selectable reference currency                                                      |
+| Display change without storage? | **Can mislead** operators and break integration if factor ≠ operator mental model                                                       |
+| Third-party integrations        | Extensions / payment connectors carry `currencyCode` / `currencyDigits` — expect consistency (`api/src/services/extension-payments.js`) |
 
 ---
 
@@ -82,29 +82,29 @@ Services use `toMinor` / `fromMinor` / `totalMinor` for captain payments, guest 
 
 ### Option A — Store Rial, display Toman (conservative for ISO)
 
-| Layer | Value |
-|-------|-------|
-| Storage | Integer **Rial** or decimal Rial with `currencyDigits: 0` |
-| `currencyCode` | `IRR` |
-| Display | Divide by 10 for Toman labels only in formatters |
-| Risk | Operator entry must be clearly labeled "amount in Rial" or convert on input |
+| Layer          | Value                                                                       |
+| -------------- | --------------------------------------------------------------------------- |
+| Storage        | Integer **Rial** or decimal Rial with `currencyDigits: 0`                   |
+| `currencyCode` | `IRR`                                                                       |
+| Display        | Divide by 10 for Toman labels only in formatters                            |
+| Risk           | Operator entry must be clearly labeled "amount in Rial" or convert on input |
 
 ### Option B — Store Toman, display Toman (operator-friendly)
 
-| Layer | Value |
-|-------|-------|
-| Storage | Integer **Toman** (custom convention) |
+| Layer          | Value                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Storage        | Integer **Toman** (custom convention)                                                                                    |
 | `currencyCode` | Keep `IRR` in integration fields OR introduce internal `amount_unit: 'toman'` metadata (**schema change — sync impact**) |
-| Display | No division |
-| Risk | Export to IRR-only government systems requires ×10 at boundary |
+| Display        | No division                                                                                                              |
+| Risk           | Export to IRR-only government systems requires ×10 at boundary                                                           |
 
 ### Option C — Store minor Rial integers (align with captain-money)
 
-| Layer | Value |
-|-------|-------|
-| Storage | `amountMinor` in Rial (0 decimal) |
-| Display | Toman = `amountMinor / 10` formatted with 0 decimals |
-| Risk | Requires broad migration from legacy `sales_total` floats |
+| Layer   | Value                                                     |
+| ------- | --------------------------------------------------------- |
+| Storage | `amountMinor` in Rial (0 decimal)                         |
+| Display | Toman = `amountMinor / 10` formatted with 0 decimals      |
+| Risk    | Requires broad migration from legacy `sales_total` floats |
 
 **Ghazal should pick one option in product planning** and document it in install wizard + settings ([IRAN_MARKET_REQUIREMENTS.md](../product/IRAN_MARKET_REQUIREMENTS.md)).
 

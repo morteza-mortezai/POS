@@ -1419,6 +1419,14 @@ PosnicPro.users = {
                         PosnicPro.local.set('currencySign', response.data['currency_type']);
                         PosnicPro.local.set('userplan', response.data['plan']);
                         PosnicPro.users.insertLocalStorage(response);
+                        PosnicPro.rememberMoneyPolicy(
+                            {
+                                currency_type: response.data.currency_type,
+                                currency_text: response.data.currency_text,
+                                currency_amount_unit: response.data.currency_amount_unit,
+                            },
+                            response.data.branchId
+                        );
                         PosnicPro.local.set('countryStateStorage', '');
                         PosnicPro.local.set('useBranchForm', true);
                         PosnicPro.local.set('language', '');

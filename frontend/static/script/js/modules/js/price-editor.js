@@ -326,7 +326,7 @@
       .join("");
   }
   function number(n) {
-    return Number(n || 0).toFixed(2);
+    return PosnicPro.formatMoneyAmount(Number(n) || 0);
   }
   function count() {
     var total = Object.keys(draft).length;

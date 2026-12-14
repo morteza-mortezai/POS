@@ -596,9 +596,10 @@
   },
   {
    "id": 100,
-   "value": "Iran Rial / IRR or ﷼",
+   "value": "Iran Toman / IRR or تومان",
    "text": "IRR",
-   "symbol": "﷼"
+   "symbol": "تومان",
+   "amountUnit": "toman"
   },
   {
    "id": 101,

@@ -56,6 +56,8 @@ const branchSchema = new Schema(
     pincode: { type: String },
     currency_text: { type: String },
     currency_value: { type: Array, default: [] },
+    /** Ghazal: internal amount semantics (`toman`); not an ISO currency code. */
+    currency_amount_unit: { type: String },
     currency: { type: String },
     time_zone: { type: String, default: 'Asia/Calcutta' },
     branch_gstin_number: { type: String },

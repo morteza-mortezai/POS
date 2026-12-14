@@ -13,7 +13,13 @@ module.exports = function branchRegional(data) {
   if (data.currency_text && !selected) throw new Error('Choose a valid currency');
   const unit = selected || (code === 'IN' ? currency.find((item) => item.text === 'INR') : null);
   if (!unit) throw new Error('Choose a valid currency');
-  const timezone = data.time_zone || (country?.sortname === 'IN' ? 'Asia/Kolkata' : 'UTC');
+  const timezone =
+    data.time_zone ||
+    (country?.sortname === 'IN'
+      ? 'Asia/Kolkata'
+      : country?.sortname === 'IR'
+        ? 'Asia/Tehran'
+        : 'UTC');
   try {
     new Intl.DateTimeFormat('en', { timeZone: timezone });
   } catch (cause) {
@@ -35,7 +41,7 @@ module.exports = function branchRegional(data) {
   if (tax.length > 100 || (tax && !taxProfiles.registrationValid(profile, tax))) {
     throw new Error('Enter a valid ' + profile.registration.label);
   }
-  return {
+  const regional = {
     currency: unit.symbol,
     currency_text: unit.value,
     currency_type: data.currency_type === unit.text ? unit.text : unit.symbol,
@@ -49,4 +55,6 @@ module.exports = function branchRegional(data) {
     website: typeof data.website === 'string' ? data.website.trim().slice(0, 50) : '',
     pincode: typeof data.pincode === 'string' ? data.pincode.trim().slice(0, 15) : '',
   };
+  if (unit.amountUnit) regional.currency_amount_unit = String(unit.amountUnit).trim().toLowerCase();
+  return regional;
 };

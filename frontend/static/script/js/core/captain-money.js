@@ -1,6 +1,47 @@
 /* Currency metadata and decimal/minor-unit conversion shared by Captain and POS. */
 (function (host) {
   'use strict';
+
+  /** Ghazal internal amount unit — not ISO 4217. */
+  const CURRENCY_AMOUNT_UNIT_TOMAN = 'toman';
+  /** ISO code used at integration boundaries when the shop stores Toman. */
+  const INTEGRATION_CURRENCY_IRR = 'IRR';
+
+  function normalizeAmountUnit(value) {
+    const unit = String(value ?? '')
+      .trim()
+      .toLowerCase();
+    return unit === CURRENCY_AMOUNT_UNIT_TOMAN ? CURRENCY_AMOUNT_UNIT_TOMAN : '';
+  }
+
+  function inferAmountUnit(value = {}) {
+    const explicit = normalizeAmountUnit(
+      value.currency_amount_unit ??
+        value.currencyAmountUnit ??
+        value.amountUnit ??
+        value.amount_unit
+    );
+    if (explicit) return explicit;
+    const text = [
+      value.currency_text,
+      value.currency_type,
+      value.currency,
+      value.currencyCode,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    if (/toman|تومان/i.test(text)) return CURRENCY_AMOUNT_UNIT_TOMAN;
+    return '';
+  }
+
+  function displayLocale(setting = {}, options = {}) {
+    if (options.locale) return options.locale;
+    const lang = host.document?.documentElement?.lang;
+    if (lang) return lang;
+    if (inferAmountUnit(setting) === CURRENCY_AMOUNT_UNIT_TOMAN) return 'fa-IR';
+    return undefined;
+  }
+
   function policy(value = {}) {
     if (typeof value === 'string') value = { currency: value };
     const text = [
@@ -18,30 +59,37 @@
     const code =
       (text.match(/\b[A-Z]{3}\b/g) || []).find((part) => !supported.size || supported.has(part)) ||
       '';
+    const amountUnit = inferAmountUnit(value);
     const explicit = value.currencyDigits ?? value.currency_digits;
-    const digits =
+    let digits =
       Number.isInteger(explicit) && explicit >= 0 && explicit <= 4
         ? explicit
-        : code
-          ? new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions()
-              .maximumFractionDigits
-          : 2;
-    const symbol = String(
+        : amountUnit === CURRENCY_AMOUNT_UNIT_TOMAN
+          ? 0
+          : code
+            ? new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions()
+                .maximumFractionDigits
+            : 2;
+    let symbol = String(
       value.currencySymbol ??
         value.currency_symbol ??
         value.currency ??
         value.currency_type ??
-        (code || '')
+        (amountUnit === CURRENCY_AMOUNT_UNIT_TOMAN ? 'تومان' : code || '')
     )
       .split('')
       .filter((character) => character.charCodeAt(0) >= 32 && !'<>&"\''.includes(character))
       .join('')
       .slice(0, 32);
+    if (amountUnit === CURRENCY_AMOUNT_UNIT_TOMAN && !symbol) symbol = 'تومان';
     return {
       currencyCode: code,
       currencyDigits: digits,
       currencySymbol: symbol,
       currency: symbol,
+      currencyAmountUnit: amountUnit,
+      integrationCurrencyCode:
+        amountUnit === CURRENCY_AMOUNT_UNIT_TOMAN ? INTEGRATION_CURRENCY_IRR : code,
       factor: 10 ** digits,
     };
   }
@@ -73,9 +121,50 @@
     if (!Number.isSafeInteger(value)) throw new Error('Invalid amount');
     return value / policy(setting).factor;
   }
+
+  /** Convert stored Toman major/minor amounts to Rial minor for IRR-only integrations. */
+  function toIntegrationMinor(value, setting = {}) {
+    const p = policy(setting);
+    const minor = Number.isInteger(value) ? value : toMinor(value, p);
+    if (p.currencyAmountUnit === CURRENCY_AMOUNT_UNIT_TOMAN) return minor * 10;
+    return minor;
+  }
+  function fromIntegrationMinor(value, setting = {}) {
+    if (!Number.isInteger(value)) throw new Error('Invalid amount');
+    const p = policy(setting);
+    if (p.currencyAmountUnit === CURRENCY_AMOUNT_UNIT_TOMAN) {
+      if (value % 10 !== 0) throw new Error('Invalid amount');
+      return value / 10;
+    }
+    return value;
+  }
+
+  function formatMoney(value, setting = {}, options = {}) {
+    const p = policy(setting);
+    const amount = Number(value);
+    const safe = Number.isFinite(amount) ? amount : 0;
+    const locale = displayLocale(setting, options);
+    const omitSuffix = options.omitSuffix === true || options.suffix === false;
+    const digits = Number.isInteger(options.fractionDigits)
+      ? options.fractionDigits
+      : p.currencyDigits;
+    const formatted = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      signDisplay: options.signDisplay || 'auto',
+    }).format(safe);
+    if (omitSuffix) return formatted;
+    const suffix = options.suffix != null ? String(options.suffix) : p.currencySymbol || '';
+    const unit = suffix.trim();
+    return unit ? formatted + '\u00a0' + unit : formatted;
+  }
+
   function format(value, setting = {}, locale) {
-    const p = policy(setting),
-      amount = Number(value) || 0;
+    const p = policy(setting);
+    if (p.currencyAmountUnit === CURRENCY_AMOUNT_UNIT_TOMAN) {
+      return formatMoney(value, setting, { locale: locale ?? displayLocale(setting) });
+    }
+    const amount = Number(value) || 0;
     const options = {
       minimumFractionDigits: p.currencyDigits,
       maximumFractionDigits: p.currencyDigits,
@@ -88,16 +177,42 @@
       }).format(amount);
     return p.currencySymbol + new Intl.NumberFormat(locale, options).format(amount);
   }
-  const api = { policy, snapshot, toMinor, fromMinor, format };
+
+  const api = {
+    CURRENCY_AMOUNT_UNIT_TOMAN,
+    INTEGRATION_CURRENCY_IRR,
+    policy,
+    snapshot,
+    toMinor,
+    fromMinor,
+    toIntegrationMinor,
+    fromIntegrationMinor,
+    formatMoney,
+    format,
+    displayLocale,
+  };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (host && host.localStorage) {
+    const ghazalMoneyDefault = () =>
+      JSON.stringify({
+        currency: 'تومان',
+        currency_text: 'Iran Toman / IRR or تومان',
+        currencyCode: INTEGRATION_CURRENCY_IRR,
+        currencyDigits: 0,
+        currencyAmountUnit: CURRENCY_AMOUNT_UNIT_TOMAN,
+      });
+    const fallbackMoneyJson = () => {
+      const lang = host.document?.documentElement?.lang || '';
+      if (lang === 'fa' || lang.startsWith('fa-')) return ghazalMoneyDefault();
+      return '{"currency":"₹","currencyCode":"INR"}';
+    };
     api.current = () => {
       try {
         return policy(
           JSON.parse(
             host.localStorage.getItem(
               'posnic.money.' + (host.localStorage.getItem('branch_id') || '')
-            ) || '{"currency":"₹","currencyCode":"INR"}'
+            ) || fallbackMoneyJson()
           )
         );
       } catch {
@@ -109,8 +224,7 @@
         'posnic.money.' + (branchId || host.localStorage.getItem('branch_id') || ''),
         JSON.stringify(policy(value))
       );
-    api.display = (value) =>
-      format(value, api.current(), host.document?.documentElement.lang || undefined);
+    api.display = (value) => format(value, api.current(), host.document?.documentElement.lang || undefined);
     api.html = (value) =>
       api
         .display(value)
@@ -119,5 +233,22 @@
           (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
         );
     host.CaptainMoney = api;
+    if (host.jQuery && typeof host.jQuery.number === 'function' && !host.jQuery.number.__posnicMoney) {
+      const numericFormat = host.jQuery.number;
+      host.jQuery.number = function (value, decimals) {
+        var digits = api.current().currencyDigits;
+        if (arguments.length < 2 || decimals === 2) {
+          return numericFormat.call(
+            this,
+            value,
+            arguments.length < 2 ? digits : decimals === 2 ? digits : decimals,
+            arguments[2],
+            arguments[3]
+          );
+        }
+        return numericFormat.apply(this, arguments);
+      };
+      host.jQuery.number.__posnicMoney = true;
+    }
   }
 })(globalThis.window || globalThis);

@@ -1085,6 +1085,7 @@ PosnicPro.settings = {
                 $('.display-discount-percentage-value').val(data.discount_percentage);
                 PosnicPro.local.set('setting-discount-amount', data.discount_amount);
                 PosnicPro.local.set('currencySign', data.currency_type);
+                PosnicPro.rememberMoneyPolicy(data, PosnicPro.local.get('branch_id'));
                 PosnicPro.local.set('setting-discount-percentage', data.discount_percentage);
                 (data.discount_amount === '0') ? data.discount_percentage : data.discount_amount;
                 var image_path = (data.logo !== "store.png") ? data.logo : 'static/images/default/' + data.logo;
@@ -6558,6 +6559,7 @@ PosnicPro.features = {
         PosnicPro.local.set('statename', state);
         PosnicPro.local.set('currency_setting', currencyText);
         PosnicPro.local.set('currencySign', currencySymbol);
+        PosnicPro.rememberMoneyPolicy(d, PosnicPro.local.get('branch_id'));
         PosnicPro.local.set('timezone', timezone);
         PosnicPro.local.set('dateformatset', clientDate);
         PosnicPro.local.set('setdateformat', serverDate);

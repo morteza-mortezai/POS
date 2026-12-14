@@ -499,12 +499,16 @@ class InstallService {
     try {
       const raw = fs.readFileSync(path.join(__dirname, '../json/currency.json'), 'utf8');
       const list = (JSON.parse(raw).currency || []).filter((c) => c && c.value);
-      const asResult = (hit) => ({
-        currency: hit.symbol,
-        currency_text: hit.value.trim(),
-        currency_type: hit.symbol,
-        currency_value: [{ currency_text: hit.text, currency_sign: hit.symbol }],
-      });
+      const asResult = (hit) => {
+        const row = {
+          currency: hit.symbol,
+          currency_text: hit.value.trim(),
+          currency_type: hit.symbol,
+          currency_value: [{ currency_text: hit.text, currency_sign: hit.symbol }],
+        };
+        if (hit.amountUnit) row.currency_amount_unit = String(hit.amountUnit).trim().toLowerCase();
+        return row;
+      };
 
       const wanted = String(explicitCode || '')
         .trim()
@@ -569,7 +573,14 @@ class InstallService {
       currency_text: money.currency_text,
       currency_type: money.currency_type,
       currency_value: money.currency_value,
-      time_zone: (data.register_timezone || '').trim() || 'Asia/Calcutta',
+      ...(money.currency_amount_unit ? { currency_amount_unit: money.currency_amount_unit } : {}),
+      time_zone:
+        (data.register_timezone || '').trim() ||
+        (String(data.register_country || '')
+          .trim()
+          .toLowerCase() === 'iran'
+          ? 'Asia/Tehran'
+          : 'Asia/Calcutta'),
       register: [],
       cashdenom_fields: [],
       printing_address: (data.register_address || '').trim(),

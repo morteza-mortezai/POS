@@ -38,6 +38,57 @@ PosnicPro.sales = {
     SaleDenomination: [],
     tablesList: [],
     selectedTable: null,
+    displayMoney: function (n) {
+        return PosnicPro.formatMoney(Number(n) || 0);
+    },
+    moneyDigits: function () {
+        return PosnicPro.moneyDigits();
+    },
+    moneyRound: function (n) {
+        var d = PosnicPro.moneyDigits();
+        var v = Number(n) || 0;
+        if (d === 0) return Math.round(v);
+        var f = Math.pow(10, d);
+        return Math.round(v * f) / f;
+    },
+    moneyText: function (n) {
+        return PosnicPro.formatMoneyAmount(PosnicPro.sales.moneyRound(n));
+    },
+    moneyInput: function (n) {
+        var d = PosnicPro.moneyDigits();
+        var v = PosnicPro.sales.moneyRound(n);
+        return d === 0 ? String(Math.round(v)) : v.toFixed(d);
+    },
+    lineUnitPrice: function (id) {
+        var raw = $('#addSalesLineItemSellingPrice_' + id).text();
+        if (raw !== '' && raw != null) {
+            var n = Number(raw);
+            if (Number.isFinite(n)) return n;
+        }
+        return PosnicPro.parseMoneyText($('#addSalesLineItemPrice_' + id).text());
+    },
+    lineTotalAmount: function (id) {
+        var el = $('#addSalesLineTotal_' + id);
+        var data = el.attr('data-amount');
+        if (data !== undefined && data !== '') {
+            var n = Number(data);
+            if (Number.isFinite(n)) return n;
+        }
+        return PosnicPro.parseMoneyText(el.text());
+    },
+    setLinePriceDisplay: function (id, amount) {
+        var n = PosnicPro.sales.moneyRound(amount);
+        $('#addSalesLineItemPrice_' + id).text(PosnicPro.sales.moneyText(n));
+        $('#addSalesLineItemSellingPrice_' + id).text(n);
+        $('#saleInlineItemPrice_' + id).text(n);
+    },
+    setLineTotalDisplay: function (id, amount) {
+        var n = PosnicPro.sales.moneyRound(amount);
+        $('#addSalesLineTotal_' + id).text(PosnicPro.sales.moneyText(n)).attr('data-amount', String(n));
+    },
+    setMoneyCell: function (selector, amount) {
+        $(selector).text(PosnicPro.sales.moneyText(amount));
+    },
     selectedPerson: null,
     currentItemNoteId: null,
     dineType: 'Dine-in',
@@ -1037,7 +1088,7 @@ PosnicPro.sales = {
        document in the product wears. */
     buildSaleSheet: function (d) {
         var esc = function (t) { return $('<span>').text(t == null ? '' : t).html(); };
-        var money = function (v) { return PosnicPro.local.get('currencySign') + '&nbsp;' + (Math.round((Number(v) || 0) * 100) / 100).toFixed(2); };
+        var money = function (v) { return PosnicPro.formatMoney(Number(v) || 0); };
         var real = function (v) { return v && v !== 'null' && v !== 'undefined' ? v : ''; };
         var unpaid = /partial|^unpaid$/i.test(String(d.payment_status || ''));
         var proc = String(d.sale_process || '');
@@ -1741,10 +1792,10 @@ PosnicPro.sales = {
             '    <td id="addSalesLineItemName_' + id + '" class="font_size14" data-id="' + PosnicPro.escapeHtml(item_name) + '" ' + colWidth + '>' + PosnicPro.escapeHtml(item_name) + inlineNote + '</td>' +
             '    <td id="addSalesLineItemQty_' + id + '" class="text-center add_circle font_size14">' + addLineItemQty + amountWeightButton + '</td>' +
             '    <td name ="addSalesLineItemUnit" id="addSalesLineItemUnit_' + id + '" class="text-center">' + item_unit + '</td>' +
-            '    <td name ="addSalesLineItemPrice" id="addSalesLineItemPrice_' + id + '" class="font_size14" ' + kotHideStyle + '>' + mrpPrice.toFixed(2) + inlinePrice + '</td>' +
+            '    <td name ="addSalesLineItemPrice" id="addSalesLineItemPrice_' + id + '" class="font_size14" ' + kotHideStyle + '>' + PosnicPro.sales.moneyText(mrpPrice) + inlinePrice + '</td>' +
             '    <td name ="addSalesLineItemDiscount" id="addSalesLineItemDiscountprint_' + id + '" class="text-center font_size14" ' + kotHideStyle + '>' + discount_percentages + inlineDiscount + '</td>' +
             '    <td name="addSalesLineItemTax" id="addSalesLineItemTax_' + id + '" class="text-center font_size14" ' + kotHideStyle + '>' + lineItemTax + '<span>%</span></td>' +
-            '    <td name ="addSalesLineTotal" id="addSalesLineTotal_' + id + '" class="font_size14" ' + kotHideStyle + '>' + line_total.toFixed(2) + '</td>' +
+            '    <td name ="addSalesLineTotal" id="addSalesLineTotal_' + id + '" class="font_size14" ' + kotHideStyle + ' data-amount="' + PosnicPro.sales.moneyRound(line_total) + '">' + PosnicPro.sales.moneyText(line_total) + '</td>' +
             '    <td id="addSalesRemoveLineItem_' + id + '" class="text-center font_size14">' + saleEditIcon + removeLineItem +
             '    </td>' +
             '    <td name="addSalesLineItemId" id="addSalesLineItemId_' + id + '" data-product-id="' + PosnicPro.escapeHtml(params.product_id || params.item_id || id) + '" data-line-id="' + PosnicPro.escapeHtml(params.line_id || '') + '" style="display:none;">' + id + '</td>' +
@@ -2179,9 +2230,9 @@ PosnicPro.sales = {
         $('#tendered_subtotal').text($('#sales_new_subtotal').text());
         $('#tendered_discount').text($('#discount_sale_amount').text());
         $('#tendered_tax').text($('#tax').text());
-        $('.tendered_total,#tendered_payment').text(saleNewTot.toFixed(2));
-        $('#tendered_amount').val(saleNewTot.toFixed(2));
-        $('#tendered_balance').text('0.00');
+        $('.tendered_total,#tendered_payment').text(PosnicPro.sales.moneyText(saleNewTot));
+        $('#tendered_amount').val(PosnicPro.sales.moneyInput(saleNewTot));
+        $('#tendered_balance').text(PosnicPro.sales.moneyText(0));
         $('#render_amount').html('');
         PosnicPro.sales.renderTenderReceiptPreview();
         var currency = PosnicPro.local.get('currencySign');
@@ -2213,7 +2264,7 @@ PosnicPro.sales = {
                         '<div style="position: relative;">' +
                             '<span id="count-' + denom + '" style="position: absolute; top: -4px; left: -4px; display: none; font-size: 11px; min-width: 20px; padding: 2px 5px; background: #34495e; color: #fff; border-radius: 10px; font-weight: 700; text-align: center; z-index: 10; box-shadow: 0 1px 3px rgba(0,0,0,0.3);">0</span>' +
                             '<button id="denom-btn-' + denom + '" onclick="PosnicPro.sales.increaseDenom(' + denom + '); return false;" style="width: 100%; font-weight: 600; font-size: 13px; padding: 6px 4px; background: #fff; color: #3498db; border: 1.5px solid #3498db; border-radius: 4px; cursor: pointer; transition: all 0.2s;">' + 
-                                currency + ' ' + denom.toFixed(2) +
+                                PosnicPro.sales.displayMoney(denom) +
                             '</button>' +
                         '</div>' +
                     '</div>' +
@@ -2371,7 +2422,7 @@ PosnicPro.sales = {
             $('.showhidewallet,.showhidDue').show();
             $('.partial_amount').removeAttr('disabled');
             if (PosnicPro.sales.SaleAction === 'add' || PosnicPro.sales.EditRecentSaleParams.sale_process === 'Hold') {
-                $('#Partial_amount').val(saleNewTot.toFixed(2));
+                $('#Partial_amount').val(PosnicPro.sales.moneyInput(saleNewTot));
                 if (wallet_balance > 0) {
                     $('#wallet_balance').attr('disabled', false);
                 } else {
@@ -2389,7 +2440,7 @@ PosnicPro.sales = {
                  * toFixed, which used to abort the whole tender silently.
                  */
                 var alreadyPaid = parseFloat(PosnicPro.sales.EditRecentSaleParams.partial_amounts) || 0;
-                $('#Partial_amount').val((alreadyPaid > 0 ? alreadyPaid : saleNewTot).toFixed(2));
+                $('#Partial_amount').val(PosnicPro.sales.moneyInput(alreadyPaid > 0 ? alreadyPaid : saleNewTot));
                 if (PosnicPro.sales.EditRecentSaleParams.wallet_amount > 0) {
                     $('#wallet_balance').prop('checked', false);
                     $('.showhidewallet').hide();
@@ -2398,7 +2449,7 @@ PosnicPro.sales = {
                     let amount = PosnicPro.sales.EditRecentSaleParams.wallet_amount - PosnicPro.sales.EditRecentSaleParams.partial_amounts;
                     let strAmount = amount.toString();
                     let amounts = strAmount.replace(/([-])+/g, '');
-                    $('.payeditamount').number(amounts, 2);
+                    $('.payeditamount').number(amounts, PosnicPro.moneyDigits());
                     $('.payedittext').html(PosnicPro.sales.EditRecentSaleParams.payment_mode);
                 } else {
                     $('.showhidewalletamount').hide();
@@ -2412,7 +2463,7 @@ PosnicPro.sales = {
         } else {
             $('.showhidewallet').hide();
             $('.partial_amount').attr('disabled', 'disabled');
-            $('.partial_amount').val(saleNewTot.toFixed(2));
+            $('.partial_amount').val(PosnicPro.sales.moneyInput(saleNewTot));
         }
 
         // In payment-only flow (Add Payment from Sales History), allow
@@ -2467,9 +2518,8 @@ PosnicPro.sales = {
                 $('.partial_amount').attr('disabled', 'disabled');
             }
         }
-        let Partial_amount = parseFloat($('#Partial_amount').val());
-        Partial_amount = isNaN(Partial_amount) ? 0 : Partial_amount;
-        let balanceDue = PosnicPro.sales.sub(saleNewTot, Partial_amount).toFixed(2);
+        let Partial_amount = PosnicPro.parseMoneyText($('#Partial_amount').val());
+        let balanceDue = PosnicPro.sales.moneyText(PosnicPro.sales.sub(saleNewTot, Partial_amount));
         $('.balanceDue').text(balanceDue);
         const multi_payment = PosnicPro.sales.EditRecentSaleParams.multi_payment || {};
         // For payment-only flow from Unpaid list, keep simple single-payment UI
@@ -2638,8 +2688,8 @@ PosnicPro.sales = {
     },
 
     checkDenominationDisableLogic: function () {
-        let billAmount = parseFloat($('#tendered_payment').text().replace(/,/g, '')) || 0;
-        let tenderAmount = parseFloat($('#tendered_amount').val()) || 0;
+        let billAmount = PosnicPro.parseMoneyText($('#tendered_payment').text());
+        let tenderAmount = PosnicPro.parseMoneyText($('#tendered_amount').val());
         
         // Find which denomination(s) are active
         let activeDenoms = [];
@@ -2748,16 +2798,16 @@ PosnicPro.sales = {
         }
         
         // Update tender amount
-        $('#tendered_amount').val(total.toFixed(2));
+        $('#tendered_amount').val(PosnicPro.sales.moneyInput(total));
         
         // Calculate return balance
-        let billAmount = parseFloat($('#tendered_payment').text().replace(/,/g, '')) || 0;
+        let billAmount = PosnicPro.parseMoneyText($('#tendered_payment').text());
         let balance = total - billAmount;
 
         if (total < billAmount) {
-            $('#tendered_balance').text('0.00');
+            $('#tendered_balance').text(PosnicPro.sales.moneyText(0));
         } else {
-            $('#tendered_balance').text(balance.toFixed(2));
+            $('#tendered_balance').text(PosnicPro.sales.moneyText(balance));
         }
         PosnicPro.sales.showTenderStatus(total, billAmount);
     },
@@ -2784,8 +2834,7 @@ PosnicPro.sales = {
 
         var currency = (PosnicPro.local.get('currencySign') || '').trim();
         var money = function (n) {
-            var v = Math.abs(n).toFixed(2);
-            return currency ? currency + ' ' + v : v;
+            return PosnicPro.sales.displayMoney(n);
         };
 
         /* Nothing counted yet is not a state worth commenting on - the row
@@ -2796,8 +2845,8 @@ PosnicPro.sales = {
         }
 
         var diff = tendered - billAmount;
-        /* A penny either way is rounding, not a shortfall. */
-        if (Math.abs(diff) < 0.01) {
+        var tol = Math.pow(10, -PosnicPro.moneyDigits()) / 2 || 0.5;
+        if (Math.abs(diff) < tol) {
             $el.text(PosnicPro.i18n.t('lang_exact_amount', 'Exact amount')).removeClass('is-short is-over').addClass('is-exact').show();
         } else if (diff < 0) {
             $el.text(money(diff) + ' still to pay')
@@ -3090,12 +3139,12 @@ PosnicPro.sales = {
             if (isFullAmountScenario) {
                 // Full amount scenario: Fill with pay amount
                 $input.data('programmatic-change', true);
-                $input.val(payAmount.toFixed(2));
+                $input.val(PosnicPro.sales.moneyInput(payAmount));
             } else {
                 // Partial payment scenario: Fill with remaining balance from pay amount
                 if (remainingBalance > 0) {
                     $input.data('programmatic-change', true);
-                    $input.val(remainingBalance.toFixed(2));
+                    $input.val(PosnicPro.sales.moneyInput(remainingBalance));
                 }
                 // If no remaining balance, keep current value (don't change)
             }
@@ -3169,10 +3218,7 @@ PosnicPro.sales = {
             success: function (k, val) {
                 let newValue = parseFloat(val) || 0;
 
-                // Update all related price fields
-                $('#saleInlineItemPrice_' + id).text(newValue.toFixed(2));
-                $('#addSalesLineItemPrice_' + id).text(newValue.toFixed(2));
-                $('#addSalesLineItemSellingPrice_' + id).text(newValue.toFixed(2));
+                PosnicPro.sales.setLinePriceDisplay(id, newValue);
 
                 let taxType = $('#addSalesLineItemTaxType_' + id).text();
                 let TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text()) || 0;
@@ -3185,12 +3231,12 @@ PosnicPro.sales = {
                     mrpPrice = basePrice;
                 }
 
-                $('#addSalesLineItemSubTotal_' + id).text(mrpPrice.toFixed(2));
+                $('#addSalesLineItemSubTotal_' + id).text(PosnicPro.sales.moneyRound(mrpPrice));
 
                 if (PosnicPro.local.get('inline_sale') === 'enable') {
                     $('#addSalesLineItemPrice_' + id).replaceWith(
                         '<td name="addSalesLineItemPrice" id="addSalesLineItemPrice_' + id + '" class="font_size14">' +
-                        mrpPrice.toFixed(2) +
+                        PosnicPro.sales.moneyText(mrpPrice) +
                         '&nbsp;&nbsp;<span class="sales-inline-hide">' +
                         '<i class="feather icon-edit-1 text-primary" ' +
                         'onclick="return PosnicPro.sales.editItemPricingSale(this);" ' +
@@ -3308,7 +3354,7 @@ PosnicPro.sales = {
                 updateSalesLineTotal = addSalesTaxValue + tax_value;
                 taxGst = tax_value;
             } else {
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text());
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id);
                 var inclusive_tax_calculate = inclusive_price * ItemQty;
                 var inclusive_tax_value = inclusive_tax_calculate - PriceDiscount;
                 var inclusive_tax_total = (inclusive_tax_value / 100) * parseFloat(TaxValue);
@@ -3328,7 +3374,7 @@ PosnicPro.sales = {
                 var discountValue = parseFloat($('#addSalesLineItemDiscount_' + id).text());
                 updateSalesLineTotal = updatePrice - (updatePrice * (discountValue / 100));
 
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * ItemQty;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * ItemQty;
                 var itemDiscountPercentageCalculation = inclusive_price - (inclusive_price * (discountValue / 100));
                 taxGst = (itemDiscountPercentageCalculation / 100) * TaxValue;
                 PriceDiscount = inclusive_price * (discountValue / 100);
@@ -3341,15 +3387,15 @@ PosnicPro.sales = {
                 taxGst = tax_value;
             } else {
                 updateSalesLineTotal = updatePrice - PriceDiscount;
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * ItemQty;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * ItemQty;
                 taxGst = (inclusive_price / 100) * TaxValue;
             }
 
         }
-        updateSalesLineTotal = Number(updateSalesLineTotal).toFixed(2);
-        $('#addSalesLineTotal_' + id).text(updateSalesLineTotal);
-        $('#addSalesGstTax_' + id).text(taxGst.toFixed(2));
-        $('#addSalesDiscount_' + id).text(PriceDiscount.toFixed(2));
+        PosnicPro.sales.setLineTotalDisplay(id, updateSalesLineTotal);
+        PosnicPro.sales.setMoneyCell('#addSalesGstTax_' + id, taxGst);
+        PosnicPro.sales.setMoneyCell('#addSalesDiscount_' + id, PriceDiscount);
+        updateSalesLineTotal = String(PosnicPro.sales.moneyRound(updateSalesLineTotal));
         var itemRecord = [];
         itemRecord.push({ name: $('#addSalesLineItemName_' + id).text(), qty: ItemQty, price: $('#addSalesLineItemPrice_' + id).text(), discount: $('#addSalesLineItemDiscount_' + id).text(), tax: $('#addSalesLineItemTax_' + id).text(), total: updateSalesLineTotal });
         db.customerDisplay.put({ id: id, clear: 'yes', get: 'yes', items: itemRecord });
@@ -4401,7 +4447,7 @@ PosnicPro.sales.addSale = {
                     sale_inline_discount_pervalue: $('#saleInlineDiscountPer_' + itemid).text(),
                     item_name: $('#addSalesLineItemName_' + itemid).data('originalName') || $('#addSalesLineItemName_' + itemid).text(),
                     ...(window.PosnicItemText ? window.PosnicItemText.snapshot($('#addSalesLineItemName_' + itemid).data('itemText')) : {}),
-                    item_price: $('#addSalesLineItemPrice_' + itemid).text(),
+                    item_price: PosnicPro.sales.lineUnitPrice(itemid),
                     item_unit: $('#addSalesLineItemUnit_' + itemid).text(),
                     item_discount: $('#addSalesLineDiscountAmount_' + itemid).text(),
                     item_discount_percentage: $('#addSalesLineDiscountPercentage_' + itemid).text(),
@@ -4409,7 +4455,7 @@ PosnicPro.sales.addSale = {
                     item_available_quantity: $('#addSalesLineavailableQty_' + itemid).text(),
                     item_id: $('#addSalesLineItemId_' + itemid).attr('data-product-id') || $('#addSalesLineItemId_' + itemid).text(),
                     line_id: $('#addSalesLineItemId_' + itemid).attr('data-line-id') || undefined,
-                    total_amount: $('#addSalesLineTotal_' + itemid).text(),
+                    total_amount: PosnicPro.sales.lineTotalAmount(itemid),
                     barcode_id: $('#addSalesLineItemBarcodeId_' + itemid).text(),
                     company_price_total: $('#addSalesLineItemCompanyPrice_' + itemid).text(),
                     category_id: $('#saleCategoryId_' + itemid).text(),
@@ -4884,7 +4930,7 @@ PosnicPro.sales.editSale = {
                     payment_mode: $('.payment_mode').val(),
                     item_id: $('#addSalesLineItemId_' + itemid).attr('data-product-id') || $('#addSalesLineItemId_' + itemid).text(),
                     line_id: $('#addSalesLineItemId_' + itemid).attr('data-line-id') || undefined,
-                    total_amount: $('#addSalesLineTotal_' + itemid).text(),
+                    total_amount: PosnicPro.sales.lineTotalAmount(itemid),
                     barcode_id: $('#addSalesLineItemBarcodeId_' + itemid).text(),
                     company_price_total: $('#addSalesLineItemCompanyPrice_' + itemid).text(),
                     category_id: $('#saleCategoryId_' + itemid).text(),
@@ -5014,13 +5060,13 @@ PosnicPro.sales.editSale = {
                     item_name: $('#addSalesLineItemName_' + itemid).data('originalName') || $('#addSalesLineItemName_' + itemid).text(),
                     ...(window.PosnicItemText ? window.PosnicItemText.snapshot($('#addSalesLineItemName_' + itemid).data('itemText')) : {}),
                     item_unit: $('#addSalesLineItemUnit_' + itemid).text(),
-                    item_price: $('#addSalesLineItemPrice_' + itemid).text(),
+                    item_price: PosnicPro.sales.lineUnitPrice(itemid),
                     item_discount: $('#addSalesLineDiscountAmount_' + itemid).text(),
                     item_discount_percentage: $('#addSalesLineDiscountPercentage_' + itemid).text(),
                     item_quantity: $('#touchsale_item_qty' + itemid).val(),
                     item_id: $('#addSalesLineItemId_' + itemid).attr('data-product-id') || $('#addSalesLineItemId_' + itemid).text(),
                     line_id: $('#addSalesLineItemId_' + itemid).attr('data-line-id') || undefined,
-                    total_amount: $('#addSalesLineTotal_' + itemid).text(),
+                    total_amount: PosnicPro.sales.lineTotalAmount(itemid),
                     barcode_id: $('#addSalesLineItemBarcodeId_' + itemid).text(),
                     company_price_total: $('#addSalesLineItemCompanyPrice_' + itemid).text(),
                     category_id: $('#saleCategoryId_' + itemid).text(),
@@ -5454,14 +5500,14 @@ PosnicPro.sales.holdSale = {
                     item_status: 'Hold',
                     item_name: $('#addSalesLineItemName_' + itemid).data('originalName') || $('#addSalesLineItemName_' + itemid).text(),
                     ...(window.PosnicItemText ? window.PosnicItemText.snapshot($('#addSalesLineItemName_' + itemid).data('itemText')) : {}),
-                    item_price: $('#addSalesLineItemPrice_' + itemid).text(),
+                    item_price: PosnicPro.sales.lineUnitPrice(itemid),
                     item_discount: $('#addSalesLineDiscountAmount_' + itemid).text(),
                     item_discount_percentage: $('#addSalesLineDiscountPercentage_' + itemid).text(),
                     item_quantity: $('#touchsale_item_qty' + itemid).val(),
                     item_available_quantity: $('#addSalesLineavailableQty_' + itemid).text(),
                     item_id: $('#addSalesLineItemId_' + itemid).attr('data-product-id') || $('#addSalesLineItemId_' + itemid).text(),
                     line_id: $('#addSalesLineItemId_' + itemid).attr('data-line-id') || undefined,
-                    total_amount: $('#addSalesLineTotal_' + itemid).text(),
+                    total_amount: PosnicPro.sales.lineTotalAmount(itemid),
                     barcode_id: $('#addSalesLineItemBarcodeId_' + itemid).text(),
                     company_price_total: $('#addSalesLineItemCompanyPrice_' + itemid).text(),
                     category_id: $('#saleCategoryId_' + itemid).text(),
@@ -5720,7 +5766,7 @@ PosnicPro.sales.quantity = {
                 updateSalesLineTotal = addSalesTaxValue + tax_value;
                 taxGst = tax_value;
             } else {
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text());
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id);
                 var inclusive_tax_calculate = inclusive_price * ItemQty;
                 var inclusive_tax_value = inclusive_tax_calculate - PriceDiscount;
                 var inclusive_tax_total = (inclusive_tax_value / 100) * parseFloat(TaxValue);
@@ -5741,7 +5787,7 @@ PosnicPro.sales.quantity = {
                 var discountValue = parseFloat($('#addSalesLineItemDiscount_' + id).text());
                 updateSalesLineTotal = updatePrice - (updatePrice * (discountValue / 100));
 
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * ItemQty;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * ItemQty;
                 var itemDiscountPercentageCalculation = inclusive_price - (inclusive_price * (discountValue / 100));
                 taxGst = (itemDiscountPercentageCalculation / 100) * TaxValue;
                 PriceDiscount = inclusive_price * (discountValue / 100);
@@ -5754,15 +5800,15 @@ PosnicPro.sales.quantity = {
                 taxGst = tax_value;
             } else {
                 updateSalesLineTotal = updatePrice - PriceDiscount;
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * ItemQty;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * ItemQty;
                 taxGst = (inclusive_price / 100) * TaxValue;
             }
 
         }
-        updateSalesLineTotal = Number(updateSalesLineTotal).toFixed(2);
-        $('#addSalesLineTotal_' + id).text(updateSalesLineTotal);
-        $('#addSalesGstTax_' + id).text(taxGst.toFixed(2));
-        $('#addSalesDiscount_' + id).text(PriceDiscount.toFixed(2));
+        PosnicPro.sales.setLineTotalDisplay(id, updateSalesLineTotal);
+        PosnicPro.sales.setMoneyCell('#addSalesGstTax_' + id, taxGst);
+        PosnicPro.sales.setMoneyCell('#addSalesDiscount_' + id, PriceDiscount);
+        updateSalesLineTotal = String(PosnicPro.sales.moneyRound(updateSalesLineTotal));
         var addLineItemQty = '<input type="text" minlength="1" maxlength="7" size="4" min="0" max="10000" class="form-control cart-qty font_size14" inputmode="decimal" name="addSalesLineItemQty" id="touchsale_item_qty' + id + '" value=' + ItemQty + ' oninput="this.value = PosnicPro.minmax(this.value, 0, 100000); PosnicPro.sales.quantity.textOnChange(\'' + id + '\',\'' + track_inventory + '\',\'' + negative_stock + '\');" onfocusout="PosnicPro.sales.quantity.normalizeInput(\'' + id + '\');" onkeypress="PosnicPro.validate(event)" style="width: 140px;text-align: center; max-width:120px !important;">';
         $('#touchsale_item_qty' + id).replaceWith(addLineItemQty);
         var itemRecord = [];
@@ -5795,10 +5841,10 @@ PosnicPro.sales.quantity = {
                             let tax = PosnicPro.sales.SaleTableLineItems[id].tax;
                             let tax_value = (tax / 100) * parseFloat(discountValue);
                             let salesLineTotal = discountValue + tax_value;
-                            $('#addSalesLineTotal_' + id).text(salesLineTotal.toFixed(2));
+                            PosnicPro.sales.setLineTotalDisplay(id, salesLineTotal);
                             let discountCalculation = (lineAmount * (discountPercentage / 100));
-                            $('#addSalesDiscount_' + id).text(discountCalculation);
-                            $('#addSalesGstTax_' + id).text(tax_value);
+                            PosnicPro.sales.setMoneyCell('#addSalesDiscount_' + id, discountCalculation);
+                            PosnicPro.sales.setMoneyCell('#addSalesGstTax_' + id, tax_value);
                             var itemRecord = [];
                             itemRecord.push({ name: $('#addSalesLineItemName_' + id).text(), qty: available_quantity, price: $('#addSalesLineItemPrice_' + id).text(), discount: $('#addSalesLineItemDiscount_' + id).text(), tax: $('#addSalesLineItemTax_' + id).text(), total: salesLineTotal });
                             db.customerDisplay.put({ id: id, 'clear': 'yes', 'get': 'yes', items: itemRecord });
@@ -5824,10 +5870,10 @@ PosnicPro.sales.quantity = {
                     let tax = PosnicPro.sales.SaleTableLineItems[id].tax;
                     let tax_value = (tax / 100) * parseFloat(discountValue);
                     let salesLineTotal = discountValue + tax_value;
-                    $('#addSalesLineTotal_' + id).text(salesLineTotal.toFixed(2));
+                    PosnicPro.sales.setLineTotalDisplay(id, salesLineTotal);
                     let discountCalculation = (lineAmount * (discountPercentage / 100));
-                    $('#addSalesDiscount_' + id).text(discountCalculation);
-                    $('#addSalesGstTax_' + id).text(tax_value);
+                    PosnicPro.sales.setMoneyCell('#addSalesDiscount_' + id, discountCalculation);
+                    PosnicPro.sales.setMoneyCell('#addSalesGstTax_' + id, tax_value);
                     var itemRecord = [];
                     itemRecord.push({ name: $('#addSalesLineItemName_' + id).text(), qty: available_quantity, price: $('#addSalesLineItemPrice_' + id).text(), discount: $('#addSalesLineItemDiscount_' + id).text(), tax: $('#addSalesLineItemTax_' + id).text(), total: salesLineTotal });
                     db.customerDisplay.put({ id: id, 'clear': 'yes', 'get': 'yes', items: itemRecord });
@@ -5855,7 +5901,7 @@ PosnicPro.sales.quantity = {
                 updateSalesLineTotal = addSalesTaxValue + tax_value;
                 taxGst = tax_value;
             } else {
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text());
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id);
                 var inclusive_tax_calculate = inclusive_price * ItemQty;
                 var inclusive_tax_value = inclusive_tax_calculate - PriceDiscount;
                 var inclusive_tax_total = (inclusive_tax_value / 100) * parseFloat(TaxValue);
@@ -5876,7 +5922,7 @@ PosnicPro.sales.quantity = {
                 var discountValue = parseFloat($('#addSalesLineItemDiscount_' + id).text());
                 updateSalesLineTotal = updatePrice - (updatePrice * (discountValue / 100));
 
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * ItemQty;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * ItemQty;
                 var itemDiscountPercentageCalculation = inclusive_price - (inclusive_price * (discountValue / 100));
                 taxGst = (itemDiscountPercentageCalculation / 100) * TaxValue;
                 PriceDiscount = inclusive_price * (discountValue / 100);
@@ -5888,15 +5934,15 @@ PosnicPro.sales.quantity = {
                 taxGst = tax_value;
             } else {
                 updateSalesLineTotal = updatePrice - PriceDiscount;
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * ItemQty;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * ItemQty;
                 taxGst = (inclusive_price / 100) * TaxValue;
             }
 
         }
-        updateSalesLineTotal = Number(updateSalesLineTotal).toFixed(2);
-        $('#addSalesLineTotal_' + id).text(updateSalesLineTotal);
-        $('#addSalesGstTax_' + id).text(taxGst.toFixed(2));
-        $('#addSalesDiscount_' + id).text(PriceDiscount.toFixed(2));
+        PosnicPro.sales.setLineTotalDisplay(id, updateSalesLineTotal);
+        PosnicPro.sales.setMoneyCell('#addSalesGstTax_' + id, taxGst);
+        PosnicPro.sales.setMoneyCell('#addSalesDiscount_' + id, PriceDiscount);
+        updateSalesLineTotal = String(PosnicPro.sales.moneyRound(updateSalesLineTotal));
         var itemRecord = [];
         itemRecord.push({ name: $('#addSalesLineItemName_' + id).text(), qty: ItemQty, price: $('#addSalesLineItemPrice_' + id).text(), discount: $('#addSalesLineItemDiscount_' + id).text(), tax: $('#addSalesLineItemTax_' + id).text(), total: updateSalesLineTotal });
         db.customerDisplay.put({ id: id, 'clear': 'yes', 'get': 'yes', items: itemRecord });
@@ -5943,7 +5989,7 @@ PosnicPro.sales.quantity = {
 
         }
 
-        var returnSalesDiscount = (discount_amount > 0) ? discount_amount : ((parseFloat($('#addSalesLineItemPrice_' + id).text())) * (discount_percentage / 100));
+        var returnSalesDiscount = (discount_amount > 0) ? discount_amount : ((PosnicPro.sales.lineUnitPrice(id)) * (discount_percentage / 100));
         if (discount > "0" && tax > "0" && $('#discountSign' + id).text() !== '%') {
             var addSalesTaxValue = returnCalculation - discountCalculation;
             if (tax_type === "Exc") {
@@ -5955,7 +6001,7 @@ PosnicPro.sales.quantity = {
 
                 updateSalesLineTotal = addSalesTaxValue;
                 var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
                 var inclusive_discount = parseFloat($('#addSalesLineItemDiscount_' + id).text()) * item_quantity;
                 var calculate_inclucive_price = inclusive_price - inclusive_discount;
                 var taxGst = (calculate_inclucive_price / 100) * TaxValue;
@@ -5971,7 +6017,7 @@ PosnicPro.sales.quantity = {
             } else {
                 updateSalesLineTotal = discountPercentageCalculation;
                 var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
                 var inclusive_price_cal = (inclusive_price - (inclusive_price * (discountValue / 100)));
                 var taxGst = (inclusive_price_cal / 100) * TaxValue;
             }
@@ -5985,14 +6031,14 @@ PosnicPro.sales.quantity = {
                 var taxGst = parseFloat(Tax_value);
             } else {
                 updateSalesLineTotal = returnCalculation;
-                var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
+                var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
                 var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
                 var taxGst = (inclusive_price / 100) * TaxValue;
             }
 
         }
-        updateSalesLineTotal = Number(updateSalesLineTotal).toFixed(2);
-        $('#addSalesLineTotal_' + id).text(updateSalesLineTotal);
+        PosnicPro.sales.setLineTotalDisplay(id, updateSalesLineTotal);
+        updateSalesLineTotal = String(PosnicPro.sales.moneyRound(updateSalesLineTotal));
         var items_total = $('#addSalesLineTotal_' + id).text();
         var currentLineItemTotal = $('#returnSalesIncreaseDecrease_' + id).text();
         var discountAmount = $('#addSalesLineDiscountAmount_' + id).text();
@@ -6078,12 +6124,12 @@ PosnicPro.sales.quantity = {
             returnSalesGstTax += parseFloat(PosnicPro.sales.addLineTable[i].return_gst_tax_total);
             addSaleLineDiscountTotal += parseFloat(PosnicPro.sales.addLineTable[i].discountamount);
         }
-        $('#refund_subtotal').number(addSalesSubTotal, 2);
+        $('#refund_subtotal').number(addSalesSubTotal, PosnicPro.moneyDigits());
         PosnicPro.sales.calculation.returnDiscoundCalculation(addSalesGrandTotal);
-        $('#sales_tax_return_value').number(returnSalesGstTax, 2);
-        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, 2);
+        $('#sales_tax_return_value').number(returnSalesGstTax, PosnicPro.moneyDigits());
+        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, PosnicPro.moneyDigits());
 
-        $('.tax-sales-line-total').number((addSalesGrandTotal - returnSalesGstTax), 2);
+        $('.tax-sales-line-total').number((addSalesGrandTotal - returnSalesGstTax), PosnicPro.moneyDigits());
 
         $('#touch_row_' + id).remove();
         $('table#sales_return_items_table tr#sales_new_tablerow_content_area').remove();
@@ -6272,10 +6318,10 @@ PosnicPro.sales.quantity = {
 
 
         addSalesSubTotal = Number(addSalesSubTotal).toFixed(2);
-        $('#refund_subtotal').number(addSalesSubTotal, 2);
-        $('#sales_tax_return_value').number(returnSalesGstTax, 2);
-        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, 2);
-        $('.tax-sales-line-total').number((addSalesSubTotal - returnSalesGstTax), 2);
+        $('#refund_subtotal').number(addSalesSubTotal, PosnicPro.moneyDigits());
+        $('#sales_tax_return_value').number(returnSalesGstTax, PosnicPro.moneyDigits());
+        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, PosnicPro.moneyDigits());
+        $('.tax-sales-line-total').number((addSalesSubTotal - returnSalesGstTax), PosnicPro.moneyDigits());
         PosnicPro.sales.calculation.returnDiscoundCalculation(addSalesGrandTotal);
         var removeCount = PosnicPro.sales.addLineReturnTable = $('#sales_return_items_table tbody tr').map(function () {
             var itemid = $(this).find(':nth-child(11)').text();
@@ -6342,7 +6388,7 @@ PosnicPro.sales.quantity = {
 
                     updateSalesLineTotal = addSalesTaxValue;
                     var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
-                    var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
+                    var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
                     var inclusive_discount = parseFloat($('#addSalesLineItemDiscount_' + id).text()) * item_quantity;
                     var calculate_inclucive_price = inclusive_price - inclusive_discount;
                     var taxGst = (calculate_inclucive_price / 100) * TaxValue;
@@ -6358,7 +6404,7 @@ PosnicPro.sales.quantity = {
                 } else {
                     updateSalesLineTotal = discountPercentageCalculation;
                     var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
-                    var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
+                    var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
                     var inclusive_price_cal = (inclusive_price - (inclusive_price * (discountValue / 100)));
                     var taxGst = (inclusive_price_cal / 100) * TaxValue;
                 }
@@ -6372,7 +6418,7 @@ PosnicPro.sales.quantity = {
                     var taxGst = parseFloat(Tax_value);
                 } else {
                     updateSalesLineTotal = returnCalculation;
-                    var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
+                    var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
                     var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
                     var taxGst = (inclusive_price / 100) * TaxValue;
                 }
@@ -6458,10 +6504,10 @@ PosnicPro.sales.quantity = {
         }
 
         addSalesSubTotal = Number(addSalesSubTotal).toFixed(2);
-        $('#refund_subtotal').number(addSalesSubTotal, 2);
-        $('#sales_tax_return_value').number(returnSalesGstTax, 2);
-        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, 2);
-        $('.tax-sales-line-total').number((addSalesSubTotal - returnSalesGstTax), 2);
+        $('#refund_subtotal').number(addSalesSubTotal, PosnicPro.moneyDigits());
+        $('#sales_tax_return_value').number(returnSalesGstTax, PosnicPro.moneyDigits());
+        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, PosnicPro.moneyDigits());
+        $('.tax-sales-line-total').number((addSalesSubTotal - returnSalesGstTax), PosnicPro.moneyDigits());
         PosnicPro.sales.calculation.returnDiscoundCalculation(addSalesGrandTotal);
         if (PosnicPro.sales.EditRecentSaleParams.payment_pending > 0) {
             $('#check_button').attr('disabled', true);
@@ -6614,10 +6660,10 @@ PosnicPro.sales.quantity = {
                     taxReturnGst = return_tax_value;
                 } else {
                     var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
-                    var inclusive_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
+                    var inclusive_price = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
                     var inclusive_price_value = inclusive_price - PriceDiscount;
                     updateSalesLineTotal = inclusive_price_value + (inclusive_price_value / 100) * TaxValue;
-                    var inclusive_return_price = parseFloat($('#addSalesLineItemPrice_' + id).text()) * total_qty;
+                    var inclusive_return_price = PosnicPro.sales.lineUnitPrice(id) * total_qty;
                     var inclusive_return_price_value = inclusive_return_price - PriceReturnDiscount;
                     updateReturnSalesLineTotal = inclusive_return_price_value + (inclusive_return_price_value / 100) * TaxValue;
                     taxGst = (inclusive_price_value / 100) * TaxValue;
@@ -6641,8 +6687,8 @@ PosnicPro.sales.quantity = {
                     updateReturnSalesLineTotal = returnSalesTaxValue;
 
                     var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
-                    var taxSalesPrice = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
-                    var taxReturnPrice = parseFloat($('#addSalesLineItemPrice_' + id).text()) * total_qty;
+                    var taxSalesPrice = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
+                    var taxReturnPrice = PosnicPro.sales.lineUnitPrice(id) * total_qty;
                     var taxSalesGst = taxSalesPrice - (taxSalesPrice * (discount / 100));
                     taxGst = (taxSalesGst / 100) * TaxValue;
                     var taxReturnGst = taxReturnPrice - (taxReturnPrice * (discount / 100));
@@ -6662,8 +6708,8 @@ PosnicPro.sales.quantity = {
                 } else {
 
                     var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
-                    var taxSalesPrice = parseFloat($('#addSalesLineItemPrice_' + id).text()) * item_quantity;
-                    var taxReturnPrice = parseFloat($('#addSalesLineItemPrice_' + id).text()) * total_qty;
+                    var taxSalesPrice = PosnicPro.sales.lineUnitPrice(id) * item_quantity;
+                    var taxReturnPrice = PosnicPro.sales.lineUnitPrice(id) * total_qty;
                     taxGst = (taxSalesPrice / 100) * TaxValue;
                     taxReturnGst = (taxReturnPrice / 100) * TaxValue;
 
@@ -6680,7 +6726,7 @@ PosnicPro.sales.quantity = {
             var salesQuantityValue = $('#returnItemChangeQuantityValue_' + id).text();
             if (parseFloat(salesQuantityValue) === parseFloat(total_qty)) {
                 $('#touch_row_' + id).hide();
-                var ReturnPriceValue = parseFloat($('#addSalesLineItemPrice_' + id).text());
+                var ReturnPriceValue = PosnicPro.sales.lineUnitPrice(id);
                 var ReturnDiscountValue = parseFloat($('#addSalesLineItemDiscount_' + id).text());
                 var ReturnSignValue = $('#discountSign' + id).text();
                 var ReturnTaxValue = parseFloat($('#addSalesLineItemTax_' + id).text());
@@ -6708,10 +6754,10 @@ PosnicPro.sales.quantity = {
             }
         }
 
-        $('#addSalesGstTax_' + id).text(taxGst.toFixed(2));
-        $('#returnSalesGstTax_' + id).text(taxReturnGst.toFixed(2));
-        updateSalesLineTotal = Number(updateSalesLineTotal).toFixed(2);
-        $('#addSalesLineTotal_' + id).text(updateSalesLineTotal);
+        PosnicPro.sales.setMoneyCell('#addSalesGstTax_' + id, taxGst);
+        PosnicPro.sales.setMoneyCell('#returnSalesGstTax_' + id, taxReturnGst);
+        PosnicPro.sales.setLineTotalDisplay(id, updateSalesLineTotal);
+        updateSalesLineTotal = String(PosnicPro.sales.moneyRound(updateSalesLineTotal));
         updateReturnSalesLineTotal = Number(updateReturnSalesLineTotal).toFixed(2);
         $('#returnTotal_' + id).text(updateReturnSalesLineTotal);
         PosnicPro.sales.quantity.returnSaleLineItem(id);
@@ -6735,13 +6781,13 @@ PosnicPro.sales.quantity = {
             addSaleLineDiscountTotal += parseFloat(PosnicPro.sales.addLineTable[i].discountamount);
         }
         addSalesSubTotal = Number(addSalesSubTotal).toFixed(2);
-        $('#refund_subtotal').number(addSalesSubTotal, 2);
+        $('#refund_subtotal').number(addSalesSubTotal, PosnicPro.moneyDigits());
         PosnicPro.sales.calculation.returnDiscoundCalculation(addSalesGrandTotal);
-        $('#sales_tax_return_value').number(returnSalesGstTax, 2);
-        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, 2);
+        $('#sales_tax_return_value').number(returnSalesGstTax, PosnicPro.moneyDigits());
+        $('.sales_discount_return_value').number(addSaleLineDiscountTotal, PosnicPro.moneyDigits());
 
         PosnicPro.sales.return_remove = 'increment';
-        $('.tax-sales-line-total').number((addSalesSubTotal - returnSalesGstTax), 2);
+        $('.tax-sales-line-total').number((addSalesSubTotal - returnSalesGstTax), PosnicPro.moneyDigits());
 
         if (total_qty === 0) {
             $('#touch_row_return_' + id).hide();
@@ -6984,8 +7030,8 @@ PosnicPro.sales.lineEdit = {
         }
         var priceNow = parseFloat($('#addSalesLineItemSellingPrice_' + id).text()) || 0;
         var mrp = taxType === 'Exc' ? priceNow : priceNow / (1 + TaxValue / 100);
-        $('#addSalesLineItemPrice_' + id).text(mrp.toFixed(2));
-        $('#addSalesLineItemSubTotal_' + id).text(mrp.toFixed(2));
+        PosnicPro.sales.setLinePriceDisplay(id, mrp);
+        $('#addSalesLineItemSubTotal_' + id).text(PosnicPro.sales.moneyRound(mrp));
         if (isFinite(nd) && nd >= 0 && (nd !== curDisc || pct !== curPct)) {
             if (pct) {
                 $('#addSalesLineItemDiscount_' + id).html(nd + '<span id="discountSign' + id + '">%</span>');
@@ -7270,14 +7316,14 @@ PosnicPro.sales.calculation = {
                     discountAmount: Number($('#addSalesLineDiscountAmount_' + itemid).text()),
                     discountPercentage: Number($('#addSalesLineDiscountPercentage_' + itemid).text())
                 });
-                $('#addSalesLineTotal_' + itemid).text((Math.round(canonicalLine.total * 100) / 100).toFixed(2));
-                $('#addSalesGstTax_' + itemid).text(canonicalLine.tax);
-                $('#addSalesDiscount_' + itemid).text(canonicalLine.discount);
+                PosnicPro.sales.setLineTotalDisplay(itemid, canonicalLine.total);
+                PosnicPro.sales.setMoneyCell('#addSalesGstTax_' + itemid, canonicalLine.tax);
+                PosnicPro.sales.setMoneyCell('#addSalesDiscount_' + itemid, canonicalLine.discount);
             }
             return {
                 item_id: $('#addSalesLineItemId_' + itemid).attr('data-product-id') || $('#addSalesLineItemId_' + itemid).text(),
                     line_id: $('#addSalesLineItemId_' + itemid).attr('data-line-id') || undefined,
-                item_price: $('#addSalesLineItemPrice_' + itemid).text(),
+                item_price: PosnicPro.sales.lineUnitPrice(itemid),
                 item_unit: $('#addSalesLineItemUnit_' + itemid).text(),
                 item_quantity: $('#touchsale_item_qty' + itemid).val(),
                 CompanyPrice: $('#addSalesLineItemCompanyPrice_' + itemid).text(),
@@ -7305,19 +7351,19 @@ PosnicPro.sales.calculation = {
         var addReceivingLineDiscountTotal = 0;
         for (var i = 0; i < PosnicPro.sales.addLineTable.length; i++) {
             addSalesCompanyPrice += parseFloat(PosnicPro.sales.addLineTable[i].CompanyPrice);
-            addSalesSubTotal += parseFloat(PosnicPro.sales.addLineTable[i].Totalamount);
-            addSalesLineGstTaxTotal += parseFloat(PosnicPro.sales.addLineTable[i].gsttaxamount);
-            addSalesLineSubTotal += parseFloat(PosnicPro.sales.addLineTable[i].subtotalamount);
-            addReceivingLineDiscountTotal += parseFloat(PosnicPro.sales.addLineTable[i].discountamount);
+            addSalesSubTotal += PosnicPro.parseMoneyText(PosnicPro.sales.addLineTable[i].Totalamount);
+            addSalesLineGstTaxTotal += PosnicPro.parseMoneyText(PosnicPro.sales.addLineTable[i].gsttaxamount);
+            addSalesLineSubTotal += PosnicPro.parseMoneyText(PosnicPro.sales.addLineTable[i].subtotalamount);
+            addReceivingLineDiscountTotal += PosnicPro.parseMoneyText(PosnicPro.sales.addLineTable[i].discountamount);
         }
         //addSalesSubTotal = Number(addSalesSubTotal).toFixed(2);
-        $('#sales_new_subtotal').number(addSalesLineSubTotal, 2);
+        $('#sales_new_subtotal').number(addSalesLineSubTotal, PosnicPro.moneyDigits());
         $("#sales_total_company_price").val(addSalesLineSubTotal);
-        $("#tax").number(addSalesLineGstTaxTotal, 2);
+        $("#tax").number(addSalesLineGstTaxTotal, PosnicPro.moneyDigits());
         if (PosnicPro.sales.updateCustomerGst) PosnicPro.sales.updateCustomerGst(addSalesLineGstTaxTotal);
         // Show line-item discounts plus any coupon/loyalty applied to the bill.
         var billDiscForShow = PosnicPro.sales.calculation.billLevelDiscount();
-        $("#discount_sale_amount").number(addReceivingLineDiscountTotal + billDiscForShow, 2);
+        $("#discount_sale_amount").number(addReceivingLineDiscountTotal + billDiscForShow, PosnicPro.moneyDigits());
         $('#sales_new_total_amount').val(addSalesSubTotal);
         $('#grand_total').val(addSalesSubTotal);
         var extraDiscInput = parseFloat($('#extraDisc').text()) || 0;
@@ -7335,7 +7381,7 @@ PosnicPro.sales.calculation = {
         db.customerDisplay.put({ id: '3', 'clear': 'yes', 'get': 'no', tender: tenderRecord });
         /*indian gst calculation */
         var lineSubTotal = (addSalesSubTotal - addSalesLineGstTaxTotal);
-        $('.tax-sales-line-total').number(lineSubTotal, 2);
+        $('.tax-sales-line-total').number(lineSubTotal, PosnicPro.moneyDigits());
         PosnicPro.sales.customerBalanceCheck();
         PosnicPro.sales.calculation.extraDiscoundCalculation();
     },
@@ -7402,8 +7448,8 @@ PosnicPro.sales.calculation = {
         // idempotent however many times the recalc runs.
         if (chargesTax > 0 || PosnicPro.sales._chargeTaxShown) {
             var lineTaxSum = 0;
-            $('[id^="addSalesGstTax_"]').each(function () { lineTaxSum += parseFloat($(this).text()) || 0; });
-            $('#tax').number(Math.round((lineTaxSum + chargesTax) * 100) / 100, 2);
+            $('[id^="addSalesGstTax_"]').each(function () { lineTaxSum += PosnicPro.parseMoneyText($(this).text()); });
+            $('#tax').number(Math.round((lineTaxSum + chargesTax) * 100) / 100, PosnicPro.moneyDigits());
             PosnicPro.sales._chargeTaxShown = chargesTax > 0;
         }
         // tax feature off AND nothing taxed on this sale: no Tax row at all
@@ -7423,14 +7469,14 @@ PosnicPro.sales.calculation = {
         if (roundOffValue !== 0 && !isNaN(roundOffValue)) {
             $('.RoundOff-hide-show').show();
             roundOff = '<span>' + sign + '</span>' +
-                '<span class="number">' + Math.abs(roundOffValue).toFixed(2) + '</span>';
+                '<span class="number">' + PosnicPro.sales.moneyText(Math.abs(roundOffValue)) + '</span>';
         } else {
             $('.RoundOff-hide-show').hide();
         }
         $('#RoundOff').html(roundOff);
         outputVal = (PosnicPro.roundoff === true) ? Math.round(outputVal) : parseFloat(outputVal);
         outputVal = Math.round(outputVal * 100) / 100;
-        $('#sales_new_grand_total').number(outputVal, 2);
+        $('#sales_new_grand_total').number(outputVal, PosnicPro.moneyDigits());
         PosnicPro.sales.extraDiscount.sale_new_tot = outputVal;
         // Update customer display with extra discount
         var isPercent = !$('#percentIcon').hasClass('d-none');
@@ -7471,12 +7517,12 @@ PosnicPro.sales.calculation = {
         if (roundOffValue !== 0) {
             $('.RoundOff-hide-show').show();
             roundOff = '<span>' + sign + '</span>' +
-                '<span class="number">' + Math.abs(roundOffValue).toFixed(2) + '</span>';
+                '<span class="number">' + PosnicPro.sales.moneyText(Math.abs(roundOffValue)) + '</span>';
             $('#RoundOff').html(roundOff);
         } else {
             $('.RoundOff-hide-show').hide();
         }
-        $('#refund_grand_total').number(returnsalesgrandTotal, 2);
+        $('#refund_grand_total').number(returnsalesgrandTotal, PosnicPro.moneyDigits());
     }
 };
 
@@ -8030,7 +8076,7 @@ PosnicPro.sales.itemsMenu = {
                                 _tileHtml +
                                 '<div class="wsk-cp-text mt-3">' +
                                 '<div class="price-text-color">' +
-                                '<div class="text-center"><span class="price">' + currency + '&nbsp;' + price.toFixed(2) + '</span></div>' +
+                                '<div class="text-center"><span class="price">' + PosnicPro.sales.displayMoney(price) + '</span></div>' +
                                 '</div>' + _stockHtml +
                                 '</div>' +
                                 '</div>' +
@@ -8045,7 +8091,7 @@ PosnicPro.sales.itemsMenu = {
                     app = "<div class='row'></div><div class='row'></div><div class='text-center text-dark'><p><lang class='lang_there_are_no_items_available'>There are no items available ...!!!</lang></p><a href='#/items/new'>Add New Item</a></div>";
                     $('#item-lists').append(app);
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
                 PosnicPro.sales.itemsMenu.clickEffect();
             } else {
                 $('#item-lists .sale-tile-pages button').each(function () {
@@ -8105,7 +8151,7 @@ PosnicPro.sales.itemsMenu = {
             '<div class="wsk-cp-text mt-3">' +
             '<div class="price-text-color">' +
             '<div class="text-center"><span class="price">' + (differ ? 'from ' : '') +
-            currency + '&nbsp;' + minPrice.toFixed(2) + '</span></div>' +
+            PosnicPro.sales.displayMoney(minPrice) + '</span></div>' +
             '</div>' + stockHtml +
             '</div>' +
             '</div>' +
@@ -8318,8 +8364,7 @@ PosnicPro.sales.itemsMenu = {
                     : '';
                 return '<button type="button" class="vp-row" data-item-id="' + esc(r.id) + '">'
                     + '<span class="vp-label">' + esc(leaf.label) + stock + '</span>'
-                    + '<span class="vp-price">' + esc(currency) + '&nbsp;'
-                    + (Number(r.selling_price) || 0).toFixed(2) + '</span>'
+                    + '<span class="vp-price">' + esc(PosnicPro.sales.displayMoney(r.selling_price)) + '</span>'
                     + '</button>';
             }).join('');
         },
@@ -9402,7 +9447,7 @@ PosnicPro.quotes = {
     _rows: [],
     _status: '',
     _esc: function (v) { return $('<i>').text(v == null ? '' : v).html(); },
-    _money: function (n) { return (PosnicPro.local.get('currencySign') || '') + '&nbsp;' + Number(n || 0).toFixed(2); },
+    _money: function (n) { return PosnicPro.formatMoney(Number(n || 0)); },
     showDataTablePage: function () {
         PosnicPro.HideSideBarModal();
         $('.nav-link-active,.tab-pane-active,.dropdown-item').removeClass('active');
@@ -10820,13 +10865,11 @@ PosnicPro.quotes = {
        manual price edit runs, so tax (inclusive and exclusive) and totals
        recompute through the one engine. */
     _applyQuotedPrice: function (id, newValue) {
-        $('#saleInlineItemPrice_' + id).text(newValue.toFixed(2));
-        $('#addSalesLineItemPrice_' + id).text(newValue.toFixed(2));
-        $('#addSalesLineItemSellingPrice_' + id).text(newValue.toFixed(2));
+        PosnicPro.sales.setLinePriceDisplay(id, newValue);
         var taxType = $('#addSalesLineItemTaxType_' + id).text();
         var TaxValue = parseFloat($('#addSalesLineItemTax_' + id).text()) || 0;
         var mrpPrice = taxType === 'Exc' ? newValue : newValue / (1 + TaxValue / 100);
-        $('#addSalesLineItemSubTotal_' + id).text(mrpPrice.toFixed(2));
+        $('#addSalesLineItemSubTotal_' + id).text(PosnicPro.sales.moneyRound(mrpPrice));
         PosnicPro.sales.commonInlineCalculation(id, taxType, TaxValue);
     },
     /*
@@ -11663,7 +11706,7 @@ PosnicPro.sales.renderRecentItems = function () {
         return '<div class="autocomplete-suggestion recent-item-row" data-i="' + i + '" style="cursor:pointer;">' +
             '<img loading="lazy" decoding="async" src="' + img + '" height="40" width="40" style="border-radius: 25%;" /> ' +
             '<div class="suggestion-name">' + $('<span>').text(it.name).html() + '</div>' +
-            '<span><span class="suggestion-price pull-right">' + currency + '&nbsp;' + (Number(it.price) || 0).toFixed(2) + '</span></span></div>';
+            '<span><span class="suggestion-price pull-right">' + $('<span>').text(PosnicPro.sales.displayMoney(it.price)).html() + '</span></span></div>';
     }).join(''))
         .css({ top: off.top + input.outerHeight(), left: off.left, width: input.outerWidth() })
         .show();
@@ -11953,8 +11996,8 @@ PosnicPro.sugRow = function (d, nameHtml, o) {
         else { stock = '<span class="sug-stock in">In stock ' + q + '</span>'; }
     }
     var priceHtml = o.price != null
-        ? '<div class="sug-price">' + o.currency + '&nbsp;' + Number(o.price).toFixed(2)
-            + (o.was != null ? '<del>' + o.currency + '&nbsp;' + Number(o.was).toFixed(2) + '</del>' : '')
+        ? '<div class="sug-price">' + $('<span>').text(PosnicPro.sales.displayMoney(o.price)).html()
+            + (o.was != null ? '<del>' + $('<span>').text(PosnicPro.sales.displayMoney(o.was)).html() + '</del>' : '')
             + '</div>'
         : '';
     if (!show('image')) thumb = '';
@@ -11979,7 +12022,7 @@ PosnicPro.sales.chooseSellingUnit = function (item, done) {
     var buttons = [];
     rows.forEach(function (row, index) {
         var price = row.price == null ? Number(item.selling_price) * Number(row.factor) : Number(row.price);
-        buttons.push('<button type="button" class="btn btn-outline-primary" data-selling-unit="' + index + '" style="min-height:64px;min-width:110px;flex:1 1 110px;white-space:normal"><strong>' + escapeUnit(row.unit) + '</strong><br><span>' + price.toFixed(2) + '</span></button>');
+        buttons.push('<button type="button" class="btn btn-outline-primary" data-selling-unit="' + index + '" style="min-height:64px;min-width:110px;flex:1 1 110px;white-space:normal"><strong>' + escapeUnit(row.unit) + '</strong><br><span>' + $('<span>').text(PosnicPro.sales.displayMoney(price)).html() + '</span></button>');
     });
     swal({ title: PosnicPro.i18n.t('lang_sell_by_which_unit', 'Sell by which unit?'),
         html: '<p>' + escapeUnit(item.item_name || item.name || '') + '</p><div id="selling-unit-buttons" style="display:flex;gap:12px;flex-wrap:wrap">' + buttons.join('') + '</div>',
@@ -13163,12 +13206,12 @@ $('#Partial_amount').keyup(
             if (!isNaN(payAmount)) {
                 if (nonZeroCount === 1 && $lastNonZero) {
                     $lastNonZero.data('programmatic-change', true);
-                    $lastNonZero.val(payAmount.toFixed(2));
+                    $lastNonZero.val(PosnicPro.sales.moneyInput(payAmount));
                 } else if (nonZeroCount === 0) {
                     let $activeInput = $('.payment-method-card.payment-active').find('.payment-amount-input');
                     if ($activeInput.length) {
                         $activeInput.data('programmatic-change', true);
-                        $activeInput.val(payAmount.toFixed(2));
+                        $activeInput.val(PosnicPro.sales.moneyInput(payAmount));
                     }
                 }
             }
@@ -13566,7 +13609,7 @@ $(document).on('click', '.sale-weight-amount', async function (event) {
     // discounts and rounding are still calculated by the checkout engine.
     var rate = (price - ($('#discountSign' + id).text() === '%' ? price * discount / 100 : discount)) * (exclusive ? 1 + tax / 100 : 1);
     if (!exclusive && tax > 0 && discount > 0 && $('#discountSign' + id).text() !== '%') {
-        rate = (parseFloat($('#addSalesLineItemPrice_' + id).text()) - discount) * (1 + tax / 100);
+        rate = (PosnicPro.sales.lineUnitPrice(id) - discount) * (1 + tax / 100);
     }
     if (!Number.isFinite(rate) || rate <= 0) return PosnicPro.alert('warning', PosnicPro.i18n.t('lang_set_a_positive_selling_price_before_weighi', 'Set a positive selling price before weighing by amount.'));
     function alive() { return row.isConnected && input.isConnected && document.getElementById('touch_row_' + id) === row; }

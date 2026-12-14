@@ -260,7 +260,7 @@
                 html += '<div class="d-flex justify-content-between align-items-center py-2"'
                     + ' style="border-bottom:1px solid rgba(0,0,0,.06);">'
                     + '<span style="color:inherit;">' + $('<i>').text(a.name).html() + '</span>'
-                    + '<span>' + Number(a.price || 0).toFixed(2)
+                    + '<span>' + PosnicPro.formatMoneyAmount(Number(a.price || 0))
                     + (a.id ? ' <a href="#/items/' + a.id + '/edit" class="ml-2">edit</a>' : '')
                     + '</span></div>';
             });

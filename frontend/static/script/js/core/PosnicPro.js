@@ -945,6 +945,89 @@ PosnicPro = {
         return PosnicPro.isMeasuredUnit(unit) ? n.toFixed(3) : String(value);
     },
 
+  /*
+   * Shop money formatting (Ghazal Toman / shared currency policy).
+   * Requires ../api/src/utils/currency.js (CaptainMoney) on the page bundle.
+   */
+  _branchMoneySetting: function () {
+    return {
+      currency: PosnicPro.local.get('currencySign'),
+      currency_text:
+        PosnicPro.local.get('currency_setting') || PosnicPro.local.get('currency_text'),
+      currency_type: PosnicPro.local.get('currencySign'),
+      currencyAmountUnit: PosnicPro.local.get('currencyAmountUnit'),
+      currency_amount_unit: PosnicPro.local.get('currencyAmountUnit'),
+      currencyDigits: (function () {
+        var raw = PosnicPro.local.get('currencyDigits');
+        if (raw === null || raw === undefined || raw === '') return undefined;
+        var n = parseInt(raw, 10);
+        return Number.isInteger(n) ? n : undefined;
+      })(),
+    };
+  },
+  moneyPolicy: function (override) {
+    if (typeof window.CaptainMoney !== 'undefined') {
+      return CaptainMoney.policy(Object.assign({}, PosnicPro._branchMoneySetting(), override || {}));
+    }
+    var sign = PosnicPro.local.get('currencySign') || '';
+    return { currencyDigits: 2, currencySymbol: sign, currency: sign };
+  },
+  moneyDigits: function () {
+    return PosnicPro.moneyPolicy().currencyDigits;
+  },
+  rememberMoneyPolicy: function (branch, branchId) {
+    var from = branch || {};
+    var setting = {
+      currency: from.currency_type || from.currency,
+      currency_text: from.currency_text,
+      currency_type: from.currency_type,
+      currencyAmountUnit: from.currency_amount_unit || from.currencyAmountUnit,
+      currency_amount_unit: from.currency_amount_unit || from.currencyAmountUnit,
+      currencyDigits: from.currencyDigits ?? from.currency_digits,
+    };
+    var unit = String(setting.currencyAmountUnit || setting.currency_amount_unit || '').trim();
+    if (unit) PosnicPro.local.set('currencyAmountUnit', unit);
+    if (typeof window.CaptainMoney !== 'undefined') {
+      var policy = CaptainMoney.policy(setting);
+      PosnicPro.local.set('currencyDigits', String(policy.currencyDigits));
+      CaptainMoney.remember(setting, branchId || PosnicPro.local.get('branch_id'));
+    }
+  },
+  formatMoney: function (amount, options) {
+    options = options || {};
+    if (typeof window.CaptainMoney !== 'undefined') {
+      return CaptainMoney.formatMoney(amount, PosnicPro.moneyPolicy(), options);
+    }
+    var p = PosnicPro.moneyPolicy();
+    var n = Number(amount);
+    var safe = Number.isFinite(n) ? n : 0;
+    var digits = p.currencyDigits;
+    var fmt = safe.toLocaleString(undefined, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    if (options.omitSuffix || options.suffix === false) return fmt;
+    return (p.currencySymbol ? p.currencySymbol + '\u00a0' : '') + fmt;
+  },
+  formatMoneyHtml: function (amount, options) {
+    return PosnicPro.escapeHtml(PosnicPro.formatMoney(amount, options));
+  },
+  /* Numeric part only — never use for quantities or percentages. */
+  formatMoneyAmount: function (amount) {
+    return PosnicPro.formatMoney(amount, { omitSuffix: true });
+  },
+  /** Parse a formatted money display (Persian/Latin digits, grouping). */
+  parseMoneyText: function (text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) return 0;
+    s = s.replace(/[\u06f0-\u06f9]/g, function (c) { return String(c.charCodeAt(0) - 0x06f0); });
+    s = s.replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); });
+    s = s.replace(/,/g, '').replace(/\u066c/g, '').replace(/\s|\u00a0/g, '');
+    s = s.replace(/[^\d.\-+eE]/g, '');
+    var n = parseFloat(s);
+    return Number.isFinite(n) ? n : 0;
+  },
+
     /*
      * Lazy libraries (S1 feel-fast).
      *

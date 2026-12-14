@@ -6,33 +6,33 @@ Upstream contributor guide: [TRANSLATING.md](../TRANSLATING.md).
 
 ## Current behavior summary
 
-| Concern | Implementation |
-|---------|----------------|
-| Primary source language | **English** (in HTML/JS, not in `languages/en.json`) |
-| UI translations | `languages/<code>.json` keyed by `lang_*` strings |
-| Server messages | `languages/server/<code>.json` → built to `frontend/public/languages/msg-<code>.json` |
-| Shared vocabulary | `languages/_glossary.json` |
-| Language registry | `frontend/gulpfile.js/config.js` (`LANGUAGES` array) |
-| Runtime API | `PosnicPro.i18n` in `frontend/static/script/js/core/PosnicPro.js` |
-| Missing keys | Fallback to **English** passed into `t(key, english)` |
-| Direction (RTL) | `dir: 'rtl'` in config + `PosnicPro.i18n.mark()` + `static/style/css/rtl.css` |
-| Item names | Per-item translations in DB — [ITEM_LANGUAGES.md](../ITEM_LANGUAGES.md) |
-| Receipt scripts | Separate font/rendering path — [RECEIPT-LANGUAGES.md](../RECEIPT-LANGUAGES.md) |
+| Concern                 | Implementation                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| Primary source language | **English** (in HTML/JS, not in `languages/en.json`)                                  |
+| UI translations         | `languages/<code>.json` keyed by `lang_*` strings                                     |
+| Server messages         | `languages/server/<code>.json` → built to `frontend/public/languages/msg-<code>.json` |
+| Shared vocabulary       | `languages/_glossary.json`                                                            |
+| Language registry       | `frontend/gulpfile.js/config.js` (`LANGUAGES` array)                                  |
+| Runtime API             | `PosnicPro.i18n` in `frontend/static/script/js/core/PosnicPro.js`                     |
+| Missing keys            | Fallback to **English** passed into `t(key, english)`                                 |
+| Direction (RTL)         | `dir: 'rtl'` in config + `PosnicPro.i18n.mark()` + `static/style/css/rtl.css`         |
+| Item names              | Per-item translations in DB — [ITEM_LANGUAGES.md](../ITEM_LANGUAGES.md)               |
+| Receipt scripts         | Separate font/rendering path — [RECEIPT-LANGUAGES.md](../RECEIPT-LANGUAGES.md)        |
 
 ## Persian (`fa`) status (Ghazal foundation)
 
-| Item | Status |
-|------|--------|
-| Language code | **`fa`** in packs; BCP 47 locale **`fa-IR`** in `languages/install-default.json` |
-| Registered in language picker | Yes — `{ code: 'fa', name: 'فارسی', …, dir: 'rtl' }` in `config.js` |
-| New-install default (Ghazal) | **`fa`** when browser locale matches nothing shipped — `defaultInstallLanguage` in `frontend/gulpfile.js/config.js`; override with `POSNIC_DEFAULT_LANGUAGE=` (empty) for upstream English behaviour |
-| `reviewed` flag | **`false`** until native-speaker sign-off (not beta-blocked in default builds) |
-| UI key coverage | Regenerate: `node tests/tools/i18n-coverage.js --worksheet fa` — targets **100%** of keys in `languages/_english.json` |
-| RTL document direction | **Yes** — `fa` ∈ `PosnicPro.i18n._rtl` |
-| Receipt proof sample | `tests/fixtures/receipt-languages.json` includes `fa` |
-| Dedicated Noto Persian font in `src/fonts/manifest.json` | **No** — Arabic Noto used for RTL receipts per RECEIPT-LANGUAGES.md |
-| Jalali calendar | **Not implemented** |
-| Toman / IRR display policy | **Not implemented** — reference data uses **IRR** (`setup-region-data.js`, `currency.json` "Iran Rial") |
+| Item                                                     | Status                                                                                                                                                                                               |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language code                                            | **`fa`** in packs; BCP 47 locale **`fa-IR`** in `languages/install-default.json`                                                                                                                     |
+| Registered in language picker                            | Yes — `{ code: 'fa', name: 'فارسی', …, dir: 'rtl' }` in `config.js`                                                                                                                                  |
+| New-install default (Ghazal)                             | **`fa`** when browser locale matches nothing shipped — `defaultInstallLanguage` in `frontend/gulpfile.js/config.js`; override with `POSNIC_DEFAULT_LANGUAGE=` (empty) for upstream English behaviour |
+| `reviewed` flag                                          | **`false`** until native-speaker sign-off (not beta-blocked in default builds)                                                                                                                       |
+| UI key coverage                                          | Regenerate: `node tests/tools/i18n-coverage.js --worksheet fa` — targets **100%** of keys in `languages/_english.json`                                                                               |
+| RTL document direction                                   | **Yes** — `fa` ∈ `PosnicPro.i18n._rtl`                                                                                                                                                               |
+| Receipt proof sample                                     | `tests/fixtures/receipt-languages.json` includes `fa`                                                                                                                                                |
+| Dedicated Noto Persian font in `src/fonts/manifest.json` | **No** — Arabic Noto used for RTL receipts per RECEIPT-LANGUAGES.md                                                                                                                                  |
+| Jalali calendar                                          | **Not implemented**                                                                                                                                                                                  |
+| Toman / IRR display policy                               | **Ghazal:** store/display **Toman** (`currency_amount_unit`, `formatMoney`) — [MONETARY_AUDIT.md](MONETARY_AUDIT.md)                                                                                 |
 
 ## Translation key conventions
 
