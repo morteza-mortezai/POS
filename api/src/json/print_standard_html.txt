@@ -51,7 +51,7 @@
             <!--  sales-->
             <div class="col-md-12 col-sm-12 col-xs-12 sales-receipt-detail">
                <ul class="list-unstyled invoice-detail">
-                  <li><span class="print-title">Receipt</span></li>
+                  <li><span class="print-title"><lang class="lang_receipt_title">Receipt</lang></span></li>
                   <li class="add_pad_fields">                                                                
                      <strong>
                      <span class="print_date"></span>
@@ -67,13 +67,13 @@
          <div class="invoice-table">
             <div class="row">
                <div class="col-md-5 col-sm-5 col-xs-5">
-                  <div class="invoice-head text-left item-name"><strong>Product</strong></div>
+                  <div class="invoice-head text-left item-name"><strong><lang class="lang_product">Product</lang></strong></div>
                </div>
                <div class="col-md-3 col-sm-3 col-xs-3">
-                  <div class="invoice-head text-left item-qty"><strong>Qty.</strong></div>
+                  <div class="invoice-head text-left item-qty"><strong><lang class="lang_qty_title">Qty.</lang></strong></div>
                </div>
                <div class="col-md-4 col-sm-4 col-xs-4">
-                  <div class="invoice-head pull-right item-total gift_receipt_element"><strong>Price</strong></div>
+                  <div class="invoice-head pull-right item-total gift_receipt_element"><strong><lang class="lang_price_title">Price</lang></strong></div>
                </div>
             </div>
          </div>
@@ -87,7 +87,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Payment</div>
+                     <div class="invoice-footer-value print-label-payment"><lang class="lang_payment_2">Payment</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment print-invoice-payment-mode">
@@ -99,7 +99,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Payments/Credits</div>
+                     <div class="invoice-footer-value"><lang class="lang_rd_payments_credits">Payments / credits</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment print-payment-balance">
@@ -111,7 +111,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Balance Due</div>
+                     <div class="invoice-footer-value"><lang class="lang_balance_due_2">Balance due</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment print-payment-pending">
@@ -123,7 +123,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Payment Status</div>
+                     <div class="invoice-footer-value print-label-payment-status"><lang class="lang_payment_status">Payment Status :</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment print-payment-status">
@@ -135,7 +135,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Total Qty</div>
+                     <div class="invoice-footer-value"><lang class="lang_bill_print_total_qty">Total quantity</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment total-noof-item">
@@ -147,7 +147,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Sub Total</div>
+                     <div class="invoice-footer-value"><lang class="lang_sub_total">Sub Total</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment print-subtotal">
@@ -159,7 +159,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Discount</div>
+                     <div class="invoice-footer-value"><lang class="lang_discount_title">Discount</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment view_sales_discount">
@@ -223,7 +223,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value">Tax Total</div>
+                     <div class="invoice-footer-value"><lang class="lang_tax_amount">Tax Amount</lang></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value view_sales_tax">
@@ -237,7 +237,7 @@
                      <div class="invoice-footer-heading"></div>
                   </div>
                   <div class="col-md-8 col-sm-8 col-xs-6">
-                     <div class="invoice-footer-value"><strong>Grand Total</strong></div>
+                     <div class="invoice-footer-value"><strong><lang class="lang_grand_total">Grand Total</lang></strong></div>
                   </div>
                   <div class="col-md-4 col-sm-4 col-xs-6">
                      <div class="invoice-footer-value invoice-payment print-total text-dark">
@@ -247,7 +247,7 @@
                <div class="row print-sale-notes-hide" style="margin-top: 10px;">
                   <div class="col-md-12 col-sm-12 col-xs-12">
                      <div class="invoice-footer-value" style="text-align: center;">
-                        <strong>SALE NOTES</strong>
+                        <strong><lang class="lang_saledescription_title">Sale Note</lang></strong>
                      </div>
                      <div class="invoice-footer-value" style="text-align: center; margin-top: 5px;">
                         <span class="print-sale-notes"></span>

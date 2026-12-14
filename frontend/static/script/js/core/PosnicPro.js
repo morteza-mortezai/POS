@@ -5256,6 +5256,17 @@ PosnicPro.i18n = {
                 }
                 els[e].setAttribute(attrs[a], value);
                 /*
+                 * Select2 reads `data-placeholder`, not `placeholder`. A <select>
+                 * marked data-t-placeholder carries its English there, so mirror
+                 * the translated words or the widget keeps showing English.
+                 */
+                if (attrs[a] === 'placeholder' && els[e].hasAttribute('data-placeholder')) {
+                    if (!els[e].hasAttribute('data-en-data-placeholder')) {
+                        els[e].setAttribute('data-en-data-placeholder', els[e].getAttribute('data-placeholder') || '');
+                    }
+                    els[e].setAttribute('data-placeholder', value);
+                }
+                /*
                  * A BOOTSTRAP TOOLTIP DOES NOT READ `title`.
                  *
                  * It reads `data-original-title` - it moves `title` there on
@@ -5308,6 +5319,10 @@ PosnicPro.i18n = {
         var tips = scope.querySelectorAll('[data-en-original-title]');
         for (var t = 0; t < tips.length; t++) {
             tips[t].setAttribute('data-original-title', tips[t].getAttribute('data-en-original-title'));
+        }
+        var select2Holders = scope.querySelectorAll('[data-en-data-placeholder]');
+        for (var s = 0; s < select2Holders.length; s++) {
+            select2Holders[s].setAttribute('data-placeholder', select2Holders[s].getAttribute('data-en-data-placeholder'));
         }
     },
 

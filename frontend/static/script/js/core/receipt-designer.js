@@ -196,10 +196,8 @@
         var locale = PosnicPro.i18n.code ? PosnicPro.i18n.code() : 'en';
         var saved = snapshot && snapshot.schemaVersion === 1 && snapshot.locales && snapshot.locales[locale];
         var text = function (key, fallback) {
-            return saved && saved.values && typeof saved.values[key] === 'string'
-                ? saved.values[key] : snapshot
-                    ? ((PosnicPro.i18n._dict || {})[key] || fallback)
-                    : PosnicPro.i18n.t(key, fallback);
+            if (saved && saved.values && typeof saved.values[key] === 'string') return saved.values[key];
+            return PosnicPro.i18n.t(key, fallback);
         };
         var label = function (value) {
             return PosnicPro.receiptDesignLabel ? PosnicPro.receiptDesignLabel(value, text) : value;

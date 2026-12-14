@@ -454,7 +454,7 @@
                                     <div class="modal-body">
                                         <div class="form-group">
                                             <label for="int_mint_name" style="font-weight:600;"><lang class="lang_name_title">Name</lang></label>
-                                            <input type="text" class="form-control border-control" id="int_mint_name" maxlength="80" placeholder="e.g. Accounting sync">
+                                            <input type="text" class="form-control border-control" id="int_mint_name" maxlength="80" placeholder="e.g. Accounting sync" data-t-placeholder="lang_e_g_accounting_sync">
                                         </div>
                                         <label style="font-weight:600;"><lang class="lang_scopes">Scopes</lang> <small class="text-muted"><lang class="lang_grant_only_what_the_integration_needs">- grant only what the integration needs</lang></small></label>
                                         <div class="table-responsive" style="border:1px solid #eae8e8; border-radius:4px;">
@@ -2085,7 +2085,7 @@
                                                 <div class="col-md-6 mb-2">
                                                     <label><lang class="lang_machine_host_ip_optional">Machine host / IP (optional)</lang></label>
                                                     <input type="text" class="form-control" id="messaging_wa_host"
-                                                        placeholder="e.g. 192.168.1.20">
+                                                        placeholder="e.g. 192.168.1.20" data-t-placeholder="lang_e_g_lan_ip">
                                                 </div>
                                             </div>
                                         </div>
@@ -2377,7 +2377,7 @@
                                                 <div class="form-row">
                                                     <div class="form-group col-md-4">
                                                         <label class="form-control-placeholder" for="email_smtp_host"><lang class="lang_smtp_host">SMTP host</lang></label>
-                                                        <input type="text" class="form-control" id="email_smtp_host" placeholder="smtp.example.com" autocomplete="off">
+                                                        <input type="text" class="form-control" id="email_smtp_host" placeholder="smtp.example.com" data-t-placeholder="lang_smtp_example_com" autocomplete="off">
                                                     </div>
                                                     <div class="form-group col-md-2">
                                                         <label class="form-control-placeholder" for="email_smtp_port"><lang class="lang_port">Port</lang></label>
@@ -3922,7 +3922,7 @@
                                         <div class="col-sm">
                                             <select
                                                 class="form-control border-control select2 load-branch display-current-branch"
-                                                multiple="multiple" data-placeholder="Select Branch"
+                                                multiple="multiple" data-placeholder="Select Branch" data-t-placeholder="lang_select_branch"
                                                 name="Select_backup_Branch[]" id="Select_backup_Branch">
                                                 <option class="allbranch_name" value=''><lang class="lang_report_all">All</lang></option>
                                             </select>
@@ -4262,7 +4262,7 @@
                         <label style="font-size:12.5px;" class="mb-1"><lang class="lang_quote_default_terms">Terms on new quotes</lang></label>
                         <textarea name="quote_default_terms" id="quote_default_terms"
                             class="form-control form-control-sm mb-2" rows="4" maxlength="1500"
-                            placeholder="e.g. 50% advance confirms the order. Prices valid till the date on the quote."></textarea>
+                            placeholder="e.g. 50% advance confirms the order. Prices valid till the date on the quote." data-t-placeholder="lang_e_g_quote_advance_terms"></textarea>
                         <label style="font-size:12.5px;" class="mb-1"><lang class="lang_quote_signature">Authorised signature (image)</lang></label>
                         <input type="file" accept="image/png,image/jpeg,image/webp" class="form-control-file" id="quote_signature_file" style="font-size:12px;" aria-label="Quote signature file" data-t-aria-label="lang_quote_signature_file">
                         <input type="hidden" id="quote_default_signature">
@@ -4305,7 +4305,7 @@
                         <label style="font-size:12.5px;" class="mb-1"><lang class="lang_invoice_terms">Terms on new invoices</lang></label>
                         <textarea name="invoice_terms" id="invoice_terms"
                             class="form-control form-control-sm mb-2" rows="5" maxlength="1500"
-                            placeholder="e.g. Payment within 30 days of the invoice date. Goods once sold are not returnable."></textarea>
+                            placeholder="e.g. Payment within 30 days of the invoice date. Goods once sold are not returnable." data-t-placeholder="lang_e_g_invoice_payment_terms"></textarea>
                         <small class="text-muted d-block"><lang class="lang_also_printed_on_a4_receipts">Also printed on A4 receipts.</lang></small>
                     </div>
                 </div>
@@ -6230,7 +6230,7 @@
                                                                         <input type="text"
                                                                             class="form-control border-control"
                                                                             id="kiosksecret_key" name="kiosksecret_key"
-                                                                            placeholder="Enter your secret key" required
+                                                                            placeholder="Enter your secret key" data-t-placeholder="lang_enter_your_secret_key" required
                                                                             autocomplete="off" pattern="^[A-Za-z0-9]{3,6}$"
                                                                             minlength="3" maxlength="6"
                                                                             title="Only letters and numbers">
@@ -6638,6 +6638,7 @@
                                                                                         class="form-control border-control printer_list"
                                                                                         maxlength="250"
                                                                                         placeholder="e.g., POS-80-Series"
+                                                                                        data-t-placeholder="lang_e_g_pos_80_series"
                                                                                         autocomplete="off" required>
                                                                                     <span
                                                                                         class="remove-printer-field btn-round btn-danger-rgba">

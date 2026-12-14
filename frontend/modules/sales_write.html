@@ -9,9 +9,7 @@
         <div class="breadcrumbbar" style="margin-left: 0;margin-top: 0 !important;">
             <div class="sale-header">
                 <div class="sale-header-main">
-                    <h4 class="page-title break_title"><span id="sales-text-change"><lang class="lang_addvariant_title">New</lang></span>
-                        <lang class="lang_printsale">&nbsp;Sale</lang>
-                    </h4>
+                    <h4 class="page-title break_title"><span id="sales-text-change"><lang class="lang_addnewsale_title">New Sale</lang></span></h4>
                     <div id="sale-header-actions" class="sale-header-actions"><button type="button" id="billing_outlets_open" style="display:none" class="btn btn-outline-secondary btn-sm" onclick="PosnicPro.billingoutlets.show()"><lang class="lang_billing_outlets">Billing outlets</lang></button></div>
                 </div>
                 <div class="sale-header-time">
@@ -129,7 +127,7 @@
                             </div>
                         </div>
 
-                        <div class="col-xs-12 col-md-6 col-lg-6 col-xl-6 mobile-hide" id="items_view_hide">
+                        <div class="col-xs-12 col-md-5 col-lg-4 col-xl-4 mobile-hide" id="items_view_hide">
                             <div class="row">
                                 <div class="col-12 input-group bootstrap-touchspin sales-search-toolbar" style="padding-right: 18px;">
                                     <input type="text" placeholder="Find item name, sku or barcode" data-t-placeholder="lang_find_item_name_sku_or_barcode_2"
@@ -268,7 +266,7 @@
                             </div>
                         </div>
 
-                        <div class="col-xs-12 col-md-6 col-lg-6 col-xl-6 loader-sales-balance loader-edit-sale loader-add-item"
+                        <div class="col-xs-12 col-md-7 col-lg-8 col-xl-8 loader-sales-balance loader-edit-sale loader-add-item"
                             id="instance-view">
                             <!--Start table -->
                             <div class="wishlist-box return_sale_only_show" id="table_sale_page_parent"
@@ -279,7 +277,7 @@
                             </div>
                             <div class="wishlist-box" id="viewtest">
 
-                                <div id="sales_table">
+                                <div id="sales_table" class="tax-col-off">
                                     <div class="table-responsive">
                                         <table class="table table-borderless customer-display-hide loader-return-sale">
                                             <!--Start thead -->
@@ -301,7 +299,7 @@
                                                     <th scope="col" class="kot-hide">
                                                         <lang class="lang_disc_2">Disc</lang>
                                                     </th>
-                                                    <th scope="col" class="kot-hide">
+                                                    <th scope="col" class="text-center kot-hide th-tax-col">
                                                         <lang class="lang_module_tax">Tax</lang>
                                                     </th>
                                                     <th scope="col" class="kot-hide">

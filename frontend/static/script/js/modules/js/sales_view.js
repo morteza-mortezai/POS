@@ -629,7 +629,7 @@ PosnicPro.sales.view = {
         $('#sales_tax_return_value,.sales_discount_return_value').text("0.00");
 
         $('.return_sale_only_show').show();
-        $("#sales-text-change").text(PosnicPro.i18n.t('lang_action_return_sale', 'Return'));
+        PosnicPro.sales.setWritePageTitle('lang_return_sale', 'Return Sale');
         $(".return_table_head_hide").text(PosnicPro.i18n.t('lang_returning', 'Returning'));
         $(".sale_table_head_hide").text(PosnicPro.i18n.t('lang_sold', 'Sold'));
         $(".return_table_head_text").text(PosnicPro.i18n.t('lang_cancel_return', 'Cancel Return'));
@@ -972,6 +972,10 @@ PosnicPro.sales.view = {
                 $('.import-print').html(d.regular_body_print || d.print_a4html || '');
             } else {
                 $('.import-standard-print').html(d.thermal_body_print || d.print_standard_html || '');
+            }
+            if (PosnicPro.i18n && PosnicPro.i18n.apply) {
+                if ($('.print-modal-body')[0]) PosnicPro.i18n.apply($('.print-modal-body')[0]);
+                if ($('.print-modal-a4-body')[0]) PosnicPro.i18n.apply($('.print-modal-a4-body')[0]);
             }
             done();
         }, function () { done(); /* print what we have rather than nothing */ });
@@ -2005,14 +2009,7 @@ PosnicPro.sales.view = {
                     ? $(".print-modal-a4-body")
                     : $(".print-modal-body");
 
-                var $paymentLabels = $printContainer.find('*').filter(function () {
-                    var $el = $(this);
-                    if ($el.children().length) {
-                        return false;
-                    }
-                    var text = $.trim($el.text());
-                    return text === 'Payment' || text === 'Payment Status';
-                });
+                var $paymentLabels = $printContainer.find('.print-label-payment, .print-label-payment-status');
 
                 if (isKotPrint) {
                     $paymentLabels.hide();
@@ -2048,6 +2045,15 @@ PosnicPro.sales.view = {
                         + '<div style="border-top:1px solid #8a94a6; padding-top:5px;"><lang class="lang_authorised_signatory">Authorised signatory</lang></div>'
                         + '</div></div>';
                     $('.print-modal-a4-body').append(_x);
+                }
+
+                if (PosnicPro.i18n && PosnicPro.i18n.apply) {
+                    if (root) {
+                        PosnicPro.i18n.apply(root[0] || root);
+                    } else {
+                        if ($('.print-modal-body')[0]) PosnicPro.i18n.apply($('.print-modal-body')[0]);
+                        if ($('.print-modal-a4-body')[0]) PosnicPro.i18n.apply($('.print-modal-a4-body')[0]);
+                    }
                 }
 
     },

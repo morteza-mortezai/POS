@@ -65,6 +65,12 @@ PosnicPro.sales = {
         var sub = value1 - value2;
         return sub;
     },
+    setWritePageTitle: function (key, english) {
+        var el = document.getElementById('sales-text-change');
+        if (!el) return;
+        el.innerHTML = '<lang class="' + key + '">' + english + '</lang>';
+        if (PosnicPro.i18n && PosnicPro.i18n.apply) PosnicPro.i18n.apply(el);
+    },
     showAdd: function () {
         PosnicPro.sales.resetOrderRequest();
         if (PosnicPro.askposnic) PosnicPro.askposnic.checkout = null;
@@ -119,7 +125,7 @@ PosnicPro.sales = {
         $('#image_sidebar_newsale').show();
         /* The words are the same call either way; only the type sizes below
            still depend on the language. */
-        $("#sales-text-change").text(PosnicPro.i18n.t('lang_addvariant_title', 'New'));
+        PosnicPro.sales.setWritePageTitle('lang_addnewsale_title', 'New Sale');
         $('.changeSalesBtnText').text(PosnicPro.i18n.t('lang_save_title', 'Save'));
         if (PosnicPro.i18n.is('ta')) {
             $('.payment_detail').addClass('tm_payment');
@@ -208,7 +214,7 @@ PosnicPro.sales = {
 
         $('#time-format').removeClass('commonDate');
         $('#time-format').addClass('commonEditDate');
-        $("#sales-text-change").text(PosnicPro.i18n.t('lang_action_edit', 'Edit'));
+        PosnicPro.sales.setWritePageTitle('lang_edit_sale', 'Edit Sale');
         $(".sale_table_head_hide").text('');
         $(".sale_table_head_text").text(PosnicPro.i18n.t('lang_action', 'Action'));
         $('.return_sale_only_show').hide();
@@ -7375,6 +7381,8 @@ PosnicPro.sales.calculation = {
         // the whole body shifted a column. A class cannot half-apply.
         var $cart = $('#sales_new #return_table');
         $cart.toggleClass('tax-col-off', !showTaxCol);
+        // New-sale cart: never show per-line tax % (summary tax row unchanged)
+        $('#sales_new #sales_table').addClass('tax-col-off');
         if (showTaxCol && PosnicPro.sales.saleProcess !== 'KOT') {
             // sweep stale inline display the old path left behind
             $cart.find('thead th.th-tax-col').css('display', '');

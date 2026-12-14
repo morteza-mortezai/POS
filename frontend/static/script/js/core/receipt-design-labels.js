@@ -173,7 +173,9 @@ PosnicPro.receiptDesignLabel = function (value, translate) {
     case "Totals": return translate('lang_totals', 'Totals');
     case "US Letter": return translate('lang_rd_us_letter', 'US Letter');
     case "Undo": return translate('lang_rd_undo', 'Undo');
+    case "Unit": return translate('lang_unit_title', 'Unit');
     case "Unit price": return translate('lang_unit_price', 'Unit price');
+    case "Payment pending": return translate('lang_receipt_payment_pending', 'Payment pending');
     case "Unsaved changes": return translate('lang_rd_unsaved_changes', 'Unsaved changes');
     case "Upload image": return translate('lang_rd_upload_image', 'Upload image');
     case "Uploaded image": return translate('lang_rd_uploaded_image', 'Uploaded image');

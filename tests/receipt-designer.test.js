@@ -73,6 +73,23 @@ test('reprints use frozen wording while design previews use current wording', ()
     dom.window.close();
 });
 
+test('assigned snapshot locales freeze labels; other UI locales still translate', () => {
+    const { dom, w, engine, sale, $ } = setup();
+    w.eval(read('frontend/static/script/js/core/receipt-design-labels.js'));
+    w.PosnicPro.i18n.code = () => 'fa';
+    w.PosnicPro.i18n.t = (key, fallback) => {
+        if (key === 'lang_subtotal') return 'جمع فرعی';
+        if (key === 'lang_total') return 'جمع کل';
+        return fallback;
+    };
+    sale.wording_snapshot = { schemaVersion: 1, locales: { en: { values: { lang_subtotal: 'Frozen subtotal', lang_total: 'Frozen total' } } } };
+    const html = engine.render(sale, '80', false);
+    assert.match(html, /جمع فرعی/);
+    assert.match(html, /جمع کل/);
+    assert.ok(!html.includes('Frozen subtotal'));
+    dom.window.close();
+});
+
 test('room charge rate and saved amount print on thermal and A4 designs', () => {
     const { dom, engine, sale } = setup();
     sale.charges = [{ name: 'Room service charge', source: 'room', percent: 5, amount: 50, tax_amount: 2.5 }];
