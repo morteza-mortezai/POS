@@ -21,26 +21,72 @@
 
 /* ---------------------------------------------------------- the chrome --- */
 
-/* Sidebar on the right, content and top bar pushed left. */
+/* Sidebar on the right, content and top bar pushed left.
+   Widths follow .leftbar in style.scss (280px expanded, 60px collapsed). */
 [dir="rtl"] .leftbar {
-    left: auto;
+    left: auto !important;
     right: 0;
 }
 
 [dir="rtl"] .rightbar {
-    margin-left: 0;
-    margin-right: 256px;
-    transition: margin-right 0.3s ease;
+    margin-left: 0 !important;
+    margin-right: 280px;
+    transition: margin-right 0.3s ease !important;
 }
 
 [dir="rtl"] .topbar {
     left: 0;
-    right: 250px;
+    right: 280px;
 }
 
 [dir="rtl"] .toggle-menu .leftbar {
     margin-left: 0;
     margin-right: 0;
+}
+
+/* Icon rail beside the label panel: float:left is physical; flex keeps DOM order
+   (icon then detail) while main-start in RTL is the right edge, so the purple
+   rail stays on the right and the submenu opens to its left. */
+[dir="rtl"] .leftbar .navigationbar {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+[dir="rtl"] .vertical-menu-icon {
+    float: none;
+    flex: 0 0 60px;
+}
+
+[dir="rtl"] .vertical-menu-detail {
+    border-left: none;
+    border-right: 1px solid rgba(0, 0, 0, 0.03);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+[dir="rtl"] .vertical-menu-icon .nav-pills .nav-link.active {
+    box-shadow: inset 3px 0 0 rgba(255, 255, 255, .95);
+}
+
+[dir="rtl"] .vertical-menu li > a > .icon-chevron-right {
+    float: left;
+}
+
+[dir="rtl"] .vertical-menu > li > a.active::before,
+[dir="rtl"] .vertical-menu > li.active > a::before {
+    left: auto;
+    right: 0;
+    border-radius: 3px 0 0 3px;
+}
+
+[dir="rtl"] .footerbar {
+    left: 0;
+    right: 280px;
+}
+
+[dir="rtl"] .toggle-menu .footerbar {
+    right: 0;
 }
 
 [dir="rtl"] .toggle-menu .rightbar {
@@ -53,10 +99,21 @@
     right: 60px;
 }
 
+@media (min-width: 768px) {
+    /* Collapsed sale workspace: only the icon rail; label panel must not spill into content. */
+    [dir="rtl"] .vertical-layout.toggle-menu .leftbar {
+        overflow: hidden;
+    }
+
+    [dir="rtl"] .vertical-layout.toggle-menu .leftbar:not(:hover) .vertical-menu-detail {
+        display: none !important;
+    }
+}
+
 @media (min-width: 1025px) {
     [dir="rtl"] .vertical-layout.toggle-menu .leftbar:hover~.rightbar .topbar {
         left: 0;
-        right: 250px;
+        right: 285px;
     }
 }
 
@@ -140,6 +197,25 @@
 
 [dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow { left: 1px; right: auto; }
 [dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__rendered { padding-left: 20px; padding-right: 8px; }
+
+@media (max-width: 767px) {
+    [dir="rtl"] .leftbar {
+        margin-left: 0;
+        margin-right: -285px;
+    }
+}
+
+/* Sales new: cart column uses physical width:50%; mirror placement in RTL. */
+[dir="rtl"] #sales_new #return_view_hide {
+    margin-right: auto;
+    margin-left: 0;
+}
+
+[dir="rtl"] #items_view_hide .sales-customer-pop,
+[dir="rtl"] #items_view_hide .toggle-customer-user.sales-customer-pop {
+    right: auto;
+    left: 18px;
+}
 
 /* ------------------------------------------------- what stays LTR --- */
 
