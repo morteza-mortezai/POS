@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const source = fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/modules/js/sales.js'), 'utf8');
+const { attachSalesMoneyHelpers } = require('./helpers/posnic-money-stub');
 function setup(status = 'Unpaid', payments = { Upi: 250 }) {
   const dom = new JSDOM('<div id="payment_id"></div><input id="Partial_amount" value="262.50"><input id="unpaid_payment_toggle" type="checkbox" checked><button id="save_btn"></button><span id="return_balance_amount"></span><input id="sales_new_customer_partial_balance">', { url: 'http://localhost/', runScripts: 'outside-only' });
   const win = dom.window;
@@ -16,6 +17,7 @@ function setup(status = 'Unpaid', payments = { Upi: 250 }) {
   win.PosnicPro = { local: { get: () => 'Rs.' }, configPaymentType: [{ payment_value: 'Upi' }], alert: (_type, message) => { win.lastError = message; }, sales: {
     extraDiscount: { sale_new_tot: 262.5 }, EditRecentSaleParams: { sales_total: 262.5, payment_status: status, multi_payment: payments }, paymentOnlyMode: true
   } };
+  attachSalesMoneyHelpers(win, source, { sign: 'Rs.', digits: 2 });
   for (const name of ['sub', 'paymentMethodEnabled', 'showPaymentMode', 'showMultiPaymentMode', 'getPaymentObject', 'payableCap', 'initPaymentValidation', 'openTenderModel']) {
     const start = source.indexOf('    ' + name + ': function');
     const end = source.indexOf('\n    },', start);
@@ -395,7 +397,7 @@ test('saved receipt lists every discount, charge and split tender with pretax li
   assert.equal(sheet.find('test').length,0);
   assert.match(sheet.find('tbody tr').eq(0).text(),/45\.00.*45\.00/);
   assert.match(sheet.find('tbody tr').eq(1).text(),/28\.57.*28\.57/);
-  const sum=sheet.find('tfoot tr.q-sub td:last-child').get().reduce((n,td)=>n+Number($(td).text().replace(/[^\d.-]/g,'')),0);
+  const sum=sheet.find('tfoot tr.q-sub td:last-child').get().reduce((n,td)=>n+win.PosnicPro.parseMoneyText($(td).text()),0);
   assert.equal(Math.round(sum*100)/100,95.32);
   assert.match(sheet.find('.q-footer').text(),/Cash.*20\.00.*Card.*30\.00.*UPI.*45\.32/);
 });

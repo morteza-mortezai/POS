@@ -796,8 +796,8 @@ PosnicPro.categorydetails = {
                         response.data.return_amount !== undefined && response.data.return_amount !== null
                             ? Number(response.data.return_amount)
                             : returnTotalValue;
-                    $('.category_details_saletotalvalue').html(catSaleValue.toFixed(2));
-                    $('.category_details_returntotalvalue').html(catReturnValue.toFixed(2));
+                    $('.category_details_saletotalvalue').html(PosnicPro.formatMoneyAmount(catSaleValue));
+                    $('.category_details_returntotalvalue').html(PosnicPro.formatMoneyAmount(catReturnValue));
                     // Complete totals grouped by saved bill currency.
                     if (Array.isArray(response.data.currency_totals)) {
                         const formatTotals = field => response.data.currency_totals.map(group => {

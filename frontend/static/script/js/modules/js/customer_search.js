@@ -110,7 +110,7 @@ PosnicPro.customersearch = {
                                 '<div class="row align-items-center">' +
                                 '<div class="col-6">' +
                                 '<div class="text-left">' +
-                                '<h5 class="f-w-7 mb-0">' + sellingPriceList + '<h5 class="f-w-7 mb-0"><sup class="font-14 text_dark_cl">' + currencySign + '</sup><span class="discount_total text_dark_cl number">' + price.toFixed(2) + '</span></h5>' +
+                                '<h5 class="f-w-7 mb-0">' + sellingPriceList + '<h5 class="f-w-7 mb-0"><sup class="font-14 text_dark_cl">' + currencySign + '</sup><span class="discount_total text_dark_cl number">' + PosnicPro.formatMoneyAmount(price) + '</span></h5>' +
                                 '</div>' +
                                 '</div>' +
                                 '<div class="col-6">' +
@@ -129,7 +129,7 @@ PosnicPro.customersearch = {
                     app = "<div class='row'></div><div class='row'></div><div class='col-lg-12 col-xl-12 text-center text-dark'><p><lang class='lang_there_are_no_items_available'>There are no items available ...!!!</lang></p></div>";
                     $('#list-item').html(app);
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -201,8 +201,8 @@ PosnicPro.customersearch = {
                 }
                 var currency = PosnicPro.local.get('currencySign');
                 $('.current-currency').html(currency);
-                $('#item_view_sellingprice').number(sellingPrice, 2);
-                $('#item_view_sellingprice_discount').number(price, 2);
+                $('#item_view_sellingprice').number(sellingPrice, PosnicPro.moneyDigits());
+                $('#item_view_sellingprice_discount').number(price, PosnicPro.moneyDigits());
                 if (data.available_quantity !== 0) {
                     $('#available_stock_display').show();
                     $('#no_stock_display').hide();
@@ -445,7 +445,7 @@ $(function () {
                     '<div class="row align-items-center">' +
                     '<div class="col-6">' +
                     '<div class="text-left">' +
-                    '<h5 class="f-w-7 mb-0">' + sellingPriceList + '<h5 class="f-w-7 mb-0"><sup class="font-14 text_dark_cl">' + currencySign + '</sup><span class="discount_total text_dark_cl number">' + price.toFixed(2) + '</span></h5>' +
+                    '<h5 class="f-w-7 mb-0">' + sellingPriceList + '<h5 class="f-w-7 mb-0"><sup class="font-14 text_dark_cl">' + currencySign + '</sup><span class="discount_total text_dark_cl number">' + PosnicPro.formatMoneyAmount(price) + '</span></h5>' +
                     '</div>' +
                     '</div>' +
                     '<div class="col-6">' +
@@ -459,7 +459,7 @@ $(function () {
                     '</div>';
             $('#list-item').html(listItem);
             $('#sales_new_item_name').val('').focus();
-            $('span.number').number(true, 2);
+            $('span.number').number(true, PosnicPro.moneyDigits());
         },
         autoSelectFirst: true,
         transformResult: function (response) {
@@ -521,8 +521,8 @@ $(function () {
             } else {
                 price = suggestion.data.selling_price;
             }
-            var final_price = '<span class="suggestion-price pull-right">' + currency + '&nbsp;' + price.toFixed(2) + '</span>';
-            var del_price = '<div class="pull-right font-12" style="margin-top:-20px;"><del>' + currency + '&nbsp;' + sellingPrice.toFixed(2) + '</del></div>';
+            var final_price = '<span class="suggestion-price pull-right">' + PosnicPro.formatMoney(price) + '</span>';
+            var del_price = '<div class="pull-right font-12" style="margin-top:-20px;"><del>' + PosnicPro.formatMoney(sellingPrice) + '</del></div>';
 
             if (sellingPrice.toFixed(2) === price.toFixed(2)) {
                 del_price = '<span style="display:none;"></span>';

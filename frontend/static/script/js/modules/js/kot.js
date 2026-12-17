@@ -805,7 +805,7 @@ PosnicPro.kot = {
                     // Update the displayed price for this item
                     var $priceDisplay = $('.kot-item-price-display[data-sale-id="' + saleId + '"][data-item-id="' + itemId + '"]');
                     console.log('Found price display elements for', itemId, ':', $priceDisplay.length);
-                    $priceDisplay.text('₹' + finalPrice.toFixed(2));
+                    $priceDisplay.text(PosnicPro.formatMoneyAmount('₹' + finalPrice));
                     
                     // Also update the data-item-price attribute for quantity controls
                     $('.kot-item-qty-controls[data-sale-id="' + saleId + '"][data-item-id="' + itemId + '"]').attr('data-item-price', finalPrice.toFixed(2));
@@ -1265,7 +1265,7 @@ PosnicPro.kot = {
                         }
                         
                         // Update the displayed price for this item
-                        $('.kot-item-price-display[data-sale-id="' + saleId + '"][data-item-id="' + itemId + '"]').text('₹' + finalPrice.toFixed(2));
+                        $('.kot-item-price-display[data-sale-id="' + saleId + '"][data-item-id="' + itemId + '"]').text(PosnicPro.formatMoneyAmount('₹' + finalPrice));
                         
                         total += (qty * finalPrice);
                     }
@@ -1274,7 +1274,7 @@ PosnicPro.kot = {
 
             console.log('Total calculated:', total);
             // Update total display
-            $('.kot-total-display[data-sale-id="' + saleId + '"] .kot-total-amount').text('₹' + total.toFixed(2));
+            $('.kot-total-display[data-sale-id="' + saleId + '"] .kot-total-amount').text(PosnicPro.formatMoneyAmount('₹' + total));
         }, function() {
             // On error, use stored prices from data attributes
             var total = 0;
@@ -1283,7 +1283,7 @@ PosnicPro.kot = {
                 var price = parseFloat($(this).data('item-price')) || 0;
                 total += (qty * price);
             });
-            $('.kot-total-display[data-sale-id="' + saleId + '"] .kot-total-amount').text('₹' + total.toFixed(2));
+            $('.kot-total-display[data-sale-id="' + saleId + '"] .kot-total-amount').text(PosnicPro.formatMoneyAmount('₹' + total));
         });
     },
 

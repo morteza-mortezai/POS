@@ -238,7 +238,7 @@ PosnicPro.dashboard = {
                 $('#top_performer_email').html(data.email);
                 $('#top_performer_designation').html(data.user_type);
                 $('#top_performer_sales_count').html(data.sales_count);
-                $('#top_performer_sales_amount').number(data.sales_amount, 2);
+                $('#top_performer_sales_amount').number(data.sales_amount, PosnicPro.moneyDigits());
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -285,7 +285,7 @@ PosnicPro.dashboard = {
                         .css({"color": "#2554C7", "column-span": "4"});
                     $('.BestSellingitem').css('display', 'none');
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -330,7 +330,7 @@ PosnicPro.dashboard = {
                         .css({"color": "#2554C7", "column-span": "4"});
                     $('.Expireditem').css('display', 'none');
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -364,7 +364,7 @@ PosnicPro.dashboard = {
                         html = html + "<span class='mr-3 action-icon'> " + (r + 1) + " </span>";
                         html = html + "<div class='media-body'>";
                         html = html + "<h5 class='action-title badge badge-info-inverse font-14 py-2 px-3 mb-2 mr-1'>" + data[r]['name'] + "</h5>";
-                        html = html + "<p class='my-3 font-15'>Wallet Balance :<span class='text-dark'>" + currency + "&nbsp;" + data[r]['wallet'].toFixed(2) + "</span></p>";
+                        html = html + "<p class='my-3 font-15'>Wallet Balance :<span class='text-dark'>" + PosnicPro.formatMoney(data[r]['wallet']) + "</span></p>";
                         html = html + "<p class='my-3 font-15'>Partial sales Balance :<span class='text-dark'>" + currency + "&nbsp; -" + data[r]['pending'].toFixed(2) + "</span></p>";
                         html = html + "<p class='my-3 font-15'>Overall Due Balance :<span class='text-danger'>" + currency + "&nbsp; -" + data[r]['due'].toFixed(2) + "</span></p>";
                         html = html + "</div>";
@@ -373,7 +373,7 @@ PosnicPro.dashboard = {
                             OutstandingCustomersView = OutstandingCustomersView + "<div class='customer-card'>";
                             OutstandingCustomersView = OutstandingCustomersView + "<span class='customer-name'>" + data[r]['name'] + "</span>";
                             OutstandingCustomersView = OutstandingCustomersView + "<div>";
-                            OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'> Wallet Balance: <strong class='positive-balance'>" + currency + "&nbsp;" + data[r]['wallet'].toFixed(2) + "</strong></p>";
+                            OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'> Wallet Balance: <strong class='positive-balance'>" + PosnicPro.formatMoney(data[r]['wallet']) + "</strong></p>";
                             OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'>Partial Sales Balance: <strong class='negative-balance'>" + currency + "&nbsp; -" + data[r]['pending'].toFixed(2) + "</strong></p>";
                             OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'>Overall Due Balance: <strong class='negative-balance'>" + currency + "&nbsp; -" + data[r]['due'].toFixed(2) + "</strong></p>";
                             OutstandingCustomersView = OutstandingCustomersView + "</div>";
@@ -396,7 +396,7 @@ PosnicPro.dashboard = {
                     $("#lstRecentActivities").text(PosnicPro.i18n.t('lang_outstanding_customer_details_are_empty', 'Outstanding customer details are empty'));
                     $("#lstRecentActivities").css({"color": "#2554C7"});
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
 
             } else {
                 PosnicPro.alert(response.type, response.message);

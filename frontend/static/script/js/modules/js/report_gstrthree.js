@@ -299,8 +299,8 @@ PosnicPro.gstrThree = {
                         var trow = '<tr>' +
                                 '<td></td>' +
                                 '<td><span>' + row.customer_state + '</span></td>' +
-                                '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.taxable_total.toFixed(2) + '</span></td>' +
-                                '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.sales_igst.toFixed(2) + '</span></td>' +
+                                '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.taxable_total) + '</span></td>' +
+                                '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.sales_igst) + '</span></td>' +
                                 '</tr>';
                         $("#gstrthree_sale_interstate_composite").append(trow);
 
@@ -314,7 +314,7 @@ PosnicPro.gstrThree = {
                 // Intrastate unregister,composite purchase list
 
                 $('#intrastate_value').html(currency + '&nbsp;<span class="number">' + data.intra_state_purchase + '</span>');
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
             } else {
                 PosnicPro.alert(response.type, response.message);
             }

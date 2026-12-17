@@ -122,7 +122,7 @@ PosnicPro.registerreport = {
                             }
                             let trow = '<tr> <td scope="row">' + row_no + '</td> <td><a href="#/registerreport/' + row.id + '/details"><i data-toggle="tooltip" class="table_model_item">' + row.register_name + '</i></a></td> <td>' + openDate + '</td> <td>' + closeDate + '</td><td class="text-right">' + currency + '&nbsp;<span class="number">' + row.opening_float + '</span></td><td class="text-right">' + currency + '&nbsp;<span class="number">' + row.register_amount + '</span></td></tr>';
                             $('#view_registerreport').children('tbody').append(trow);
-                            $('span.number').number(true, 2);
+                            $('span.number').number(true, PosnicPro.moneyDigits());
                         }
                     } else {
                         var registerreport = [];
@@ -225,9 +225,9 @@ PosnicPro.registerreport = {
                         
                         var trow = '<tr>' +
                             '<td>' + displayName + '</td>' +
-                            '<td>' + currency + '' + expectedAmount.toFixed(2) + '</td>' +
-                            '<td>' + currency + '' + countedAmount.toFixed(2) + '</td>' +
-                            '<td>' + currency + '' + difference.toFixed(2) + '</td>' +
+                            '<td>' + currency + '' + PosnicPro.formatMoneyAmount(expectedAmount) + '</td>' +
+                            '<td>' + currency + '' + PosnicPro.formatMoneyAmount(countedAmount) + '</td>' +
+                            '<td>' + currency + '' + PosnicPro.formatMoneyAmount(difference) + '</td>' +
                             '</tr>';
                         
                         $('#view_payment_tally_tbody').append(trow);
@@ -238,7 +238,7 @@ PosnicPro.registerreport = {
                 for (var i = 0; i < response.data.list.length; i++) {
                     var row = response.data.list[i];
                     var row_no = (table.data('current_page') - 1) * table.data('per_page') + i + 1;
-                    var trow = '<tr> <td scope="row">' + row_no + '</td> <td>' + row.sale_id + '</td> <td>' + row.date + '</td> <td>' + row.register_paymentmode + '</td> <td class="text-right">' + currency + '' + row.register_return_total.toFixed(2) + '</td><td class="text-right">' + currency + '' + row.register_amount.toFixed(2) + '</td></tr>';
+                    var trow = '<tr> <td scope="row">' + row_no + '</td> <td>' + row.sale_id + '</td> <td>' + row.date + '</td> <td>' + row.register_paymentmode + '</td> <td class="text-right">' + currency + '' + PosnicPro.formatMoneyAmount(row.register_return_total) + '</td><td class="text-right">' + currency + '' + PosnicPro.formatMoneyAmount(row.register_amount) + '</td></tr>';
                     $('#view_registerdetails').children('tbody').append(trow);
                 }
             }
@@ -348,7 +348,7 @@ PosnicPro.registerproductreport = {
                     $("#register_report_refunds").html(currency + '&nbsp;<span class="number">' + refund + '</span>');
                     let netsale = parseFloat(recive_payement) - parseFloat(refund);
                     $("#register_report_netsale").html(currency + '&nbsp;<span class="number">' + netsale + '</span>');
-                    $('span.number').number(true, 2);
+                    $('span.number').number(true, PosnicPro.moneyDigits());
 
                     if (type === 'CSV') {
                         let csv = [];

@@ -98,7 +98,7 @@ PosnicPro.expenses = {
                             '</tr>';
                     $('#view_expenses').children('tbody').append(trow);
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
                 $(document).ready(function () {
                     for (var i = 0; i < response.data.list.length; i++) {
                         $('#onclick-toolbar_' + i).toolbar({
@@ -246,7 +246,7 @@ PosnicPro.expenses = {
 
         var updateDate = PosnicPro.convertDate(data.date);
         $('#expenses_view_date').html(updateDate);
-        $('#expenses_view_amount').number(data.amount, 2);
+        $('#expenses_view_amount').number(data.amount, PosnicPro.moneyDigits());
         // Show the money direction in shopkeeper terms, not raw credit/debit.
         $('#expenses_view_type').html(
             data.type === 'credit' ? 'Money In' : data.type === 'debit' ? 'Money Out' : (data.type || '')

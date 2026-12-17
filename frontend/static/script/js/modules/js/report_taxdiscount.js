@@ -108,7 +108,7 @@ PosnicPro.taxreport = {
                                         '</tr>';
                             }
                             $('#view_taxreport tbody').append(rowHTMLTaxLine);
-                            $('span.number').number(true, 2);
+                            $('span.number').number(true, PosnicPro.moneyDigits());
                         });
                         if (Array.isArray(datas) && datas.length) {
                             $('.reporttax_norecord').empty();

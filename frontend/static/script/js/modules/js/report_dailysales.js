@@ -315,9 +315,9 @@ PosnicPro.quickreport = {
         var qtyDecimals = qtyValue % 1 === 0 ? 0 : 3;
         $(".daily_report_qty_price").number(qtyValue, qtyDecimals);
 
-        $(".daily_report_product_price").number(safeNum(price), 2);
-        $(".daily_report_product_total").number(safeNum(total), 2);
-        // $('.daily_report_product_profit').number(safeNum(profit), 2);
+        $(".daily_report_product_price").number(safeNum(price), PosnicPro.moneyDigits());
+        $(".daily_report_product_total").number(safeNum(total), PosnicPro.moneyDigits());
+        // $('.daily_report_product_profit').number(safeNum(profit), PosnicPro.moneyDigits());
 
         // ---- Payments ----
         var paymentData =
@@ -396,7 +396,7 @@ PosnicPro.quickreport = {
         }
 
         // Display tender total as-is (backend already accounts for discounts)
-        $(".daily_report_product_tender_total").number(safeNum(tenderTotal), 2);
+        $(".daily_report_product_tender_total").number(safeNum(tenderTotal), PosnicPro.moneyDigits());
 
         /*
          * Keep the figures the screen just showed, for the printed slip.
@@ -484,7 +484,7 @@ PosnicPro.quickreport = {
 
                 let rowHTML = '<tr>' +
                   '<td class="text-left">' + typeLabel + '</td>' +
-                  '<td class="text-right">' + currency + ' <span class="number">' + discountAmount.toFixed(2) + '</span></td>' +
+                  '<td class="text-right">' + currency + ' <span class="number">' + PosnicPro.formatMoneyAmount(discountAmount) + '</span></td>' +
                   '</tr>';
 
                 $("#daily_report_extra_discount_details tbody").append(rowHTML);
@@ -493,7 +493,7 @@ PosnicPro.quickreport = {
           }
         }
 
-        $(".daily_report_extra_discount_total").number(total_sale_extra_discount, 2);
+        $(".daily_report_extra_discount_total").number(total_sale_extra_discount, PosnicPro.moneyDigits());
 
         // ---- Table-wise totals ----
         var tableSummary =
@@ -548,7 +548,7 @@ PosnicPro.quickreport = {
             $("#daily_report_table_summary tbody").append(rowHTMLTable);
           }
 
-          $(".daily_report_table_total").number(safeNum(tableTotal), 2);
+          $(".daily_report_table_total").number(safeNum(tableTotal), PosnicPro.moneyDigits());
           $(".daily_report_table_pax").text(
             tablePaxTotal > 0 ? tablePaxTotal : ""
           );
@@ -616,7 +616,7 @@ PosnicPro.quickreport = {
           $("#daily_report_tax_details").closest(".col-sm-12").hide();
         }
 
-        $(".daily_report_product_tax_total").number(safeNum(taxTotal), 2);
+        $(".daily_report_product_tax_total").number(safeNum(taxTotal), PosnicPro.moneyDigits());
 
         if (PosnicPro.local.get("table_options") === "enable") {
           $("#daily_report_dine_details").show();
@@ -691,7 +691,7 @@ PosnicPro.quickreport = {
         $(".daily_report_dine_count").text(dineCountTotal);
         // If total pax is 0, keep footer blank instead of showing 0
         $(".daily_report_dine_pax").text(dinePaxTotal > 0 ? dinePaxTotal : "");
-        $(".daily_report_dine_total").number(safeNum(dineAmountTotal), 2);
+        $(".daily_report_dine_total").number(safeNum(dineAmountTotal), PosnicPro.moneyDigits());
 
         // Show/hide Pax column itself based on whether we have any positive pax
         // Note: the header uses <td>, not <th>, so target td in thead.
@@ -707,7 +707,7 @@ PosnicPro.quickreport = {
         }
 
         // format numeric spans
-        $("span.number").number(true, 2);
+        $("span.number").number(true, PosnicPro.moneyDigits());
 
         // ---- CSV Export (ES5-safe) ----
         if (type === "CSV") {

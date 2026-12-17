@@ -20,6 +20,8 @@
  * The browser keeps printing HTML, which is what its users already have.
  */
 
+const Money = require('../api/src/utils/currency.js');
+
 const ESC = 0x1b;
 const GS = 0x1d;
 
@@ -797,7 +799,18 @@ function renderSale(sale, options = {}, renderer) {
    */
   const symbol = sale.currency ? String(sale.currency) : '';
   const digits = Number.isInteger(sale.currencyDigits) && sale.currencyDigits >= 0 && sale.currencyDigits <= 4 ? sale.currencyDigits : 2;
-  const money = (n) => symbol + Number(n || 0).toFixed(digits);
+  const moneyPolicy = {
+    currency: symbol,
+    currencyDigits: digits,
+    currency_amount_unit: sale.currencyAmountUnit || sale.currency_amount_unit,
+  };
+  const money = (n) =>
+    ascii(
+      Money.formatMoney(n, moneyPolicy, {
+        locale: 'en',
+        suffix: symbol || false,
+      })
+    );
 
   /*
    * The logo goes above the name, where a letterhead goes.

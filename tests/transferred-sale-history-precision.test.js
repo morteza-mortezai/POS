@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const source = fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/modules/js/sales.js'), 'utf8');
+const { attachPosnicMoney } = require('./helpers/posnic-money-stub');
 const start = source.indexOf('    paintHistorySummary: function (summary) {');
 const end = source.indexOf('    renderHistoryPager:', start);
 const method = source.slice(start, end).trim().replace(/,$/, '');
@@ -26,8 +27,12 @@ for (const [digits, amount, expected] of [[0, 95, '95'], [2, 31.67, '31.67'], [3
                 }] } })
             }
         };
+        attachPosnicMoney(win.PosnicPro, { sign: 'Currency', digits: 2 });
         win.eval('PosnicPro.sales = {' + method + '};');
         Object.assign(win.PosnicPro.sales, { mountHistoryFilters() {}, mountProvenanceHistory() {}, paintHistoryFilters() {}, renderHistoryPager() {}, HIST_PAGE_SIZE: 25 });
+        const loadStart = source.indexOf('    loadHistory: function');
+        const loadEnd = source.indexOf('    renderHistoryPager:', loadStart);
+        win.eval('PosnicPro.sales.loadHistory = ' + source.slice(source.indexOf('function', loadStart), loadEnd).trim().replace(/,$/, '') + ';');
         win.PosnicPro.sales.loadHistory(1);
         const total = win.document.querySelector('#sales_list_rows tbody .sl-col-items + td');
         assert.equal(total.textContent, 'Currency\u00a0' + expected);
@@ -46,6 +51,7 @@ for (const digits of [2, 3, 4, undefined, 99]) {
             get: (_params, success) => success({ type: 'success', data: { currencyDigits: digits,
                 payment: [{ sales_payment_mode: 'Cash', sales_payment: 95.005, sales_count: 2 }] } })
         };
+        attachPosnicMoney(win.PosnicPro, { sign: 'KWD', digits: 2 });
         const script = fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/modules/js/report_payment.js'), 'utf8');
         const first = script.indexOf('    paymentSaleReportView: function');
         const last = script.indexOf('    paymentTableTabClick:', first);
@@ -82,6 +88,7 @@ for (const exporting of [false, true]) {
                 total: rows.length, total_pages: 1, current_page: 1, per_page: 25, list: rows
             } })
         };
+        attachPosnicMoney(win.PosnicPro, { sign: 'Currency', digits: 2 });
         const script = fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/modules/js/report_payment.js'), 'utf8');
         const helper = script.indexOf('    recordedUser: function');
         win.eval('PosnicPro.paymentreport = {' + script.slice(helper, script.indexOf('    showDataTablePage:', helper)) + '};');

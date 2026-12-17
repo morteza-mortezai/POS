@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
+const { attachPosnicMoney } = require('./helpers/posnic-money-stub');
 const core = read('frontend/static/script/js/core/PosnicPro.js');
 const thermal = read('api/src/json/print_standard_html.txt');
 const a4 = read('api/src/json/print_a4html.txt');
@@ -31,6 +32,7 @@ function till() {
         printBarcode: () => assert.fail('Preview generated a sale barcode'),
         printView: () => assert.fail('Preview sent a print job')
     };
+    attachPosnicMoney(win.PosnicPro, { sign: 'Rs.', digits: 2 });
     for (const key of ['isMeasuredUnit', 'formatQuantity', 'removeDuplicates', 'textOverflowPrintEllipsis', 'nestedTaxCalculation', 'toggleVisibility']) {
         const start = core.indexOf('    ' + key + ': function');
         const end = core.indexOf('\n    },', start);
@@ -238,7 +240,7 @@ test('desktop preview decodes actual receipt bytes, including logo, QR and euro 
     const doc = parse(renderSale(raw, { paperWidth: '58' }), 32);
     assert.equal(doc.columns, 32);
     assert.equal(doc.rows.filter(row => row.kind === 'raster').length, 2);
-    assert.match(asLines(doc).join('\n'), /€1520\.00/);
+    assert.match(asLines(doc).join('\n'), /1,520\.00 €/);
     assert.match(asLines(doc).join('\n'), /Exchanges within seven days/);
     assert.equal(doc.rows.filter(row => row.kind === 'text' && row.text.includes('Gift')).length, 1);
     dom.window.close();

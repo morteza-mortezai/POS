@@ -209,7 +209,7 @@ PosnicPro.invoices = {
                 + '<option value="percent"' + (l.dtype === 'percent' ? ' selected' : '') + '>%</option>'
                 + '<option value="amount"' + (l.dtype === 'amount' ? ' selected' : '') + '>amt</option></select>'
                 + '<input type="number" class="qe-l-dval form-control" min="0" step="0.01" value="' + esc(l.dval) + '"></div></td>'
-                + '<td class="text-right qe-l-total" style="white-space:nowrap; padding-top:12px;">' + PosnicPro.quotes._edLineTotal(l).toFixed(2) + '</td>'
+                + '<td class="text-right qe-l-total" style="white-space:nowrap; padding-top:12px;">' + PosnicPro.formatMoneyAmount(PosnicPro.quotes._edLineTotal(l)) + '</td>'
                 + '<td><button type="button" class="btn qe-l-del" title="Remove line" data-t-title="lang_remove_line">&times;</button></td>'
                 + '</tr>';
         });
@@ -241,7 +241,7 @@ PosnicPro.invoices = {
             var t = PosnicPro.quotes._edLineTotal(l);
             subtotal += t;
             taxSum += PosnicPro.quotes._edLineTax(l);
-            $('#ie_lines tr[data-i="' + i + '"] .qe-l-total').text(t.toFixed(2));
+            $('#ie_lines tr[data-i="' + i + '"] .qe-l-total').text(PosnicPro.formatMoneyAmount(t));
         });
         subtotal = r2(subtotal);
         taxSum = r2(taxSum);
@@ -980,8 +980,7 @@ PosnicPro.invoices = {
         var owed = PosnicPro.invoices._booked(inv) ? Number(inv.balance || 0) : Number(inv.total || 0);
         var head = (inv.status === 'draft' ? PosnicPro.i18n.t('lang_proforma_invoice', 'Proforma invoice ') : PosnicPro.i18n.t('lang_invoice_3', 'Invoice ')) + (inv.invoice_id || '') + ' from ' + shop
             + '\nTotal: ' + Number(inv.total || 0).toFixed(2)
-            + (inv.status === 'paid' ? '\nPaid - thank you' : '\nBalance due: ' + owed.toFixed(2)
-                + (inv.due_date ? ' by ' + new Date(inv.due_date).toLocaleDateString('en-IN') : ''));
+            + (inv.status === 'paid' ? '\nPaid - thank you' : '\nBalance due: ' + PosnicPro.formatMoneyAmount(owed) + (inv.due_date ? ' by ' + new Date(inv.due_date).toLocaleDateString('en-IN') : ''));
         PosnicPro.invoices.shareLink(function (url) {
             if (url) {
                 openWa(head + '\n\nView or download the invoice:\n' + url);

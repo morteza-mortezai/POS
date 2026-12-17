@@ -1016,6 +1016,10 @@ PosnicPro = {
   formatMoneyAmount: function (amount) {
     return PosnicPro.formatMoney(amount, { omitSuffix: true });
   },
+  /** Same as formatMoney — preferred name in new code. */
+  money: function (amount, options) {
+    return PosnicPro.formatMoney(amount, options);
+  },
   /** Parse a formatted money display (Persian/Latin digits, grouping). */
   parseMoneyText: function (text) {
     var s = String(text == null ? '' : text).trim();
@@ -2524,7 +2528,8 @@ PosnicPro = {
                     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
                 });
             };
-            var num = function (n) { return (Number(n) || 0).toFixed(2); };
+            var hourNum = function (n) { return (Number(n) || 0).toFixed(2); };
+            var moneyNum = function (n) { return PosnicPro.formatMoney(n); };
             if (!rows.length) {
                 $('#labour_report_body').html('<tr><td colspan="7" class="text-center text-muted"><lang class="lang_no_shifts_in_this_range">No shifts in this range.</lang></td></tr>');
                 $('#labour_report_foot').html('');
@@ -2536,11 +2541,11 @@ PosnicPro = {
                     + '<td>' + esc(r.user_name || '—')
                     + (r.open_shifts ? ' <span class="badge badge-success">on shift</span>' : '') + '</td>'
                     + '<td class="text-right">' + (r.shifts || 0) + '</td>'
-                    + '<td class="text-right">' + (r.scheduled_hours ? num(r.scheduled_hours) : '—') + '</td>'
-                    + '<td class="text-right">' + num(r.worked_hours) + '</td>'
-                    + '<td class="text-right">' + (r.tips_total ? cur + num(r.tips_total) : '—') + '</td>'
-                    + '<td class="text-right">' + (r.hourly_rate ? cur + num(r.hourly_rate) : '—') + '</td>'
-                    + '<td class="text-right">' + (r.payout ? cur + num(r.payout) : '—') + '</td>'
+                    + '<td class="text-right">' + (r.scheduled_hours ? hourNum(r.scheduled_hours) : '—') + '</td>'
+                    + '<td class="text-right">' + hourNum(r.worked_hours) + '</td>'
+                    + '<td class="text-right">' + (r.tips_total ? moneyNum(r.tips_total) : '—') + '</td>'
+                    + '<td class="text-right">' + (r.hourly_rate ? moneyNum(r.hourly_rate) : '—') + '</td>'
+                    + '<td class="text-right">' + (r.payout ? moneyNum(r.payout) : '—') + '</td>'
                     + '</tr>';
             });
             $('#labour_report_body').html(html);
@@ -2548,11 +2553,11 @@ PosnicPro = {
             $('#labour_report_foot').html('<tr class="font-weight-bold">'
                 + '<td>Total (' + (t.users || 0) + ' staff)</td>'
                 + '<td class="text-right">' + (t.shifts || 0) + '</td>'
-                + '<td class="text-right">' + (t.scheduled_hours ? num(t.scheduled_hours) : '—') + '</td>'
-                + '<td class="text-right">' + num(t.worked_hours) + '</td>'
-                + '<td class="text-right">' + (t.tips_total ? cur + num(t.tips_total) : '—') + '</td>'
+                + '<td class="text-right">' + (t.scheduled_hours ? hourNum(t.scheduled_hours) : '—') + '</td>'
+                + '<td class="text-right">' + hourNum(t.worked_hours) + '</td>'
+                + '<td class="text-right">' + (t.tips_total ? moneyNum(t.tips_total) : '—') + '</td>'
                 + '<td></td>'
-                + '<td class="text-right">' + (t.payout ? cur + num(t.payout) : '—') + '</td>'
+                + '<td class="text-right">' + (t.payout ? moneyNum(t.payout) : '—') + '</td>'
                 + '</tr>');
         },
         // Payroll / timecard export (Phase 7) --------------------------------
@@ -7044,7 +7049,7 @@ PosnicPro.taxpayable = {
     renderMonths: function () {
         var three = PosnicPro.taxpayable._threeHead;
         var L = PosnicPro.taxpayable._label;
-        var n = function (v) { return (Number(v) || 0).toFixed(2); };
+        var n = function (v) { return PosnicPro.formatMoneyAmount(v); };
         var head = three
             ? '<tr><th rowspan="2"><lang class="lang_month">Month</lang></th><th colspan="4" class="text-center">Output (' + L + ' collected)</th>'
               + '<th colspan="4" class="text-center"><lang class="lang_input_credit_purchases">Input credit (purchases)</lang></th>'
@@ -7077,7 +7082,7 @@ PosnicPro.taxpayable = {
     },
     renderRegister: function () {
         var three = PosnicPro.taxpayable._threeHead;
-        var n = function (v) { return (Number(v) || 0).toFixed(2); };
+        var n = function (v) { return PosnicPro.formatMoneyAmount(v); };
         var esc = function (t) { return $('<i/>').text(t == null ? '' : t).html(); };
         $('#taxpayable_register_head').html('<tr><th><lang class="lang_newpurchase_title">Purchase</lang></th><th><lang class="lang_date_title">Date</lang></th><th><lang class="lang_newsupplier_title">Supplier</lang></th><th><lang class="lang_tax_id">Tax ID</lang></th>'
             + (three ? '<th class="text-right"><lang class="lang_igst_tax_receiving">IGST</lang></th><th class="text-right"><lang class="lang_cgst_tax_receiving">CGST</lang></th><th class="text-right"><lang class="lang_sgst_tax_receiving">SGST</lang></th>' : '<th class="text-right"><lang class="lang_tax_paid">Tax paid</lang></th>')
@@ -7183,9 +7188,9 @@ PosnicPro.taxsummaryreport = {
                 html += '<tr>'
                     + '<td>' + (r.rate ? r.rate + '%' : '<span class="text-muted">0% / untaxed</span>') + '</td>'
                     + '<td>' + (esc(r.tax_name) || '&mdash;') + '</td>'
-                    + '<td class="text-right">' + cur + '&nbsp;' + r.net.toFixed(2) + '</td>'
-                    + '<td class="text-right">' + cur + '&nbsp;' + r.tax.toFixed(2) + '</td>'
-                    + '<td class="text-right">' + cur + '&nbsp;' + r.gross.toFixed(2) + '</td>'
+                    + '<td class="text-right">' + PosnicPro.formatMoney(r.net) + '</td>'
+                    + '<td class="text-right">' + PosnicPro.formatMoney(r.tax) + '</td>'
+                    + '<td class="text-right">' + PosnicPro.formatMoney(r.gross) + '</td>'
                     + '<td class="text-right">' + r.lines + '</td>'
                     + '</tr>';
             });
@@ -7193,9 +7198,9 @@ PosnicPro.taxsummaryreport = {
             var t = d.totals || {};
             $('#taxsummary_foot').html('<tr class="font-weight-bold">'
                 + '<td colspan="2"><lang class="lang_total_title">Total</lang></td>'
-                + '<td class="text-right">' + cur + '&nbsp;' + (t.net || 0).toFixed(2) + '</td>'
-                + '<td class="text-right">' + cur + '&nbsp;' + (t.tax || 0).toFixed(2) + '</td>'
-                + '<td class="text-right">' + cur + '&nbsp;' + (t.gross || 0).toFixed(2) + '</td>'
+                + '<td class="text-right">' + PosnicPro.formatMoney(t.net || 0) + '</td>'
+                + '<td class="text-right">' + PosnicPro.formatMoney(t.tax || 0) + '</td>'
+                + '<td class="text-right">' + PosnicPro.formatMoney(t.gross || 0) + '</td>'
                 + '<td></td></tr>');
         }, function () {
             $('#taxsummary_body').html('<tr><td colspan="6" class="text-center text-danger"><lang class="lang_could_not_load_the_summary">Could not load the summary.</lang></td></tr>');
@@ -7211,7 +7216,7 @@ PosnicPro.taxsummaryreport = {
         var gst = d && d.gst;
         var p = (d && d.purchases) || { list: [], totals: {} };
         if (!gst) { $('#taxsummary_gst_card').hide(); return; }
-        var money = function (v) { return cur + '&nbsp;' + (Number(v) || 0).toFixed(2); };
+        var money = function (v) { return PosnicPro.formatMoney(v); };
         var cell = function (label, value, tone) {
             return '<div class="col-md-3 col-6 mb-2">'
                 + '<div style="font-size:12px;color:#69758c;">' + label + '</div>'

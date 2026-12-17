@@ -46,18 +46,18 @@ PosnicPro.customerview = {
 
         db.customerDisplay.get('3').then(function (data) {
             $(data.tender).each(function (key, val) {
-                $(".sales_subtotal").number(val.subtotal, 2);
-                $(".sales_total").number(val.total, 2);
-                $(".tax_value").number(val.tax, 2);
-                $(".discount_value").number(val.discount, 2);
+                $(".sales_subtotal").number(val.subtotal, PosnicPro.moneyDigits());
+                $(".sales_total").number(val.total, PosnicPro.moneyDigits());
+                $(".tax_value").number(val.tax, PosnicPro.moneyDigits());
+                $(".discount_value").number(val.discount, PosnicPro.moneyDigits());
                 // Extra discount display
                 var extraDisc = parseFloat(val.extra_discount) || 0;
                 if (extraDisc > 0) {
                     $(".extra_discount_row").show();
-                    $(".extra_discount_value").number(extraDisc, 2);
+                    $(".extra_discount_value").number(extraDisc, PosnicPro.moneyDigits());
                     $(".extra_discount_sign").html('');
                     if (val.grand_total) {
-                        $(".sales_total").number(val.grand_total, 2);
+                        $(".sales_total").number(val.grand_total, PosnicPro.moneyDigits());
                     }
                 } else {
                     $(".extra_discount_row").hide();
@@ -163,7 +163,7 @@ PosnicPro.customerview = {
                 });
                 container.appendChild(fragment);
             }
-            $('span.number').number(true, 2);
+            $('span.number').number(true, PosnicPro.moneyDigits());
         });
     }
 

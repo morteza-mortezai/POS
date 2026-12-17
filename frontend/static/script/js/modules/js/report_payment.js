@@ -307,7 +307,7 @@ PosnicPro.paymentreturntransaction = {
                             let row_no = (table.data('current_page') - 1) * table.data('per_page') + i + 1;
                             let trow = '<tr> <td scope="row">' + row_no + '</td>  <td>' + row.sales_id + '</td> <td>' + updateDate + '</td> <td>' + $('<span>').text(PosnicPro.paymentreport.recordedUser(row)).html() + '</td> <td>' + row.payment_mode + '</td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.items_return_total + '</span></td></tr>';
                             $('#view_paymentreturntransaction').children('tbody').append(trow);
-                            $('span.number').number(true, 2);
+                            $('span.number').number(true, PosnicPro.moneyDigits());
                         }
                     } else {
                         var paymentsalereportexportdata = [];

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
+const { attachPosnicMoney } = require('./helpers/posnic-money-stub');
 
 for (const [label, fields, expected] of [
   ['SKU without barcode', {item_sku:'CANDLE-24'}, 'CANDLE-24'],
@@ -19,6 +20,7 @@ for (const [label, fields, expected] of [
     $.fn.number = function () { return this; };
     const requests = []; let exported;
     w.PosnicPro = {get:(params,cb)=>requests.push(cb), paging:()=>{}, convertDate:v=>v,local:{get:()=> '£'}, JSONToCSVConvertor:rows=>exported=rows};
+    attachPosnicMoney(w.PosnicPro, { sign: '£', digits: 2 });
     const src = fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/modules/js/report_sales.js'),'utf8');
     w.eval(src.slice(0,src.indexOf('$(document).ready')));
     const response = {type:'success',data:{total:1,total_pages:1,current_page:1,per_page:5,list:[{_id:'sale1',sales_id:'S1',string_date:'2026/10/17',customer_name:'Walk-in',customer_phone:'',number_of_items:1,items_total:35,items:[{item_name:'Candles',item_price:35,item_quantity:1,total_amount:35,...fields}]}]}};

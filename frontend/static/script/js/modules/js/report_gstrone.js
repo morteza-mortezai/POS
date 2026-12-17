@@ -196,11 +196,11 @@ PosnicPro.gstrOne = {
                             '<td></td>' +
                             '<td></td>' +
                             '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.return_total + '</span></td>' +
-                            '<td class="text-right"><span class="number">' + row.return_tax.toFixed(2) + '</span></td>' +
+                            '<td class="text-right"><span class="number">' + PosnicPro.formatMoneyAmount(row.return_tax) + '</span></td>' +
                             '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.return_subtotal + '</span></td>' +
                             '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.return_igst_tax + '</span></td>' +
                             '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.return_cgst_tax + '</span></td>' +
-                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.return_sgst_tax.toFixed(2) + '</span></td>' +
+                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.return_sgst_tax) + '</span></td>' +
                             '<td class="text-right"><span>0.00</span></td>' +
                             '<td><span>' + row.return_customer_state + '</span></td>' +
                             '</tr>';
@@ -277,11 +277,11 @@ PosnicPro.gstrOne = {
 
                     var trow_json = '<tr>' +
                             '<td colspan="5" ><span>' + row.customer_state + '</span></td>' +
-                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.item_tax.toFixed(2) + '</span></td>' +
-                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.item_subtotal.toFixed(2) + '</span></td>' +
-                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.item_igst_tax.toFixed(2) + '</span></td>' +
-                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.item_cgst_tax.toFixed(2) + '</span></td>' +
-                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + row.item_sgst_tax.toFixed(2) + '</span></td>' +
+                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.item_tax) + '</span></td>' +
+                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.item_subtotal) + '</span></td>' +
+                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.item_igst_tax) + '</span></td>' +
+                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.item_cgst_tax) + '</span></td>' +
+                            '<td class="text-right">' + currency + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(row.item_sgst_tax) + '</span></td>' +
                             '<td class="text-right">' + currency + '&nbsp;<span class="number">' + 0.00 + '</span></td>' +
                             '</tr>';
                     $("#gstrone_sale_interstate_sales").append(trow);
@@ -297,7 +297,7 @@ PosnicPro.gstrOne = {
                     $('.stateTax').html(currency + '&nbsp;<span class="number">' + stateTax + '</span>');
 
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
             } else {
                 PosnicPro.alert(response.type, response.message);
             }

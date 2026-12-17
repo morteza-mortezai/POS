@@ -250,5 +250,15 @@
       };
       host.jQuery.number.__posnicMoney = true;
     }
+    if (host.jQuery && host.jQuery.fn && typeof host.jQuery.fn.number === 'function') {
+      const pluginNumber = host.jQuery.fn.number;
+      host.jQuery.fn.number = function (value, decimals) {
+        const digits = api.current().currencyDigits;
+        if (arguments.length >= 2 && decimals === 2) {
+          return pluginNumber.call(this, value, digits, arguments[2], arguments[3]);
+        }
+        return pluginNumber.apply(this, arguments);
+      };
+    }
   }
 })(globalThis.window || globalThis);

@@ -6,6 +6,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { rows } = require('../api/src/helpers/sale-payment-summary');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const { attachPosnicMoney } = require('./helpers/posnic-money-stub');
 
 test('saved split shapes retain each allocation without double counting Captain totals', () => {
   const expected = [{ method: 'UPI', amount: 300 }, { method: 'Cash', amount: 200 }];
@@ -37,6 +38,7 @@ test('sale sheet and designed receipts display the same split and escape method 
   const w = dom.window;
   w.$ = w.jQuery = require('jquery')(w);
   w.PosnicPro = { sales: {}, local: { get: k => k === 'currencySign' ? '₹' : '' }, i18n: { t: (_k, fallback) => fallback } };
+  attachPosnicMoney(w.PosnicPro, { sign: '₹', digits: 2 });
   w.PosnicPro.escapeHtml = value => w.$('<span>').text(value).html();
   w.eval(read('api/src/helpers/sale-payment-summary.js'));
   w.eval(read('api/src/helpers/receipt-design.js'));

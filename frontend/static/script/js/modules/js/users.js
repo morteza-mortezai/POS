@@ -2160,17 +2160,17 @@ PosnicPro.usersdetails = {
                         var updateDate = PosnicPro.convertDate(row.string_date);
                         var trow = '<tr> <td scope="row">' + row_no + '</td> <td>' + row.sales_id + '</td> <td class="export-date">' + updateDate + '</td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.sales_total + '</span></td></tr>';
                         $('#view_usersdetails').children('tbody').append(trow);
-                        $('span.number').number(true, 2);
+                        $('span.number').number(true, PosnicPro.moneyDigits());
                     }
                     var total = 0;
                     if (response.data.total.length !== 0) {
                         total = response.data.total[0];
                     }
-                    $('.users_details_totalsale').number(total, 2);
+                    $('.users_details_totalsale').number(total, PosnicPro.moneyDigits());
                     $('.users_details_avgsale').html('0.00');
                     if (total > 0) {
                         var avg = (total / response.data.table.data.total);
-                        $('.users_details_avgsale').number(avg, 2);
+                        $('.users_details_avgsale').number(avg, PosnicPro.moneyDigits());
                     }
                 } else {
                     var usersalesreport = [];

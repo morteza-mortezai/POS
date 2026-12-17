@@ -78,7 +78,7 @@ PosnicPro.credit = {
           '</tr>'
         );
       });
-      $('#credit_outstanding_total').text(sign + total.toFixed(2));
+      $('#credit_outstanding_total').text(PosnicPro.formatMoneyAmount(sign + total));
     });
   },
 

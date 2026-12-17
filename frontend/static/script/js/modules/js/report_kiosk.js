@@ -131,10 +131,10 @@ PosnicPro.kioskreport = {
                                 if (discount > 0) {
                                     if (discountSign === '%') {
                                         discountValue = (price * discount / 100) * val.item_quantity;
-                                        discountDisplay = discount + '% (' + discountValue.toFixed(2) + ')';
+                                        discountDisplay = discount + '% (' + PosnicPro.formatMoneyAmount(discountValue) + ')';
                                     } else {
                                         discountValue = discount * val.item_quantity;
-                                        discountDisplay = '₹ ' + discount + ' (' + discountValue.toFixed(2) + ')';
+                                        discountDisplay = '₹ ' + discount + ' (' + PosnicPro.formatMoneyAmount(discountValue) + ')';
                                     }
                                     updatePrice = ((price * val.item_quantity) - discountValue).toFixed(2);
                                 } else {
@@ -148,7 +148,7 @@ PosnicPro.kioskreport = {
                                 var lineitem = '<tr><td><tbody><tr style="border: 1px solid wheat;"><td class="export-item-name">' + val.item_name + '</td><td class="export-item-barcode-id text-center">' + val.barcode_id + '</td><td class="export-item-price text-right">' + currency + '&nbsp;<span class="number">' + price + '</span></td><td class="export-item-qty text-right">' + val.item_quantity + '</td><td class="export-item-discount-amount text-right">' + discountDisplay + '</td><td class="export-item-tax text-right">' + tax_value + '</td><td class="export-item-total text-right">' + currency + '&nbsp;<span class="number">' + val.total_amount + '</span></td></tr></tbody></td></tr>';
                                 $("#" + row._id + 'reportaction').children('tbody').append(lineitem);
                             }
-                            $('span.number').number(true, 2);
+                            $('span.number').number(true, PosnicPro.moneyDigits());
                         }
                     } else {
                         var kiosksreportexportdata = [];
@@ -186,10 +186,10 @@ PosnicPro.kioskreport = {
                                 if (discount > 0) {
                                     if (discountSign === '%') {
                                         discountValue = (price * discount / 100) * value.item_quantity;
-                                        discountDisplay = discount + '% (' + discountValue.toFixed(2) + ')';
+                                        discountDisplay = discount + '% (' + PosnicPro.formatMoneyAmount(discountValue) + ')';
                                     } else {
                                         discountValue = discount * value.item_quantity;
-                                        discountDisplay = '₹ ' + discount + ' (' + discountValue.toFixed(2) + ')';
+                                        discountDisplay = '₹ ' + discount + ' (' + PosnicPro.formatMoneyAmount(discountValue) + ')';
                                     }
                                     updatePrice = ((price * value.item_quantity) - discountValue).toFixed(2);
                                 } else {
@@ -257,15 +257,15 @@ PosnicPro.kiosksummaryreport = {
                 loader.find(".loadingSpinner:first").remove();
                 if (response.type === 'success') {
                     var data = response.data;
-                    $('#kiosk_summary_discounts').html(data.discounts.toFixed(2));
-                    $('#kiosk_summary_profit').html(data.gross_profit.toFixed(2));
-                    $('#kiosk_summary_refund').html(data.refunds.toFixed(2));
-                    $('#kiosk_summary_companyprice').html(data.cogs.toFixed(2));
+                    $('#kiosk_summary_discounts').html(PosnicPro.formatMoneyAmount(data.discounts));
+                    $('#kiosk_summary_profit').html(PosnicPro.formatMoneyAmount(data.gross_profit));
+                    $('#kiosk_summary_refund').html(PosnicPro.formatMoneyAmount(data.refunds));
+                    $('#kiosk_summary_companyprice').html(PosnicPro.formatMoneyAmount(data.cogs));
 
-                    $('#kiosk_summary_excltaxval').html(data.sales_exclude_tax.toFixed(2));
-                    $('#kiosk_summary_incltaxval').html(data.sales_include_tax.toFixed(2));
-                    $('#kiosk_summary_netkiosk').html(data.net_sales.toFixed(2));
-                    $('#kiosk_summary_netkiosktax').html(data.net_sales_tax.toFixed(2));
+                    $('#kiosk_summary_excltaxval').html(PosnicPro.formatMoneyAmount(data.sales_exclude_tax));
+                    $('#kiosk_summary_incltaxval').html(PosnicPro.formatMoneyAmount(data.sales_include_tax));
+                    $('#kiosk_summary_netkiosk').html(PosnicPro.formatMoneyAmount(data.net_sales));
+                    $('#kiosk_summary_netkiosktax').html(PosnicPro.formatMoneyAmount(data.net_sales_tax));
                     // Handle payment_mode_totals display
                     if (data.payment_mode_totals) {
                         const paymentModes = data.payment_mode_totals;

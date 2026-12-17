@@ -480,7 +480,7 @@ PosnicPro.settings = {
                         }
                         $('#view_settings').children('tbody').append(trow);
                     }
-                    $('span.number').number(true, 2);
+                    $('span.number').number(true, PosnicPro.moneyDigits());
                     $(document).ready(function () {
                         for (var i = 0; i < response.data.list.length; i++) {
                             $('#onclick-toolbar_' + i).toolbar({
@@ -3152,7 +3152,7 @@ PosnicPro.tax = {
                     let trow = '<tr> <td scope="row" width="10%">' + (i + 1) + '</td>  <td width="40%">' + row.tax_name + '</td> <td width="10%" class="text-right">' + currency + '&nbsp;<span class="number">' + row.tax_value + '</span></td><td width="40%" class="text-center">' + edit + ' ' + deleted + '</td> </tr>';
                     $('#view_tax').children('tbody').append(trow);
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
                 loader.find(".loadingSpinner:first").remove();
             } else {
                 PosnicPro.alert(response.type, response.message);
@@ -3306,7 +3306,7 @@ PosnicPro.denom = {
                     };
 
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
                 loader.find(".loadingSpinner:first").remove();
             } else {
                 PosnicPro.alert(response.type, response.message);
@@ -3531,7 +3531,7 @@ PosnicPro.tableOrders = {
         
         // Initialize tooltips
         $('[data-toggle="tooltip"]').tooltip();
-        $('span.number').number(true, 2);
+        $('span.number').number(true, PosnicPro.moneyDigits());
     },
     
     updatePaginationButtons: function() {
@@ -3755,7 +3755,7 @@ PosnicPro.payment = {
                         PosnicPro.sales.showPaymentMode();
                     }
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
                 loader.find(".loadingSpinner:first").remove();
             } else {
                 PosnicPro.alert(response.type, response.message);
@@ -3968,7 +3968,7 @@ PosnicPro.taxgroup = {
                     let trow = '<tr> <td scope="row" width="10%">' + (i + 1) + '</td>  <td width="40%">' + row.tax_name + '</td> <td width="10%" class="text-right">' + currency + '&nbsp;<span class="number">' + row.tax_value + '</span></td><td width="40%" class="text-center">' + edit + ' ' + deleted + '</td> </tr>';
                     table.children('tbody').append(trow);
                 }
-                $('span.number').number(true, 2);
+                $('span.number').number(true, PosnicPro.moneyDigits());
                 loader.find(".loadingSpinner:first").remove();
             } else {
                 PosnicPro.alert(response.type, response.message);

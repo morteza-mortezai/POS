@@ -74,7 +74,7 @@ PosnicPro.items = {
                 var p = response.data;
                 var unit = service ? ($('#item_service_unit').val() || 'fixed') : 'fixed';
                 var label = unit === 'hour' ? t('lang_item_pays_hour', 'Customer pays per hour: ') : unit === 'day' ? t('lang_item_pays_day', 'Customer pays per day: ') : t('lang_item_pays_one', 'Customer pays for one: ');
-                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + Number(p.total).toFixed(2) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + Number(p.base).toFixed(2) + ' − ' + Number(p.discount).toFixed(2) + ' + ' + Number(p.tax).toFixed(2));
+                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + PosnicPro.formatMoneyAmount(Number(p.total)) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + PosnicPro.formatMoneyAmount(Number(p.base)) + ' − ' + PosnicPro.formatMoneyAmount(Number(p.discount)) + ' + ' + Number(p.tax).toFixed(2));
                 target.attr('title', t('lang_item_price_basis', 'Base price − item discount + tax. Before sale-level offers, charges and rounding.'));
             }, function () { if (seq === self._previewSequence) target.text(t('lang_item_price_unavailable', 'Price preview unavailable. Check the price and tax before saving.')); });
         }, 300);
@@ -2170,8 +2170,8 @@ PosnicPro.items = {
             var line = function (rows, label, limitLabel) {
                 if (!rows || !rows.length) return '';
                 var sample = rows.slice(0, 5).map(function (r) {
-                    return '<li>' + esc(r.name) + ': ' + currency + Number(r.new_value).toFixed(2) +
-                        ' <span class="dim">(' + limitLabel + ' ' + currency + Number(r.limit).toFixed(2) + ')</span></li>';
+                    return '<li>' + esc(r.name) + ': ' + currency + PosnicPro.formatMoneyAmount(Number(r.new_value)) +
+                        ' <span class="dim">(' + limitLabel + ' ' + currency + PosnicPro.formatMoneyAmount(Number(r.limit)) + ')</span></li>';
                 }).join('');
                 var more = rows.length > 5 ? '<li class="dim">and ' + (rows.length - 5) + ' more</li>' : '';
                 return '<div style="margin-top:6px;"><b>' + label + '</b><ul style="margin:4px 0 0; padding-left:18px;">' + sample + more + '</ul></div>';
@@ -4247,8 +4247,8 @@ PosnicPro.itemdetails = {
                         response.data.return_amount !== undefined && response.data.return_amount !== null
                             ? Number(response.data.return_amount)
                             : returnTotalValue;
-                    $('.item_details_saletotalvalue').html(itemSaleValue.toFixed(2));
-                    $('.item_details_returntotalvalue').html(itemReturnValue.toFixed(2));
+                    $('.item_details_saletotalvalue').html(PosnicPro.formatMoneyAmount(itemSaleValue));
+                    $('.item_details_returntotalvalue').html(PosnicPro.formatMoneyAmount(itemReturnValue));
                     // Complete totals grouped by saved bill currency.
                     if (Array.isArray(response.data.currency_totals)) {
                         const formatTotals = field => response.data.currency_totals.map(group => {

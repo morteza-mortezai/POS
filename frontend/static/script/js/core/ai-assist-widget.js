@@ -593,7 +593,7 @@ $(function () {
         for(const label of [i18n.t('lang_item','Item'),i18n.t('lang_quantity_title','Qty'),i18n.t('lang_unit_price','Unit price')]){
             $('<th scope="col">').text(label).appendTo(head);
         }
-        const money=value=>bill.currency+' '+Number(value).toFixed(2);
+        const money=value=>bill.PosnicPro.formatMoney(Number(value));
         const rows=$('<tbody>').appendTo(table);
         for(const item of bill.lines){
             const row=$('<tr>').appendTo(rows);

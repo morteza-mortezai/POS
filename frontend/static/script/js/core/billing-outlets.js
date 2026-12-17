@@ -66,7 +66,7 @@
             var tax = amount(value * config.service_tax_percent / 100);
             charges.push({ name: 'Service charge (' + config.service_percent + '%)', amount: value, taxed: tax > 0,
                 tax_amount: tax, tax_name: 'Service charge tax', source: 'outlet' });
-            $('#billing_outlet_charge').text('Service charge ' + config.service_percent + '%: ' + value.toFixed(2) + (tax ? ' + tax ' + tax.toFixed(2) : ''));
+            $('#billing_outlet_charge').text('Service charge ' + config.service_percent + '%: ' + PosnicPro.formatMoneyAmount(value) + (tax ? ' + tax ' + PosnicPro.formatMoneyAmount(tax) : ''));
         } else $('#billing_outlet_charge').empty();
         PosnicPro.sales.charges = charges;
     };
