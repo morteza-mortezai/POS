@@ -28466,10 +28466,14 @@ input[type=range]:focus {
 .auth-box .auth-box-right .form-head {
   padding-bottom: 20px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+  text-align: center;
 }
 
-.auth-box .auth-box-right .form-head img {
-  width: 150px;
+.auth-box .auth-box-right .form-head .logo.logo-small img {
+  width: auto;
+  height: 34px;
+  max-width: 44px;
+  object-fit: contain;
 }
 
 .auth-box .auth-box-right .login-or {

@@ -55,8 +55,13 @@
         .form-head {
             padding-bottom: 20px;
             border-bottom: 1px solid $border-color;
-            img {
-                width: 150px;
+            text-align: center;
+            // Same small mark as the icon sidebar (.vertical-menu-icon .logobar).
+            .logo.logo-small img {
+                width: auto;
+                height: 34px;
+                max-width: 44px;
+                object-fit: contain;
             }
         }
         .login-or {

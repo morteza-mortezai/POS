@@ -4652,6 +4652,26 @@
                                                         <form class="form-validate" method="post" name="tax_discount_add" id="tax_discount_add">
                                 <div class="card m-b-30">
                                     <div class="card-body loader-view-generalsetting">
+                                        <fieldset class="border rounded p-3 mb-4" id="settings-display-language-field"
+                                            data-search-aliases="display language|interface language|translation|فارسی|English|Tamil">
+                                            <legend class="h6 mb-0"><lang class="lang_language">Language</lang></legend>
+                                            <div class="languagebar settings-language-picker mt-2">
+                                                <div class="dropdown">
+                                                    <button type="button" class="btn btn-outline-secondary dropdown-toggle"
+                                                        id="settings_language_button" data-toggle="dropdown"
+                                                        aria-haspopup="true" aria-expanded="false">
+                                                        <span class="live-icon select_language"><lang class="lang_english">English</lang></span>
+                                                    </button>
+                                                    <!-- Filled from languages/index.json; English fallback if the list cannot load. -->
+                                                    <div class="dropdown-menu" aria-labelledby="settings_language_button"
+                                                        id="change_language">
+                                                        <a class="dropdown-item" href="javascript:void(0)" data-code="en"
+                                                            data-value="English"><i class="flag flag-icon-us flag-icon-squared"></i>
+                                                            <lang class="lang_english">English</lang></a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </fieldset>
                                         <!-- Core settings are grouped by the screen they shape.
                                              Tabs that do not fit the width fold into the More
                                              dropdown on the right (settings.js coreTabsOverflow). -->

@@ -354,15 +354,21 @@ test('the signed asset bundle carries the packs', () => {
 
 test('the language menu is generated, not hand-written', () => {
   /*
-   * The header carried one <a> per language, so adding a language meant
-   * editing markup - the last place it was still a code change. One English
-   * entry stays in the HTML on purpose: if the list cannot be read, the menu
-   * must still offer something rather than nothing.
+   * Core Settings carries one fallback <a> per language list load. The top bar
+   * no longer hosts language switching; one English entry stays on purpose so
+   * the menu is never empty if the list cannot be read.
    */
   const header = fs.readFileSync(path.join(FRONTEND, 'layouts', 'header.html'), 'utf8');
-  const entries = (header.match(/<a class="dropdown-item"[^>]*data-code=/g) || []).length;
-  assert.equal(entries, 1, 'the header should hold exactly one fallback entry, not one per language');
-  assert.ok(!/data-id="[a-z]{2}_/.test(header), 'the menu still points at per-language filenames');
+  assert.ok(!/id="change_language"/.test(header), 'language switching is not in the header');
+  assert.ok(!/id="languagelink"/.test(header), 'language switching is not in the header');
+
+  const settings = fs.readFileSync(path.join(FRONTEND, 'modules', 'settings_write.html'), 'utf8');
+  const entries = (settings.match(/<a class="dropdown-item"[^>]*data-code=/g) || []).length;
+  assert.equal(entries, 1, 'settings should hold exactly one fallback entry, not one per language');
+  assert.ok(!/data-id="[a-z]{2}_/.test(settings), 'the menu still points at per-language filenames');
+
+  const login = fs.readFileSync(path.join(FRONTEND, 'login.html'), 'utf8');
+  assert.ok(!/id="language_select"/.test(login), 'login should not host a language selector');
 
   const dash = fs.readFileSync(path.join(FRONTEND, 'static', 'script', 'js', 'modules', 'js', 'dashboard.js'), 'utf8');
   assert.match(dash, /languages\/index\.json/, 'the menu is not built from the shipped list');

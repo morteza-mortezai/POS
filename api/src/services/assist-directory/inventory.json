@@ -141,7 +141,6 @@
 {"source":"/login.html","form":"login_form","fields":[{"key":"username","label":"Enter username (or) email here","type":"text","required":true},{"key":"rememberme","label":"Remember Me","type":"checkbox"}]},
 {"source":"/login.html","form":"forget_form","fields":[{"key":"email","label":"Enter email here","type":"email","required":true}]},
 {"source":"/login.html","form":"registerselect_form","fields":[{"key":"choose_register_model","label":"choose register model","type":"choice"},{"key":"opening_float","label":"Opening Float","type":"text"}]},
-{"source":"/login.html","form":"","fields":[{"key":"language_select","label":"Language","type":"choice"}]},
 {"source":"/ssoauth.html","form":"Branch_selection_form","fields":[]},
 {"source":"/ssoauth.html","form":"registerselect_form","fields":[{"key":"choose_register_model","label":"choose register model","type":"choice"},{"key":"opening_float","label":"Opening Float","type":"text"}]},
 {"source":"layouts/about.html","form":"posnic_feedback_form","fields":[{"key":"posnic_feedback_category","label":"Type","type":"choice","required":true},{"key":"posnic_feedback_email","label":"Reply email","type":"email","required":true},{"key":"posnic_feedback_name","label":"Name (optional)","type":"text"},{"key":"posnic_feedback_comment","label":"Comment","type":"textarea","required":true},{"key":"posnic_feedback_include_chat","label":"posnic feedback include chat","type":"checkbox"},{"key":"website","label":"Website","type":"text"}]},

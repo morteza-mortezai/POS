@@ -207,6 +207,7 @@
       "lang_rd_width_of_printable_area_": "العرض (% من مساحة الطباعة)",
       "lang_rd_your_layout": "تخطيطك",
       "lang_receipt_number_after_save": "يتم تعيين رقم الإيصال بعد حفظ البيع.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "طباعة الإيصال",
       "lang_receipt_title": "إيصال",
       "lang_receiptbarcode_title": "باركود الإيصال",
@@ -229,7 +230,8 @@
       "lang_total": "الإجمالي",
       "lang_totals": "الإجماليات",
       "lang_type": "النوع",
-      "lang_unit_price": "سعر الوحدة"
+      "lang_unit_price": "سعر الوحدة",
+      "lang_unit_title": "الوحدة"
     },
     "bg": {
       "lang_address_title": "Адрес",
@@ -437,6 +439,7 @@
       "lang_rd_width_of_printable_area_": "Ширина (% от площта за печат)",
       "lang_rd_your_layout": "Вашето оформление",
       "lang_receipt_number_after_save": "Номерът на разписката се присвоява след запазване на продажбата.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Отпечатване на разписки",
       "lang_receipt_title": "Касова бележка",
       "lang_receiptbarcode_title": "Баркод за получаване",
@@ -459,7 +462,8 @@
       "lang_total": "Общо",
       "lang_totals": "Общи суми",
       "lang_type": "Тип",
-      "lang_unit_price": "Единична цена"
+      "lang_unit_price": "Единична цена",
+      "lang_unit_title": "Единица"
     },
     "bn": {
       "lang_address_title": "ঠিকানা",
@@ -667,6 +671,7 @@
       "lang_rd_width_of_printable_area_": "প্রস্থ (মুদ্রণযোগ্য এলাকা%)",
       "lang_rd_your_layout": "আপনার বিন্যাস",
       "lang_receipt_number_after_save": "বিক্রয় সংরক্ষণের পরে রসিদ নম্বর নির্ধারিত হয়।",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "রসিদ মুদ্রণ",
       "lang_receipt_title": "রসিদ",
       "lang_receiptbarcode_title": "রসিদ বারকোড",
@@ -689,7 +694,8 @@
       "lang_total": "মোট",
       "lang_totals": "মোট",
       "lang_type": "টাইপ",
-      "lang_unit_price": "ইউনিট মূল্য"
+      "lang_unit_price": "ইউনিট মূল্য",
+      "lang_unit_title": "ইউনিট"
     },
     "bs": {
       "lang_address_title": "Adresa",
@@ -897,6 +903,7 @@
       "lang_rd_width_of_printable_area_": "Širina (% površine za ispis)",
       "lang_rd_your_layout": "Vaš izgled",
       "lang_receipt_number_after_save": "Broj računa dodjeljuje se nakon spremanja prodaje.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Otisak računa",
       "lang_receipt_title": "Potvrda o kupovini",
       "lang_receiptbarcode_title": "Barkod za potvrdu",
@@ -919,7 +926,8 @@
       "lang_total": "Ukupno",
       "lang_totals": "Ukupni iznos",
       "lang_type": "Tip",
-      "lang_unit_price": "Jedinična cijena"
+      "lang_unit_price": "Jedinična cijena",
+      "lang_unit_title": "Jedinica"
     },
     "cs": {
       "lang_address_title": "Adresa",
@@ -1127,6 +1135,7 @@
       "lang_rd_width_of_printable_area_": "Šířka (% tisknutelné plochy)",
       "lang_rd_your_layout": "Vaše rozvržení",
       "lang_receipt_number_after_save": "Číslo potvrzení je přiděleno po uložení prodeje.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Tisk účtenky",
       "lang_receipt_title": "Účtenka",
       "lang_receiptbarcode_title": "Čárový kód účtenky",
@@ -1149,7 +1158,8 @@
       "lang_total": "Celkem",
       "lang_totals": "Součty",
       "lang_type": "Typ",
-      "lang_unit_price": "Jednotková cena"
+      "lang_unit_price": "Jednotková cena",
+      "lang_unit_title": "Jednotka"
     },
     "da": {
       "lang_address_title": "Adresse",
@@ -1357,6 +1367,7 @@
       "lang_rd_width_of_printable_area_": "Bredde (% af det udskrivbare område)",
       "lang_rd_your_layout": "Dit layout",
       "lang_receipt_number_after_save": "Kvitteringsnummer tildeles efter lagring af salget.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kvitteringsudskrivning",
       "lang_receipt_title": "Kvittering",
       "lang_receiptbarcode_title": "Kvittering stregkode",
@@ -1379,7 +1390,8 @@
       "lang_total": "I alt",
       "lang_totals": "Totaler",
       "lang_type": "Type",
-      "lang_unit_price": "Enhedspris"
+      "lang_unit_price": "Enhedspris",
+      "lang_unit_title": "Enhed"
     },
     "de": {
       "lang_address_title": "Adresse",
@@ -1587,6 +1599,7 @@
       "lang_rd_width_of_printable_area_": "Breite (% des Druckbereichs)",
       "lang_rd_your_layout": "Ihr Layout",
       "lang_receipt_number_after_save": "Die Quittungsnummer wird nach dem Speichern des Verkaufs zugewiesen.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Quittung drucken",
       "lang_receipt_title": "QUITTUNG",
       "lang_receiptbarcode_title": "Beleg-Barcode",
@@ -1609,7 +1622,8 @@
       "lang_total": "GESAMT",
       "lang_totals": "Summen",
       "lang_type": "Typ",
-      "lang_unit_price": "Einzelpreis"
+      "lang_unit_price": "Einzelpreis",
+      "lang_unit_title": "Einheit"
     },
     "el": {
       "lang_address_title": "Διεύθυνση",
@@ -1817,6 +1831,7 @@
       "lang_rd_width_of_printable_area_": "Πλάτος (% της εκτυπώσιμης περιοχής)",
       "lang_rd_your_layout": "Η διάταξή σας",
       "lang_receipt_number_after_save": "Ο αριθμός απόδειξης εκχωρείται μετά την αποθήκευση της πώλησης.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Εκτύπωση απόδειξης",
       "lang_receipt_title": "Απόδειξη",
       "lang_receiptbarcode_title": "Γραμμικός κώδικας απόδειξης",
@@ -1839,7 +1854,8 @@
       "lang_total": "Σύνολο",
       "lang_totals": "Σύνολα",
       "lang_type": "Τύπος",
-      "lang_unit_price": "Τιμή μονάδας"
+      "lang_unit_price": "Τιμή μονάδας",
+      "lang_unit_title": "Μονάδα"
     },
     "en": {
       "lang_address_title": "Address",
@@ -2047,6 +2063,7 @@
       "lang_rd_width_of_printable_area_": "Width (% of printable area)",
       "lang_rd_your_layout": "Your layout",
       "lang_receipt_number_after_save": "Receipt number is assigned after saving the sale.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Receipt print",
       "lang_receipt_title": "Receipt",
       "lang_receiptbarcode_title": "Receipt Barcode",
@@ -2069,7 +2086,8 @@
       "lang_total": "TOTAL",
       "lang_totals": "Totals",
       "lang_type": "Type",
-      "lang_unit_price": "Unit price"
+      "lang_unit_price": "Unit price",
+      "lang_unit_title": "Unit"
     },
     "es": {
       "lang_address_title": "Dirección",
@@ -2277,6 +2295,7 @@
       "lang_rd_width_of_printable_area_": "Ancho (% del área imprimible)",
       "lang_rd_your_layout": "Su diseño",
       "lang_receipt_number_after_save": "El número de recibo se asigna después de guardar la venta.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Impresión de recibos",
       "lang_receipt_title": "RECIBO",
       "lang_receiptbarcode_title": "Código de barras del recibo",
@@ -2299,7 +2318,8 @@
       "lang_total": "TOTAL",
       "lang_totals": "Totales",
       "lang_type": "Tipo",
-      "lang_unit_price": "Precio unitario"
+      "lang_unit_price": "Precio unitario",
+      "lang_unit_title": "Unidad"
     },
     "et": {
       "lang_address_title": "Aadress",
@@ -2507,6 +2527,7 @@
       "lang_rd_width_of_printable_area_": "Laius (% prinditavast pindalast)",
       "lang_rd_your_layout": "Teie paigutus",
       "lang_receipt_number_after_save": "Kviitungi number määratakse pärast müügi salvestamist.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kviitungi printimine",
       "lang_receipt_title": "Kviitung",
       "lang_receiptbarcode_title": "Kviitungi vöötkood",
@@ -2529,7 +2550,8 @@
       "lang_total": "Kokku",
       "lang_totals": "Summad",
       "lang_type": "Tüüp",
-      "lang_unit_price": "Ühikuhind"
+      "lang_unit_price": "Ühikuhind",
+      "lang_unit_title": "Üksus"
     },
     "fa": {
       "lang_address_title": "نشانی",
@@ -2737,6 +2759,7 @@
       "lang_rd_width_of_printable_area_": "عرض (٪ از منطقه قابل چاپ)",
       "lang_rd_your_layout": "طرح شما",
       "lang_receipt_number_after_save": "شماره رسید پس از ذخیره فروش اختصاص داده می شود.",
+      "lang_receipt_payment_pending": "در انتظار پرداخت",
       "lang_receipt_print": "چاپ رسید",
       "lang_receipt_title": "رسید",
       "lang_receiptbarcode_title": "بارکد رسید",
@@ -2759,7 +2782,8 @@
       "lang_total": "جمع کل",
       "lang_totals": "مجموع",
       "lang_type": "نوع",
-      "lang_unit_price": "قیمت واحد"
+      "lang_unit_price": "قیمت واحد",
+      "lang_unit_title": "واحد"
     },
     "fi": {
       "lang_address_title": "Osoite",
@@ -2967,6 +2991,7 @@
       "lang_rd_width_of_printable_area_": "Leveys (% tulostettavasta alueesta)",
       "lang_rd_your_layout": "Asettelusi",
       "lang_receipt_number_after_save": "Kuitin numero annetaan myynnin tallentamisen jälkeen.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kuitin tulostus",
       "lang_receipt_title": "Kuitti",
       "lang_receiptbarcode_title": "Kuitin viivakoodi",
@@ -2989,7 +3014,8 @@
       "lang_total": "Yhteensä",
       "lang_totals": "Yhteensä",
       "lang_type": "Tyyppi",
-      "lang_unit_price": "Yksikköhinta"
+      "lang_unit_price": "Yksikköhinta",
+      "lang_unit_title": "Yksikkö"
     },
     "fr": {
       "lang_address_title": "Adresse",
@@ -3197,6 +3223,7 @@
       "lang_rd_width_of_printable_area_": "Largeur (% de la zone imprimable)",
       "lang_rd_your_layout": "Votre mise en page",
       "lang_receipt_number_after_save": "Le numéro de reçu est attribué après l'enregistrement de la vente.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Impression du reçu",
       "lang_receipt_title": "REÇU",
       "lang_receiptbarcode_title": "Code-barres sur le reçu",
@@ -3219,7 +3246,8 @@
       "lang_total": "TOTAL",
       "lang_totals": "Totaux",
       "lang_type": "Type",
-      "lang_unit_price": "Prix unitaire"
+      "lang_unit_price": "Prix unitaire",
+      "lang_unit_title": "Unité"
     },
     "ga": {
       "lang_address_title": "Seoladh",
@@ -3427,6 +3455,7 @@
       "lang_rd_width_of_printable_area_": "Leithead (% den limistéar inphriontáilte)",
       "lang_rd_your_layout": "Do leagan amach",
       "lang_receipt_number_after_save": "Sanntar uimhir admhála tar éis an díol a shábháil.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Priontáil admháil",
       "lang_receipt_title": "Admháil",
       "lang_receiptbarcode_title": "Barrachód Admháil",
@@ -3449,7 +3478,8 @@
       "lang_total": "Iomlán",
       "lang_totals": "Iomlána",
       "lang_type": "Cineál",
-      "lang_unit_price": "Praghas aonaid"
+      "lang_unit_price": "Praghas aonaid",
+      "lang_unit_title": "Aonad"
     },
     "gu": {
       "lang_address_title": "સરનામું",
@@ -3657,6 +3687,7 @@
       "lang_rd_width_of_printable_area_": "પહોળાઈ (છાપવાયોગ્ય વિસ્તારના%)",
       "lang_rd_your_layout": "તમારું લેઆઉટ",
       "lang_receipt_number_after_save": "વેચાણ બચાવ્યા પછી રસીદ નંબર સોંપવામાં આવે છે.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "રસીદ પ્રિન્ટ",
       "lang_receipt_title": "રસીદ",
       "lang_receiptbarcode_title": "રસીદ બારકોડ",
@@ -3679,7 +3710,8 @@
       "lang_total": "કુલ",
       "lang_totals": "કુલ",
       "lang_type": "પ્રકાર",
-      "lang_unit_price": "એકમ ભાવ"
+      "lang_unit_price": "એકમ ભાવ",
+      "lang_unit_title": "એકમ"
     },
     "he": {
       "lang_address_title": "כתובת",
@@ -3887,6 +3919,7 @@
       "lang_rd_width_of_printable_area_": "רוחב (% משטח להדפסה)",
       "lang_rd_your_layout": "הפריסה שלך",
       "lang_receipt_number_after_save": "מספר הקבלה מוקצה לאחר שמירת המכירה.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "הדפסת קבלה",
       "lang_receipt_title": "קבלה",
       "lang_receiptbarcode_title": "ברקוד קבלה",
@@ -3909,7 +3942,8 @@
       "lang_total": "סך הכול",
       "lang_totals": "סיכומים",
       "lang_type": "סוג",
-      "lang_unit_price": "מחיר יחידה"
+      "lang_unit_price": "מחיר יחידה",
+      "lang_unit_title": "יחידה"
     },
     "hi": {
       "lang_address_title": "पता",
@@ -4117,6 +4151,7 @@
       "lang_rd_width_of_printable_area_": "चौड़ाई (प्रिंट क्षेत्र का %)",
       "lang_rd_your_layout": "आपका लेआउट",
       "lang_receipt_number_after_save": "सेल सेव करने के बाद रसीद नंबर असाइन किया जाता है।",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "रसीद का प्रिंट",
       "lang_receipt_title": "रसीद",
       "lang_receiptbarcode_title": "रसीद बारकोड",
@@ -4139,7 +4174,8 @@
       "lang_total": "कुल",
       "lang_totals": "कुल योग",
       "lang_type": "प्रकार",
-      "lang_unit_price": "प्रति इकाई कीमत"
+      "lang_unit_price": "प्रति इकाई कीमत",
+      "lang_unit_title": "इकाई"
     },
     "hr": {
       "lang_address_title": "Adresa",
@@ -4347,6 +4383,7 @@
       "lang_rd_width_of_printable_area_": "Širina (% površine za ispis)",
       "lang_rd_your_layout": "Vaš raspored",
       "lang_receipt_number_after_save": "Broj računa dodjeljuje se nakon spremanja prodaje.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Ispis računa",
       "lang_receipt_title": "Potvrda o kupnji",
       "lang_receiptbarcode_title": "Barkod primitka",
@@ -4369,7 +4406,8 @@
       "lang_total": "Ukupno",
       "lang_totals": "Ukupni",
       "lang_type": "Vrsta",
-      "lang_unit_price": "Jedinična cijena"
+      "lang_unit_price": "Jedinična cijena",
+      "lang_unit_title": "Jedinica"
     },
     "hu": {
       "lang_address_title": "Cím",
@@ -4577,6 +4615,7 @@
       "lang_rd_width_of_printable_area_": "Szélesség (a nyomtatható terület %-a)",
       "lang_rd_your_layout": "Az Ön elrendezése",
       "lang_receipt_number_after_save": "A nyugtaszám az eladás mentése után kerül hozzárendelésre.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Nyilvántartás",
       "lang_receipt_title": "Nyugta",
       "lang_receiptbarcode_title": "Nyilvántartási vonalkód",
@@ -4599,7 +4638,8 @@
       "lang_total": "Összesen",
       "lang_totals": "Összesített összeg",
       "lang_type": "Típus",
-      "lang_unit_price": "Egységár"
+      "lang_unit_price": "Egységár",
+      "lang_unit_title": "Egység"
     },
     "id": {
       "lang_address_title": "Alamat",
@@ -4807,6 +4847,7 @@
       "lang_rd_width_of_printable_area_": "Lebar (% area cetak)",
       "lang_rd_your_layout": "Tata letak Anda",
       "lang_receipt_number_after_save": "Nomor tanda terima diberikan setelah menyimpan penjualan.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Cetak tanda terima",
       "lang_receipt_title": "STRUK",
       "lang_receiptbarcode_title": "Barcode struk",
@@ -4829,7 +4870,8 @@
       "lang_total": "TOTAL",
       "lang_totals": "Total",
       "lang_type": "Tipe",
-      "lang_unit_price": "Harga satuan"
+      "lang_unit_price": "Harga satuan",
+      "lang_unit_title": "Satuan"
     },
     "is": {
       "lang_address_title": "Heimilisfang",
@@ -5037,6 +5079,7 @@
       "lang_rd_width_of_printable_area_": "Breidd (% af prentanlegu svæði)",
       "lang_rd_your_layout": "Skipulag þitt",
       "lang_receipt_number_after_save": "Kvittunarnúmeri er úthlutað eftir að salan hefur verið vistuð.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kvittunarprentun",
       "lang_receipt_title": "Kvittun",
       "lang_receiptbarcode_title": "Kvittunarstrikamerki",
@@ -5059,7 +5102,8 @@
       "lang_total": "Samtals",
       "lang_totals": "Heildartölur",
       "lang_type": "Tegund",
-      "lang_unit_price": "Einingarverð"
+      "lang_unit_price": "Einingarverð",
+      "lang_unit_title": "Eining"
     },
     "it": {
       "lang_address_title": "Indirizzo",
@@ -5267,6 +5311,7 @@
       "lang_rd_width_of_printable_area_": "Larghezza (% dell’area stampabile)",
       "lang_rd_your_layout": "Il tuo layout",
       "lang_receipt_number_after_save": "Il numero di ricevuta viene assegnato dopo aver salvato la vendita.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Stampa della ricevuta",
       "lang_receipt_title": "RICEVUTA",
       "lang_receiptbarcode_title": "Codice a barre scontrino",
@@ -5289,7 +5334,8 @@
       "lang_total": "TOTALE",
       "lang_totals": "Totali",
       "lang_type": "Tipo",
-      "lang_unit_price": "Prezzo unitario"
+      "lang_unit_price": "Prezzo unitario",
+      "lang_unit_title": "Unità"
     },
     "ja": {
       "lang_address_title": "住所",
@@ -5497,6 +5543,7 @@
       "lang_rd_width_of_printable_area_": "幅 (印刷可能領域の%)",
       "lang_rd_your_layout": "あなたのレイアウト",
       "lang_receipt_number_after_save": "レシート番号は、売上を保存した後に割り当てられます。",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "レシートプリント",
       "lang_receipt_title": "レシート",
       "lang_receiptbarcode_title": "レシートバーコード",
@@ -5519,7 +5566,8 @@
       "lang_total": "合計",
       "lang_totals": "合計",
       "lang_type": "次のように入力します。",
-      "lang_unit_price": "単価"
+      "lang_unit_price": "単価",
+      "lang_unit_title": "単位"
     },
     "kn": {
       "lang_address_title": "ವಿಳಾಸ",
@@ -5727,6 +5775,7 @@
       "lang_rd_width_of_printable_area_": "ಅಗಲ (ಮುದ್ರಣ ಪ್ರದೇಶದ %)",
       "lang_rd_your_layout": "ನಿಮ್ಮ ವಿನ್ಯಾಸ",
       "lang_receipt_number_after_save": "ಮಾರಾಟವನ್ನು ಉಳಿಸಿದ ನಂತರ ರಸೀದಿ ಸಂಖ್ಯೆಯನ್ನು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "ರಸೀದಿ ಮುದ್ರಣ",
       "lang_receipt_title": "ರಸೀದಿ",
       "lang_receiptbarcode_title": "ರಸೀದಿ ಬಾರ್‌ಕೋಡ್",
@@ -5749,7 +5798,8 @@
       "lang_total": "ಒಟ್ಟು",
       "lang_totals": "ಒಟ್ಟುಗಳು",
       "lang_type": "ಪ್ರಕಾರ",
-      "lang_unit_price": "ಘಟಕ ಬೆಲೆ"
+      "lang_unit_price": "ಘಟಕ ಬೆಲೆ",
+      "lang_unit_title": "ಘಟಕ"
     },
     "ko": {
       "lang_address_title": "주소",
@@ -5957,6 +6007,7 @@
       "lang_rd_width_of_printable_area_": "너비 (인쇄 가능 영역의%)",
       "lang_rd_your_layout": "사용자 레이아웃",
       "lang_receipt_number_after_save": "판매 내역을 저장한 후 영수증 번호가 지정됩니다.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "영수증 인쇄",
       "lang_receipt_title": "영수증",
       "lang_receiptbarcode_title": "영수증 바코드",
@@ -5979,7 +6030,8 @@
       "lang_total": "합계",
       "lang_totals": "총계",
       "lang_type": "를 입력합니다.",
-      "lang_unit_price": "단가"
+      "lang_unit_price": "단가",
+      "lang_unit_title": "단위"
     },
     "lt": {
       "lang_address_title": "Adresas",
@@ -6187,6 +6239,7 @@
       "lang_rd_width_of_printable_area_": "Plotis (% spausdinamo ploto)",
       "lang_rd_your_layout": "Jūsų išdėstymas",
       "lang_receipt_number_after_save": "Kvito numeris priskiriamas išsaugojus pardavimą.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kvito spausdinimas",
       "lang_receipt_title": "Kvitas",
       "lang_receiptbarcode_title": "Kvito brūkšninis kodas",
@@ -6209,7 +6262,8 @@
       "lang_total": "Iš viso",
       "lang_totals": "Iš viso",
       "lang_type": "Tipas",
-      "lang_unit_price": "Vieneto kaina"
+      "lang_unit_price": "Vieneto kaina",
+      "lang_unit_title": "Vienetas"
     },
     "lv": {
       "lang_address_title": "Adrese",
@@ -6417,6 +6471,7 @@
       "lang_rd_width_of_printable_area_": "Platums (% no drukājamās platības)",
       "lang_rd_your_layout": "Jūsu izkārtojums",
       "lang_receipt_number_after_save": "Kvīta numurs tiek piešķirts pēc pārdošanas saglabāšanas.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kvīšu izdrukāšana",
       "lang_receipt_title": "Čeks",
       "lang_receiptbarcode_title": "Kvīta svītrko",
@@ -6439,7 +6494,8 @@
       "lang_total": "Kopā",
       "lang_totals": "Kopējās summas",
       "lang_type": "Veids",
-      "lang_unit_price": "Vienības cena"
+      "lang_unit_price": "Vienības cena",
+      "lang_unit_title": "Vienība"
     },
     "mk": {
       "lang_address_title": "Адреса",
@@ -6647,6 +6703,7 @@
       "lang_rd_width_of_printable_area_": "Ширина (% од површината за печатење)",
       "lang_rd_your_layout": "Вашиот распоред",
       "lang_receipt_number_after_save": "Бројот на потврдата се доделува по зачувувањето на продажбата.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Печатење на потврда",
       "lang_receipt_title": "Фискална сметка",
       "lang_receiptbarcode_title": "Баркод за потврда",
@@ -6669,7 +6726,8 @@
       "lang_total": "Вкупно",
       "lang_totals": "Вкупно",
       "lang_type": "Тип",
-      "lang_unit_price": "Единечна цена"
+      "lang_unit_price": "Единечна цена",
+      "lang_unit_title": "Единица"
     },
     "ml": {
       "lang_address_title": "വിലാസം",
@@ -6877,6 +6935,7 @@
       "lang_rd_width_of_printable_area_": "വീതി (പ്രിന്റ് ചെയ്യാവുന്ന ഭാഗത്തിന്റെ %)",
       "lang_rd_your_layout": "നിങ്ങളുടെ ലേഔട്ട്",
       "lang_receipt_number_after_save": "വിൽപ്പന സംരക്ഷിച്ചതിനുശേഷം രസീത് നമ്പർ നൽകിയിരിക്കുന്നു.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "രസീത് പ്രിന്റ്",
       "lang_receipt_title": "രസീത്",
       "lang_receiptbarcode_title": "രസീത് ബാർകോഡ്",
@@ -6899,7 +6958,8 @@
       "lang_total": "ആകെ",
       "lang_totals": "ആകെത്തുകകൾ",
       "lang_type": "തരം",
-      "lang_unit_price": "യൂണിറ്റ് വില"
+      "lang_unit_price": "യൂണിറ്റ് വില",
+      "lang_unit_title": "യൂണിറ്റ്"
     },
     "mr": {
       "lang_address_title": "पत्ता",
@@ -7107,6 +7167,7 @@
       "lang_rd_width_of_printable_area_": "रुंदी (छपाययोग्य क्षेत्रात%)",
       "lang_rd_your_layout": "आपले लेआउट",
       "lang_receipt_number_after_save": "विक्री जतन केल्यानंतर पावती क्रमांक नियु",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "पावती मुद्रण",
       "lang_receipt_title": "पावती",
       "lang_receiptbarcode_title": "पावती बारकोड",
@@ -7129,7 +7190,8 @@
       "lang_total": "एकूण",
       "lang_totals": "एकूण",
       "lang_type": "प्रकार",
-      "lang_unit_price": "युनिट किंमत"
+      "lang_unit_price": "युनिट किंमत",
+      "lang_unit_title": "युनिट"
     },
     "ms": {
       "lang_address_title": "Alamat",
@@ -7337,6 +7399,7 @@
       "lang_rd_width_of_printable_area_": "Lebar (% kawasan yang boleh dicetak)",
       "lang_rd_your_layout": "Susun atur anda",
       "lang_receipt_number_after_save": "Nombor resit diberikan selepas menyimpan jualan.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Cetakan resit",
       "lang_receipt_title": "Resit",
       "lang_receiptbarcode_title": "Kod Bar Resit",
@@ -7359,7 +7422,8 @@
       "lang_total": "Jumlah",
       "lang_totals": "Jumlah",
       "lang_type": "Taipkan",
-      "lang_unit_price": "Harga seunit"
+      "lang_unit_price": "Harga seunit",
+      "lang_unit_title": "Unit"
     },
     "mt": {
       "lang_address_title": "Indirizz",
@@ -7567,6 +7631,7 @@
       "lang_rd_width_of_printable_area_": "Wisa '(% taż-żona stampata)",
       "lang_rd_your_layout": "It-tqassim tiegħek",
       "lang_receipt_number_after_save": "In-numru tal-irċevuta huwa assenjat wara li jiġi ffrankat il-bejgħ.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Stampar tal-irċevuta",
       "lang_receipt_title": "Irċevuta",
       "lang_receiptbarcode_title": "Barcode tal-Irċevuta",
@@ -7589,7 +7654,8 @@
       "lang_total": "Total",
       "lang_totals": "Totali",
       "lang_type": "Tip",
-      "lang_unit_price": "Prezz unitarju"
+      "lang_unit_price": "Prezz unitarju",
+      "lang_unit_title": "Unità"
     },
     "nb": {
       "lang_address_title": "Adresse",
@@ -7797,6 +7863,7 @@
       "lang_rd_width_of_printable_area_": "Bredde (% av utskrivbart område)",
       "lang_rd_your_layout": "Oppsettet ditt",
       "lang_receipt_number_after_save": "Kvitteringsnummer tildeles etter lagring av salget.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kvitteringsutskrift",
       "lang_receipt_title": "Kvittering",
       "lang_receiptbarcode_title": "Kvittering strekkode",
@@ -7819,7 +7886,8 @@
       "lang_total": "Totalt",
       "lang_totals": "Totaler",
       "lang_type": "Type",
-      "lang_unit_price": "Enhetspris"
+      "lang_unit_price": "Enhetspris",
+      "lang_unit_title": "Enhet"
     },
     "ne": {
       "lang_address_title": "ठेगाना",
@@ -8027,6 +8095,7 @@
       "lang_rd_width_of_printable_area_": "चौडाइ (प्रिन्ट क्षेत्रको %)",
       "lang_rd_your_layout": "तपाईंको लेआउट",
       "lang_receipt_number_after_save": "बिक्री सुरक्षित गरेपछि रसिद नम्बर तोकिन्छ।",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "रसिद छपाइ",
       "lang_receipt_title": "रसिद",
       "lang_receiptbarcode_title": "रसिद बारकोड",
@@ -8049,7 +8118,8 @@
       "lang_total": "जम्मा",
       "lang_totals": "जम्मा",
       "lang_type": "प्रकार",
-      "lang_unit_price": "प्रति एकाइ मूल्य"
+      "lang_unit_price": "प्रति एकाइ मूल्य",
+      "lang_unit_title": "एकाइ"
     },
     "nl": {
       "lang_address_title": "Adres",
@@ -8257,6 +8327,7 @@
       "lang_rd_width_of_printable_area_": "Breedte (% van afdrukbaar gebied)",
       "lang_rd_your_layout": "Uw indeling",
       "lang_receipt_number_after_save": "Het bonnummer wordt toegewezen nadat de verkoop is opgeslagen.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Bon afdrukken",
       "lang_receipt_title": "KWITANTIE",
       "lang_receiptbarcode_title": "Bon-streepjescode",
@@ -8279,7 +8350,8 @@
       "lang_total": "TOTAAL",
       "lang_totals": "Totalen",
       "lang_type": "Type",
-      "lang_unit_price": "Stuksprijs"
+      "lang_unit_price": "Stuksprijs",
+      "lang_unit_title": "Eenheid"
     },
     "pa": {
       "lang_address_title": "ਪਤਾ",
@@ -8487,6 +8559,7 @@
       "lang_rd_width_of_printable_area_": "ਚੌੜਾਈ (ਛਪਣਯੋਗ ਖੇਤਰ ਦਾ%)",
       "lang_rd_your_layout": "ਤੁਹਾਡਾ ਲੇਆਉਟ",
       "lang_receipt_number_after_save": "ਵਿਕਰੀ ਨੂੰ ਬਚਾਉਣ ਤੋਂ ਬਾਅਦ ਰਸੀਦ ਨੰਬਰ ਨਿਰਧਾਰਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "ਰਸੀਦ ਪ੍ਰਿੰਟ",
       "lang_receipt_title": "ਰਸੀਦ",
       "lang_receiptbarcode_title": "ਰਸੀਦ ਬਾਰਕੋਡ",
@@ -8509,7 +8582,8 @@
       "lang_total": "ਕੁੱਲ",
       "lang_totals": "ਕੁੱਲ",
       "lang_type": "ਕਿਸਮ",
-      "lang_unit_price": "ਯੂਨਿਟ ਕੀਮਤ"
+      "lang_unit_price": "ਯੂਨਿਟ ਕੀਮਤ",
+      "lang_unit_title": "ਯੂਨਿਟ"
     },
     "pl": {
       "lang_address_title": "Adres",
@@ -8717,6 +8791,7 @@
       "lang_rd_width_of_printable_area_": "Szerokość (% powierzchni do wydruku)",
       "lang_rd_your_layout": "Twój układ",
       "lang_receipt_number_after_save": "Numer paragonu jest przypisywany po zapisaniu sprzedaży.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Wydruk pokwitowania",
       "lang_receipt_title": "Paragon",
       "lang_receiptbarcode_title": "Kod kreskowy pokwitowania",
@@ -8739,7 +8814,8 @@
       "lang_total": "Razem",
       "lang_totals": "Suma",
       "lang_type": "Typ",
-      "lang_unit_price": "Cena jednostkowa"
+      "lang_unit_price": "Cena jednostkowa",
+      "lang_unit_title": "Jednostka"
     },
     "pt": {
       "lang_address_title": "Endereço",
@@ -8947,6 +9023,7 @@
       "lang_rd_width_of_printable_area_": "Largura (% da área imprimível)",
       "lang_rd_your_layout": "Seu layout",
       "lang_receipt_number_after_save": "O número do recibo é atribuído após salvar a venda.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Impressão de recibo",
       "lang_receipt_title": "RECIBO",
       "lang_receiptbarcode_title": "Código de barras no recibo",
@@ -8969,7 +9046,8 @@
       "lang_total": "TOTAL",
       "lang_totals": "Totais",
       "lang_type": "Tipo",
-      "lang_unit_price": "Preço unitário"
+      "lang_unit_price": "Preço unitário",
+      "lang_unit_title": "Unidade"
     },
     "ro": {
       "lang_address_title": "Adresă",
@@ -9177,6 +9255,7 @@
       "lang_rd_width_of_printable_area_": "Lățime (% din suprafața imprimabilă)",
       "lang_rd_your_layout": "Aspectul dvs.",
       "lang_receipt_number_after_save": "Numărul de chitanță este atribuit după salvarea vânzării.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Tipărirea chitanței",
       "lang_receipt_title": "Bon",
       "lang_receiptbarcode_title": "Cod de bare de primire",
@@ -9199,7 +9278,8 @@
       "lang_total": "Total",
       "lang_totals": "Totaluri",
       "lang_type": "Tip",
-      "lang_unit_price": "Preț unitar"
+      "lang_unit_price": "Preț unitar",
+      "lang_unit_title": "Unitate"
     },
     "ru": {
       "lang_address_title": "Адрес",
@@ -9407,6 +9487,7 @@
       "lang_rd_width_of_printable_area_": "Ширина (% от площади для печати)",
       "lang_rd_your_layout": "Ваш макет",
       "lang_receipt_number_after_save": "Номер чека присваивается после сохранения продажи.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Печать чека",
       "lang_receipt_title": "Чек",
       "lang_receiptbarcode_title": "штрих-код чека",
@@ -9429,7 +9510,8 @@
       "lang_total": "Итого",
       "lang_totals": "Всего",
       "lang_type": "Введите",
-      "lang_unit_price": "Цена за единицу"
+      "lang_unit_price": "Цена за единицу",
+      "lang_unit_title": "Единица"
     },
     "si": {
       "lang_address_title": "ලිපිනය",
@@ -9637,6 +9719,7 @@
       "lang_rd_width_of_printable_area_": "පළල (මුද්‍රණය කළ හැකි ප්‍රදේශයේ %)",
       "lang_rd_your_layout": "ඔබේ සැලැස්ම",
       "lang_receipt_number_after_save": "විකිණීම සුරැකීමෙන් පසු රිසිට්පත් අංකය ලබා දෙනු ලැබේ.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "රිසිට්පත් මුද්රණය",
       "lang_receipt_title": "රිසිට්පත",
       "lang_receiptbarcode_title": "රිසිට්පත් බාර්කෝඩ්",
@@ -9659,7 +9742,8 @@
       "lang_total": "එකතුව",
       "lang_totals": "එකතුව",
       "lang_type": "වර්ගය",
-      "lang_unit_price": "ඒකක මිල"
+      "lang_unit_price": "ඒකක මිල",
+      "lang_unit_title": "ඒකකය"
     },
     "sk": {
       "lang_address_title": "Adresa",
@@ -9867,6 +9951,7 @@
       "lang_rd_width_of_printable_area_": "Šírka (% tlačovej plochy)",
       "lang_rd_your_layout": "Vaše rozloženie",
       "lang_receipt_number_after_save": "Číslo potvrdenia je priradené po uložení predaja.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Potlač potvrdenia",
       "lang_receipt_title": "Účtenka",
       "lang_receiptbarcode_title": "Čiarový kód potvrdenia",
@@ -9889,7 +9974,8 @@
       "lang_total": "Spolu",
       "lang_totals": "Súčty",
       "lang_type": "Typ",
-      "lang_unit_price": "Jednotková cena"
+      "lang_unit_price": "Jednotková cena",
+      "lang_unit_title": "Jednotka"
     },
     "sl": {
       "lang_address_title": "Naslov",
@@ -10097,6 +10183,7 @@
       "lang_rd_width_of_printable_area_": "Širina (% površine za tiskanje)",
       "lang_rd_your_layout": "Vaša postavitev",
       "lang_receipt_number_after_save": "Številka potrdila je dodeljena po shranjevanju prodaje.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Tiskanje potrdila",
       "lang_receipt_title": "Potrdilo o nakupu",
       "lang_receiptbarcode_title": "Črtna koda potrdila",
@@ -10119,7 +10206,8 @@
       "lang_total": "Skupaj",
       "lang_totals": "Vsote",
       "lang_type": "Vrsta",
-      "lang_unit_price": "Cena na enoto"
+      "lang_unit_price": "Cena na enoto",
+      "lang_unit_title": "Enota"
     },
     "sq": {
       "lang_address_title": "Adresa",
@@ -10327,6 +10415,7 @@
       "lang_rd_width_of_printable_area_": "Gjerësia (% e zonës së printueshme)",
       "lang_rd_your_layout": "Paraqitja juaj",
       "lang_receipt_number_after_save": "Numri i faturës caktohet pas ruajtjes së shitjes.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Printimi i faturës",
       "lang_receipt_title": "Kuponi",
       "lang_receiptbarcode_title": "Barkod i faturës",
@@ -10349,7 +10438,8 @@
       "lang_total": "Gjithsej",
       "lang_totals": "Totalet",
       "lang_type": "Lloji",
-      "lang_unit_price": "Çmimi i njësisë"
+      "lang_unit_price": "Çmimi i njësisë",
+      "lang_unit_title": "Njësia"
     },
     "sr": {
       "lang_address_title": "Адреса",
@@ -10557,6 +10647,7 @@
       "lang_rd_width_of_printable_area_": "Širina (% površine za štampanje)",
       "lang_rd_your_layout": "Vaš raspored",
       "lang_receipt_number_after_save": "Broj računa dodeljuje se nakon čuvanja prodaje.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Štampanje računa",
       "lang_receipt_title": "Потврда о куповини",
       "lang_receiptbarcode_title": "Barkod za prijem",
@@ -10579,7 +10670,8 @@
       "lang_total": "Укупно",
       "lang_totals": "Ukupni",
       "lang_type": "Tip",
-      "lang_unit_price": "Jedinična cena"
+      "lang_unit_price": "Jedinična cena",
+      "lang_unit_title": "Jedinica"
     },
     "sv": {
       "lang_address_title": "Adress",
@@ -10787,6 +10879,7 @@
       "lang_rd_width_of_printable_area_": "Bredd (% av utskrivbart område)",
       "lang_rd_your_layout": "Din layout",
       "lang_receipt_number_after_save": "Kvittonummer tilldelas efter att ha sparat försäljningen.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Kvittoutskrift",
       "lang_receipt_title": "Kvitto",
       "lang_receiptbarcode_title": "Kvitto streckkod",
@@ -10809,7 +10902,8 @@
       "lang_total": "Totalt",
       "lang_totals": "Totalsummor",
       "lang_type": "Typ",
-      "lang_unit_price": "Enhetspris"
+      "lang_unit_price": "Enhetspris",
+      "lang_unit_title": "Enhet"
     },
     "sw": {
       "lang_address_title": "Anwani",
@@ -11017,6 +11111,7 @@
       "lang_rd_width_of_printable_area_": "Upana (% ya eneo la kuchapisha)",
       "lang_rd_your_layout": "Mpangilio wako",
       "lang_receipt_number_after_save": "Nambari ya risiti imepewa baada ya kuokoa uuzaji.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Uchapishaji wa risiti",
       "lang_receipt_title": "RISITI",
       "lang_receiptbarcode_title": "Msimbo pau wa risiti",
@@ -11039,7 +11134,8 @@
       "lang_total": "JUMLA",
       "lang_totals": "Majumla",
       "lang_type": "Aina",
-      "lang_unit_price": "Bei kwa kipimo"
+      "lang_unit_price": "Bei kwa kipimo",
+      "lang_unit_title": "Kipimo"
     },
     "ta": {
       "lang_address_title": "முகவரி",
@@ -11247,6 +11343,7 @@
       "lang_rd_width_of_printable_area_": "அகலம் (அச்சிடும் பகுதியின் %)",
       "lang_rd_your_layout": "உங்கள் வடிவமைப்பு",
       "lang_receipt_number_after_save": "விற்பனையைச் சேமித்த பிறகு ரசீது எண் ஒதுக்கப்படுகிறது.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "ரசீது அச்சு",
       "lang_receipt_title": "ரசீது",
       "lang_receiptbarcode_title": "ரசீது பார்கோடு",
@@ -11269,7 +11366,8 @@
       "lang_total": "மொத்தம்",
       "lang_totals": "மொத்தங்கள்",
       "lang_type": "வகை",
-      "lang_unit_price": "ஓர் அலகு விலை"
+      "lang_unit_price": "ஓர் அலகு விலை",
+      "lang_unit_title": "அலகு"
     },
     "te": {
       "lang_address_title": "చిరునామా",
@@ -11477,6 +11575,7 @@
       "lang_rd_width_of_printable_area_": "వెడల్పు (ప్రింట్ ప్రాంతంలో %)",
       "lang_rd_your_layout": "మీ లేఅవుట్",
       "lang_receipt_number_after_save": "అమ్మకాన్ని సేవ్ చేసిన తర్వాత రసీదు సంఖ్య కేటాయించబడుతుంది.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "రసీదు ముద్రణ",
       "lang_receipt_title": "రసీదు",
       "lang_receiptbarcode_title": "రసీదు బార్‌కోడ్",
@@ -11499,7 +11598,8 @@
       "lang_total": "మొత్తం",
       "lang_totals": "మొత్తాలు",
       "lang_type": "రకం",
-      "lang_unit_price": "యూనిట్ ధర"
+      "lang_unit_price": "యూనిట్ ధర",
+      "lang_unit_title": "యూనిట్"
     },
     "th": {
       "lang_address_title": "ที่อยู่",
@@ -11707,6 +11807,7 @@
       "lang_rd_width_of_printable_area_": "ความกว้าง (% ของพื้นที่พิมพ์)",
       "lang_rd_your_layout": "เค้าโครงของคุณ",
       "lang_receipt_number_after_save": "หมายเลขใบเสร็จรับเงินจะถูกกำหนดหลังจากบันทึกการขาย",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "พิมพ์ใบเสร็จ",
       "lang_receipt_title": "ใบเสร็จรับเงิน",
       "lang_receiptbarcode_title": "บาร์โค้ดบนใบเสร็จ",
@@ -11729,7 +11830,8 @@
       "lang_total": "รวมทั้งสิ้น",
       "lang_totals": "ยอดรวม",
       "lang_type": "ประเภท",
-      "lang_unit_price": "ราคาต่อหน่วย"
+      "lang_unit_price": "ราคาต่อหน่วย",
+      "lang_unit_title": "หน่วย"
     },
     "tl": {
       "lang_address_title": "Address",
@@ -11937,6 +12039,7 @@
       "lang_rd_width_of_printable_area_": "Lapad (% ng mai-print na lugar)",
       "lang_rd_your_layout": "Ang iyong layout",
       "lang_receipt_number_after_save": "Ang numero ng resibo ay itinalaga pagkatapos i-save ang pagbebenta.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Pag-print ng resibo",
       "lang_receipt_title": "Resibo",
       "lang_receiptbarcode_title": "Pagtanggap ng Barcode",
@@ -11959,7 +12062,8 @@
       "lang_total": "Kabuuan",
       "lang_totals": "Kabuuan",
       "lang_type": "Uri",
-      "lang_unit_price": "Presyo ng yunit"
+      "lang_unit_price": "Presyo ng yunit",
+      "lang_unit_title": "Yunit"
     },
     "tr": {
       "lang_address_title": "Adres",
@@ -12167,6 +12271,7 @@
       "lang_rd_width_of_printable_area_": "Genişlik (yazdırılabilir alanın%)",
       "lang_rd_your_layout": "Yerleşiminiz",
       "lang_receipt_number_after_save": "Satış kaydedildikten sonra makbuz numarası atanır.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Makbuz yazdırma",
       "lang_receipt_title": "Fiş",
       "lang_receiptbarcode_title": "Makbuz Barkodu",
@@ -12189,7 +12294,8 @@
       "lang_total": "Toplam",
       "lang_totals": "Toplamlar",
       "lang_type": "Tür",
-      "lang_unit_price": "Birim fiyatı"
+      "lang_unit_price": "Birim fiyatı",
+      "lang_unit_title": "Birim"
     },
     "uk": {
       "lang_address_title": "Адреса",
@@ -12397,6 +12503,7 @@
       "lang_rd_width_of_printable_area_": "Ширина (% площі друку)",
       "lang_rd_your_layout": "Ваш макет",
       "lang_receipt_number_after_save": "Номер квитанції присвоюється після збереження продажу.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "Друк квитанції",
       "lang_receipt_title": "Чек",
       "lang_receiptbarcode_title": "Штрих-код чека",
@@ -12419,7 +12526,8 @@
       "lang_total": "Усього",
       "lang_totals": "Підсумки",
       "lang_type": "Тип",
-      "lang_unit_price": "Ціна за одиницю"
+      "lang_unit_price": "Ціна за одиницю",
+      "lang_unit_title": "Одиниця"
     },
     "ur": {
       "lang_address_title": "پتہ",
@@ -12627,6 +12735,7 @@
       "lang_rd_width_of_printable_area_": "چوڑائی (پرنٹ ایبل ایریا کا٪)",
       "lang_rd_your_layout": "آپ کا ترتیب",
       "lang_receipt_number_after_save": "فروخت کو بچانے کے بعد رسید نمبر تفویض کیا جاتا ہے۔",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "رسید پرنٹ",
       "lang_receipt_title": "رسید",
       "lang_receiptbarcode_title": "رسید بارکوڈ",
@@ -12649,7 +12758,8 @@
       "lang_total": "کل",
       "lang_totals": "مجموعی",
       "lang_type": "قسم",
-      "lang_unit_price": "یونٹ کی قیمت"
+      "lang_unit_price": "یونٹ کی قیمت",
+      "lang_unit_title": "یونٹ"
     },
     "vi": {
       "lang_address_title": "Địa chỉ",
@@ -12857,6 +12967,7 @@
       "lang_rd_width_of_printable_area_": "Chiều rộng (% diện tích in)",
       "lang_rd_your_layout": "Bố cục của bạn",
       "lang_receipt_number_after_save": "Số biên lai được chỉ định sau khi lưu bán hàng.",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "In biên lai",
       "lang_receipt_title": "Biên lai",
       "lang_receiptbarcode_title": "Mã vạch biên lai",
@@ -12879,7 +12990,8 @@
       "lang_total": "Tổng cộng",
       "lang_totals": "Tổng số",
       "lang_type": "Kiểu",
-      "lang_unit_price": "Đơn giá"
+      "lang_unit_price": "Đơn giá",
+      "lang_unit_title": "Đơn vị"
     },
     "zh-CN": {
       "lang_address_title": "地址",
@@ -13087,6 +13199,7 @@
       "lang_rd_width_of_printable_area_": "宽度（可打印区域的百分比）",
       "lang_rd_your_layout": "你的布局",
       "lang_receipt_number_after_save": "收据编号是在保存销售之后分配的。",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "收据打印",
       "lang_receipt_title": "收据",
       "lang_receiptbarcode_title": "收据条形码",
@@ -13109,7 +13222,8 @@
       "lang_total": "合计",
       "lang_totals": "总计",
       "lang_type": "类型",
-      "lang_unit_price": "单价"
+      "lang_unit_price": "单价",
+      "lang_unit_title": "单位"
     },
     "zh-TW": {
       "lang_address_title": "地址",
@@ -13317,6 +13431,7 @@
       "lang_rd_width_of_printable_area_": "寬度 (可列印區域的百分比)",
       "lang_rd_your_layout": "您的佈局",
       "lang_receipt_number_after_save": "儲存銷售後會指派收據編號。",
+      "lang_receipt_payment_pending": "Payment pending",
       "lang_receipt_print": "收據列印",
       "lang_receipt_title": "收據",
       "lang_receiptbarcode_title": "收據條碼",
@@ -13339,7 +13454,8 @@
       "lang_total": "合計",
       "lang_totals": "總計",
       "lang_type": "類型",
-      "lang_unit_price": "單位價格"
+      "lang_unit_price": "單位價格",
+      "lang_unit_title": "單位"
     }
   }
 }

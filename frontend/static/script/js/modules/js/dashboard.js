@@ -449,11 +449,7 @@ PosnicPro.dashboard = {
         PosnicPro.get(params, function (response) {
             if (response.type !== 'success') { return; }
             var d = response.data || {};
-            var cur = PosnicPro.local.get('currencySign') || '';
-            var money = function (v) {
-                return cur + ' ' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            };
-            var period = filter || 'month';
+            var money = PosnicPro.dashboard.money;
 
             $('#profit_revenue').text(money(d.revenue));
             $('#profit_cogs').text(money(d.cogs));
@@ -464,21 +460,53 @@ PosnicPro.dashboard = {
             $('#profit_net').text(money(net))
                 .removeClass('text-success text-danger')
                 .addClass(net >= 0 ? 'text-success' : 'text-danger');
-            $('#profit_margin').text((Number(d.margin_percent) || 0) + '% margin');
-            $('#profit_period_label').text('(' + period + ')');
-            $('#profit_sales_count').text((d.sales_count || 0) + ' sale' + (d.sales_count === 1 ? '' : 's'));
-            $('#profit_cashflow_note').text(
-                ' Stock bought this ' + period + ': ' + money(d.purchases) +
-                '. Cash in minus out: ' + money(d.cash_flow) + '.'
-            );
+            $('#profit_margin').text(PosnicPro.dashboard.profitMarginLabel(d.margin_percent));
+            $('#profit_period_label').text('(' + PosnicPro.dashboard.periodLabel(filter || 'month') + ')');
+            $('#profit_sales_count').text(PosnicPro.dashboard.profitSalesCountLabel(d.sales_count));
+            $('#profit_cashflow_note').text(PosnicPro.dashboard.profitCashflowNote(filter, d.purchases, d.cash_flow));
         }, function () { });
     },
 
     // Currency comes from the shop's own setting, never a hard-coded symbol -
     // an INR shop must never see a dollar sign, least of all if the API fails.
     money: function (v) {
-        var cur = PosnicPro.local.get('currencySign') || '';
-        return cur + ' ' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return PosnicPro.formatMoney(v);
+    },
+
+    profitSalesCountLabel: function (count) {
+        count = Number(count) || 0;
+        if (count === 1) {
+            return PosnicPro.i18n.t('lang_dashboard_profit_sale_count_one', '{count} sale')
+                .replace('{count}', String(count));
+        }
+        return PosnicPro.i18n.t('lang_dashboard_profit_sale_count_many', '{count} sales')
+            .replace('{count}', String(count));
+    },
+
+    profitMarginLabel: function (percent) {
+        return PosnicPro.i18n.t('lang_dashboard_profit_margin', '{percent}% margin')
+            .replace('{percent}', String(Number(percent) || 0));
+    },
+
+    profitCashflowNote: function (filter, purchases, cashFlow) {
+        var period = PosnicPro.dashboard.periodLabel(filter || 'day');
+        var money = PosnicPro.dashboard.money;
+        return ' ' + PosnicPro.i18n.t('lang_dashboard_profit_cashflow',
+            'Stock bought this {period}: {purchases}. Cash in minus out: {cash_flow}.')
+            .replace('{period}', period)
+            .replace('{purchases}', money(purchases))
+            .replace('{cash_flow}', money(cashFlow));
+    },
+
+    profitUnreliableReason: function (profit) {
+        if (Number(profit.cost_missing_sales) > 0) {
+            return PosnicPro.i18n.t('lang_dashboard_profit_cost_missing',
+                "{missing} of {total} sales include items with no purchase price recorded, so profit can't be worked out yet.")
+                .replace('{missing}', String(profit.cost_missing_sales))
+                .replace('{total}', String(profit.sales_count || 0));
+        }
+        return PosnicPro.i18n.t('lang_dashboard_profit_cost_exceeds_sales',
+            "The recorded cost is higher than sales - check the items' cost (company) prices.");
     },
 
     /*
@@ -610,9 +638,9 @@ PosnicPro.dashboard = {
         $('#profit_cogs').html(money(profit.cogs));
         $('#profit_gross').html(money(profit.gross_profit));
         $('#profit_expenses').html(money(profit.expenses));
-        $('#profit_margin').text((Number(profit.margin_percent) || 0) + '% margin');
+        $('#profit_margin').text(PosnicPro.dashboard.profitMarginLabel(profit.margin_percent));
         $('#profit_period_label').text('(' + PosnicPro.dashboard.periodLabel(filter) + ')');
-        $('#profit_sales_count').text((profit.sales_count || 0) + ' sale' + (profit.sales_count === 1 ? '' : 's'));
+        $('#profit_sales_count').text(PosnicPro.dashboard.profitSalesCountLabel(profit.sales_count));
 
         // Profit is only as honest as the cost data behind it. When cost prices
         // are missing or implausible (cost above sales), show the figure as an
@@ -624,16 +652,15 @@ PosnicPro.dashboard = {
             var net = Number(profit.net_profit) || 0;
             netEl.attr('title', '').html(money(net)).addClass(net >= 0 ? 'text-success' : 'text-danger');
             $('#profit_gross').attr('title', '').html(money(profit.gross_profit));
-            $('#profit_cashflow_note').text(' Stock bought this ' + (filter || 'period') + ': ' + money(profit.purchases) + '. Cash in minus out: ' + money(profit.cash_flow) + '.');
+            $('#profit_cashflow_note').text(PosnicPro.dashboard.profitCashflowNote(filter, profit.purchases, profit.cash_flow));
         } else {
             // Profit that cannot be worked out honestly is shown as N/A, never as
             // a number - a missing purchase price must never read as a real loss.
             // Hovering the figure says why (some items have no purchase price).
-            var why = Number(profit.cost_missing_sales) > 0
-                ? profit.cost_missing_sales + ' of ' + (profit.sales_count || 0) + " sales include items with no purchase price recorded, so profit can't be worked out yet."
-                : "The recorded cost is higher than sales - check the items' cost (company) prices.";
-            netEl.attr('title', why).html('N/A').addClass('text-muted');
-            $('#profit_gross').attr('title', why).html('N/A');
+            var why = PosnicPro.dashboard.profitUnreliableReason(profit);
+            var na = PosnicPro.i18n.t('lang_not_applicable', 'N/A');
+            netEl.attr('title', why).html(na).addClass('text-muted');
+            $('#profit_gross').attr('title', why).html(na);
             $('#profit_cashflow_note').text('⚠ ' + why);
         }
     },
@@ -898,24 +925,19 @@ $("#logout").on("click", function () {
         isSessionFilterUser = true;
     }
     
-    // Set different messages for session filter users vs regular users
-    var title, text;
-    if (isSessionFilterUser) {
-        title = 'Are you sure want to logout?';
-        text = 'Session filter will be deactivated and your old details will not be available until next login.';
-    } else {
-        title = 'Are you sure want to logout?';
-        text = '';
-    }
-    
+    var title = PosnicPro.i18n.t('lang_are_you_sure_want_to_logout', 'Are you sure want to logout?');
+    var text = isSessionFilterUser
+        ? PosnicPro.i18n.t('lang_logout_session_filter_deactivated', 'Session filter will be deactivated and your old details will not be available until next login.')
+        : '';
+
     swal({
         title: title,
         text: text,
         showCancelButton: true,
         confirmButtonClass: 'btn btn-primary',
         cancelButtonClass: 'btn btn-danger m-l-10',
-        confirmButtonText: 'Yes',
-        cancelButtonText: 'No'
+        confirmButtonText: PosnicPro.i18n.t('lang_yes', 'Yes'),
+        cancelButtonText: PosnicPro.i18n.t('lang_no', 'No')
     }).then(function () {
         PosnicPro.users.logoutCheck();
     }, function () {});
@@ -953,9 +975,10 @@ PosnicPro.dashboard.loadSetupChecklist = function () {
             var hash = branchId
                 ? card.hash.replace('{branch}', branchId)
                 : card.hash.replace('/{branch}/edit', '');
-            return '<a href="' + hash + '" class="border rounded p-2 d-block" style="min-width:180px;text-decoration:none;">' +
-                '<div style="font-weight:600;font-size:.85rem;"><i class="feather icon-circle mr-1"></i>' + card.label + '</div>' +
-                '<small class="text-muted">' + card.hint + '</small>' +
+            return '<a href="' + hash + '" class="setup-checklist-card">' +
+                '<span class="setup-checklist-card-title">' +
+                '<i class="feather icon-circle" aria-hidden="true"></i>' + card.label + '</span>' +
+                '<small class="setup-checklist-card-hint text-muted">' + card.hint + '</small>' +
                 '</a>';
         }).join('');
         $('#setup_checklist_cards').html(html);

@@ -56,10 +56,14 @@
 [dir="rtl"] .vertical-menu-icon {
     float: none;
     flex: 0 0 60px;
+    /* theme-variables draws border-right for LTR (between rail and label panel). */
+    border-right: none !important;
+    border-left: 1px solid rgba(128, 128, 128, 0.25) !important;
 }
 
 [dir="rtl"] .vertical-menu-detail {
-    border-left: none;
+    /* Label panel sits left of the icon rail; inner edge faces main content. */
+    border-left: 1px solid rgba(0, 0, 0, 0.03);
     border-right: 1px solid rgba(0, 0, 0, 0.03);
     flex: 1 1 auto;
     min-width: 0;
@@ -155,6 +159,30 @@
     margin-right: 5px;
 }
 
+/* Grid + legacy float: infobar spacing uses logical gap in custom.css; mirror
+   what still floats when the grid is not active and profile/language gutters. */
+[dir="rtl"] .topbar .infobar {
+    float: left;
+}
+
+[dir="rtl"] .topbar .infobar > ul > .list-inline-item:not(:last-child) {
+    margin-left: 0;
+}
+
+[dir="rtl"] .topbar .profilebar img {
+    margin-right: 0;
+    margin-left: 5px;
+}
+
+[dir="rtl"] .global-search-trigger {
+    direction: rtl;
+}
+
+[dir="rtl"] #shift_clock_btn.on-shift::after {
+    right: auto;
+    left: 6px;
+}
+
 /* ----------------------------------------------------- the utilities --- */
 
 /* Bootstrap 4 ships no RTL build. The utilities the screens use, mirrored. */
@@ -184,6 +212,38 @@
 [dir="rtl"] .custom-control { padding-left: 0; padding-right: 1.5rem; }
 [dir="rtl"] .custom-control-label::before,
 [dir="rtl"] .custom-control-label::after { left: auto; right: -1.5rem; }
+
+/* Switches use a wider track (2.25rem) than checkbox/radio controls (1.5rem). */
+[dir="rtl"] .custom-switch {
+    padding-left: 0;
+    padding-right: 2.25rem;
+}
+[dir="rtl"] .custom-switch .custom-control-label::before {
+    left: auto;
+    right: -2.25rem;
+}
+[dir="rtl"] .custom-switch .custom-control-label::after {
+    left: auto;
+    right: calc(-2.25rem + 2px);
+}
+[dir="rtl"] .custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+    -webkit-transform: translateX(-0.75rem);
+    transform: translateX(-0.75rem);
+}
+
+[dir="rtl"] #message_centre .custom-switch {
+    padding-right: 2.75rem;
+}
+[dir="rtl"] #message_centre .custom-switch .custom-control-label::before {
+    right: -2.75rem;
+}
+[dir="rtl"] #message_centre .custom-switch .custom-control-label::after {
+    right: calc(-2.75rem + 3px);
+}
+[dir="rtl"] #message_centre .custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+    -webkit-transform: translateX(-16px);
+    transform: translateX(-16px);
+}
 
 [dir="rtl"] .input-group>.form-control:not(:last-child),
 [dir="rtl"] .input-group>.custom-select:not(:last-child) { border-radius: 0 .25rem .25rem 0; }
@@ -215,6 +275,66 @@
 [dir="rtl"] #items_view_hide .toggle-customer-user.sales-customer-pop {
     right: auto;
     left: 18px;
+}
+
+/* Touch sale items column: cart sits on the physical right in both directions,
+   so drop the LTR cart-side gutter and column padding there in RTL. */
+[dir="rtl"] #sales_new #items_view_hide {
+    padding-right: 0;
+}
+
+[dir="rtl"] #items_view_hide .sales-search-toolbar {
+    padding-inline-end: 0;
+}
+
+[dir="rtl"] .sales-search-toolbar #sales_new_item_name {
+    text-align: start;
+}
+
+[dir="rtl"] #items_view_hide #sales_new_productList,
+[dir="rtl"] #items_view_hide #sales_new_categoryList {
+    width: 100%;
+    max-width: none;
+}
+
+/* nav-justified uses display:table-cell; tab order stays LTR. Flex + rtl flows from the right. */
+[dir="rtl"] #items_view_hide #defaultTabJustified {
+    display: flex;
+    flex-direction: row;
+    direction: rtl;
+    width: 100%;
+    max-width: none;
+    margin-right: 0;
+    padding-right: 0;
+}
+
+[dir="rtl"] #items_view_hide #defaultTabJustified > .nav-item {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    float: none;
+}
+
+[dir="rtl"] #items_view_hide #defaultTabJustified .nav-link {
+    text-align: right;
+}
+
+[dir="rtl"] .sales-search-toolbar .sales-customer-entry input {
+    border-radius: 0 5px 5px 0;
+}
+
+[dir="rtl"] .sales-search-toolbar .sales-customer-btn {
+    border-radius: 5px 0 0 5px;
+}
+
+[dir="rtl"] .sales-search-toolbar .sales-customer-search-pop {
+    right: auto;
+    left: 0;
+}
+
+[dir="rtl"] #sales_customer_add_new {
+    text-align: right;
 }
 
 /* ------------------------------------------------- what stays LTR --- */
