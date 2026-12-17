@@ -31,7 +31,7 @@ async function eligible(db, context, dependencies = {}) {
   const ai = require('./ai.service');
   const settings = await (dependencies.settingsFor || ai.settingsFor)(context);
   return settings.enabled &&
-    settings.askPosnicEnabled === true &&
+    settings.askGhazalEnabled === true &&
     settings.provider === 'openai' &&
     ai.modeFor(settings) === 'own_key'
     ? preferences

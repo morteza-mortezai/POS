@@ -79,7 +79,7 @@
       },
     },
     {
-      name: 'About Posnic',
+      name: 'About Ghazal',
       keywords: 'version build cache info support help about this till',
       visible: function () {
         return !!PosnicPro.versionBadge;

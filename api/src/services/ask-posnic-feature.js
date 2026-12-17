@@ -15,7 +15,7 @@ async function requireEnabled(req, res, next) {
     if (!(await enabled({ branchId: scope.branch_id, licenseId: scope.license })))
       return res.status(403).json({
         type: 'error',
-        code: 'ASK_POSNIC_DISABLED',
+        code: 'ASK_GHAZAL_DISABLED',
         message: 'AI Assist is off. An owner can enable it in Settings → Features → AI Assist.',
         data: null,
       });

@@ -7,11 +7,11 @@ const root = path.join(__dirname, '..');
 const metadata = JSON.parse(fs.readFileSync(path.join(root, 'codemeta.json'), 'utf8'));
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-test('CodeMeta preserves the canonical Posnic product identity', () => {
+test('CodeMeta preserves the canonical Ghazal product identity', () => {
   assert.equal(metadata['@context'], 'https://w3id.org/codemeta/3.0');
   assert.equal(metadata['@type'], 'SoftwareSourceCode');
-  assert.equal(metadata['@id'], 'https://github.com/Posnic/POS');
-  assert.equal(metadata.name, 'Posnic POS');
+  assert.equal(metadata['@id'], 'https://github.com/morteza-mortezai/POS');
+  assert.equal(metadata.name, 'Ghazal POS');
   assert.equal(metadata.codeRepository, 'https://github.com/Posnic/POS');
   assert.equal(metadata.issueTracker, packageJson.bugs.url);
   assert.equal(metadata.url, packageJson.homepage);
@@ -88,9 +88,9 @@ test('CodeMeta uses only secure canonical links', () => {
   ];
 
   for (const link of links) assert.match(link, /^https:\/\//);
-  assert.equal(packageJson.homepage, 'https://www.posnic.com/');
-  assert.equal(metadata.url, 'https://www.posnic.com/');
-  assert.equal(metadata.isSourceCodeOf.url, 'https://www.posnic.com/');
+  assert.equal(packageJson.homepage, 'https://github.com/morteza-mortezai/POS');
+  assert.equal(metadata.url, 'https://github.com/morteza-mortezai/POS');
+  assert.equal(metadata.isSourceCodeOf.url, 'https://github.com/morteza-mortezai/POS');
 });
 
 test('README exposes the public POS evaluation and recovery resources', () => {
@@ -107,7 +107,7 @@ test('README exposes the public POS evaluation and recovery resources', () => {
   assert.doesNotMatch(readme, /https:\/\/(?:www\.)?posnic\.io(?:\/|\b)/);
 });
 
-test('APT repository page uses canonical Posnic discovery links', () => {
+test('APT repository page uses canonical Ghazal discovery links', () => {
   const packageIndex = fs.readFileSync(
     path.join(root, 'builds', 'linux', 'packages-index.html'),
     'utf8',
@@ -117,8 +117,8 @@ test('APT repository page uses canonical Posnic discovery links', () => {
     'utf8',
   );
 
-  assert.match(packageIndex, /href="https:\/\/www\.posnic\.com\/"/);
-  assert.match(packageIndex, /href="https:\/\/github\.com\/Posnic\/POS"/);
+  assert.match(packageIndex, /href="https:\/\/www\.ghazal\.ir\/"/);
+  assert.match(packageIndex, /href="https:\/\/github\.com\/morteza-mortezai\/POS"/);
   assert.doesNotMatch(packageIndex, /https?:\/\/(?:www\.)?posnic\.io(?:\/|\b)/);
   assert.doesNotMatch(packageIndex, /https?:\/\/posnic\.com(?:\/|\b)/);
   assert.match(workflow, /aws s3 cp builds\/linux\/packages-index\.html/);

@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "செயல்பாடுகளுடன் கூடிய சமையலறைக் காட்சி",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "இணைப்பு துண்டிக்கப்பட்டால், கடையின் Wi-Fi மற்றும் POS இணைப்பைச் சரிபார்க்கவும். ஆர்டர்கள் தெரியும்; இணைப்பு திரும்பும் வரை அவற்றின் நிலையை மாற்ற முடியாது.",
   "Install kitchen screen": "சமையலறைக் காட்சியை நிறுவு",
-  "Interactive Kitchen Display · Posnic": "செயல்பாடுகளுடன் கூடிய சமையலறைக் காட்சி · Posnic",
   "Interactive kitchen display settings": "சமையலறைக் காட்சியின் செயல்பாட்டு அமைப்புகள்",
   "Item readiness updated": "பொருள் தயாரிப்பு புதுப்பிக்கப்பட்டது",
   "Item ready": "பொருள் தயாராக உள்ளது",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "நிலுவையில் உள்ள/சமையல்",
   "✓ Ready": "✓ தயார்",
   "✓✓ Served": "✓✓ பரிமாறப்பட்டது",
-  "Take Away {number}": "பார்சல் {number}"
+  "Take Away {number}": "பார்சல் {number}",
+  "Interactive Kitchen Display · Ghazal": "செயல்பாடுகளுடன் கூடிய சமையலறைக் காட்சி · Ghazal"
 }

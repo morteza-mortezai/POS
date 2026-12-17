@@ -179,5 +179,5 @@
     setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
     return { downloaded: true };
   }
-  host.PosnicExtensionFrame = { mount: mount, sanitizeDocument: sanitizeDocument, showDocument: showDocument, downloadDocument: downloadDocument };
+  host.GhazalExtensionFrame = { mount: mount, sanitizeDocument: sanitizeDocument, showDocument: showDocument, downloadDocument: downloadDocument };
 })(window);

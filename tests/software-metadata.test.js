@@ -11,8 +11,8 @@ const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
 test('CodeMeta declares a current SoftwareSourceCode identity', () => {
   assert.equal(metadata['@context'], 'https://w3id.org/codemeta/3.0');
   assert.equal(metadata['@type'], 'SoftwareSourceCode');
-  assert.equal(metadata['@id'], 'https://github.com/Posnic/POS');
-  assert.equal(metadata.name, 'Posnic POS');
+  assert.equal(metadata['@id'], 'https://github.com/morteza-mortezai/POS');
+  assert.equal(metadata.name, 'Ghazal POS');
   assert.match(metadata.description, /point-of-sale software/i);
   assert.match(metadata.description, /AGPL-3\.0-only/i);
   assert.match(metadata.description, /separately licensed components/i);
@@ -41,8 +41,8 @@ test('CodeMeta identifies point-of-sale scope without promoting development as r
   assert.deepEqual(metadata.operatingSystem, ['Windows', 'macOS', 'Linux']);
   assert.deepEqual(metadata.runtimePlatform, ['Electron', 'Node.js', 'MongoDB']);
   assert.equal(metadata.isSourceCodeOf?.['@type'], 'SoftwareApplication');
-  assert.equal(metadata.isSourceCodeOf?.name, 'Posnic POS');
-  assert.equal(metadata.isSourceCodeOf?.url, 'https://www.posnic.com/');
+  assert.equal(metadata.isSourceCodeOf?.name, 'Ghazal POS');
+  assert.equal(metadata.isSourceCodeOf?.url, 'https://github.com/morteza-mortezai/POS');
   assert.equal(metadata.developmentStatus, 'active');
   assert.doesNotMatch(metadata.developmentStatus, /not a tagged release/i);
   assert.doesNotMatch(JSON.stringify(metadata), /aggregateRating|reviewRating|customer count/i);

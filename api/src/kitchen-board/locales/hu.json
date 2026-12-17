@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "INTERAKTÍV KONYHAI KIJELZŐ",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Ha lekapcsolódik, ellenőrizze a bolt Wi-Fi-jét és a POS kapcsolatot. A megrendelések láthatóak maradnak, de a műveletek szünetelnek, amíg csatlakoztat",
   "Install kitchen screen": "Telepítse a konyhai képernyőt",
-  "Interactive Kitchen Display · Posnic": "Interaktív konyhai kijelző · Posnic",
   "Interactive kitchen display settings": "Interaktív konyhai kijelző beállítások",
   "Item readiness updated": "Az elem készenléte frissítve",
   "Item ready": "Az elem kész",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Függőben lévő főzés/főzés",
   "✓ Ready": "✓ Kész",
   "✓✓ Served": "✓✓ Tálalva",
-  "Take Away {number}": "Elvitelre {number}"
+  "Take Away {number}": "Elvitelre {number}",
+  "Interactive Kitchen Display · Ghazal": "Interaktív konyhai kijelző · Ghazal"
 }

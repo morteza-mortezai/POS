@@ -24,7 +24,7 @@
  *
  * What this is worth, and what it is not, is set out in local-crypto.js. In
  * short: a copied file is dead, casual reading and generic stealers are
- * stopped, and anyone targeting Posnic specifically is not.
+ * stopped, and anyone targeting Ghazal specifically is not.
  */
 
 const fs = require('fs');

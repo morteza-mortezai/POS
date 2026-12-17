@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "INTERAKTIV KÖKSDISPLAY",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Om den är frånkopplad, kontrollera butikens Wi-Fi och POS anslutningen. Beställningar förblir synliga, men åtgärder pausar tills de är anslutna.",
   "Install kitchen screen": "Installera köksskärmen",
-  "Interactive Kitchen Display · Posnic": "Interaktiv köksdisplay · Posnic",
   "Interactive kitchen display settings": "Inställningar för interaktiv köksdisplay",
   "Item readiness updated": "Artikelberedskap uppdaterad",
   "Item ready": "Objekt redo",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Väntar/matlagning",
   "✓ Ready": "✓ Klar",
   "✓✓ Served": "✓✓ Serveras",
-  "Take Away {number}": "Avhämtning {number}"
+  "Take Away {number}": "Avhämtning {number}",
+  "Interactive Kitchen Display · Ghazal": "Interaktiv köksdisplay · Ghazal"
 }

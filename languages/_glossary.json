@@ -1,6 +1,6 @@
 {
   "_readme": [
-    "The shared vocabulary of Posnic: one row per term, every language side by side.",
+    "The shared vocabulary of Ghazal: one row per term, every language side by side.",
     "",
     "WHY THIS FILE EXISTS. Tamil was translated key by key over several years, and it",
     "shows. 'Apply' and 'Search' ended up sharing a word. 'Item position' was labelled",
@@ -101,12 +101,12 @@
     "KOT",
     "PAX",
     "SID",
-    "Posnic",
+    "Ghazal",
     "WhatsApp",
     "Google Analytics"
   ],
   "brands": [
-    "Posnic",
+    "Ghazal",
     "Razorpay",
     "PhonePe",
     "Way2SMS",

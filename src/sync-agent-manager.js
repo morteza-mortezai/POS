@@ -1,5 +1,5 @@
 /**
- * SyncAgentManager — starts the optional Posnic Cloud sync agent if present.
+ * SyncAgentManager — starts the optional Ghazal Cloud sync agent if present.
  *
  * The agent is NOT part of this repository. It is installed for cloud
  * subscribers (delivered on activation) into one of:
@@ -327,7 +327,7 @@ class SyncAgentManager {
    * way they always have, so nothing downstream has to know an order can now
    * come from somewhere else.
    *
-   * THE FORMAT IS A CONTRACT with Posnic/Gateway, shipped separately and
+   * THE FORMAT IS A CONTRACT with Ghazal/Gateway, shipped separately and
    * updated separately. Pinned by a test on both sides. An agent too old to
    * say this line is not broken by it: the fallback poll underneath is exactly
    * what it always was.
@@ -468,12 +468,12 @@ class SyncAgentManager {
     if (line.includes('cycle failed') && this._syncState !== 'offline') {
       this._syncState = 'offline';
       this._notify(
-        'Posnic Cloud sync is offline',
+        'Ghazal Cloud sync is offline',
         'Billing continues normally. Sales will sync automatically when internet returns.'
       );
     } else if (/pushed [1-9]\d*, pulled \d+/.test(line) && this._syncState === 'offline') {
       this._syncState = 'online';
-      this._notify('Posnic Cloud sync restored', 'Pending sales are uploading now.');
+      this._notify('Ghazal Cloud sync restored', 'Pending sales are uploading now.');
     }
   }
 

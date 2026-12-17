@@ -1095,7 +1095,7 @@ class BranchModel {
           return {
             status: false,
             message:
-              `Your Posnic plan covers ${cloudBranchLimit} outlet${cloudBranchLimit > 1 ? 's' : ''}. ` +
+              `Your Ghazal plan covers ${cloudBranchLimit} outlet${cloudBranchLimit > 1 ? 's' : ''}. ` +
               'Add another from your account, or contact your provider.',
             data: null,
           };

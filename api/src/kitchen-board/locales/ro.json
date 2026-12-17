@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "AFIȘAJ INTERACTIV DE BUCĂTĂRIE",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Dacă este deconectat, verificați Wi-Fi-ul magazinului și POS conexiunea. Comenzile rămân vizibile, dar acțiunile se întrerup până când sunt conectate.",
   "Install kitchen screen": "Instalați ecranul de bucătărie",
-  "Interactive Kitchen Display · Posnic": "Afișaj interactiv de bucătărie · Posnic",
   "Interactive kitchen display settings": "Setări interactive de afișare a bucătăriei",
   "Item readiness updated": "Pregătirea articolului actualizată",
   "Item ready": "Articol gata",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "În așteptare/gătit",
   "✓ Ready": "✓ Gata",
   "✓✓ Served": "✓✓ Servit",
-  "Take Away {number}": "mâncare la pachet {number}"
+  "Take Away {number}": "mâncare la pachet {number}",
+  "Interactive Kitchen Display · Ghazal": "Afișaj interactiv de bucătărie · Ghazal"
 }

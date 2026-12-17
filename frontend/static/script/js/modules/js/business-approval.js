@@ -99,7 +99,7 @@
         var checkout = record && record.checkout;
         var saved = checkout && (checkout.state === 'saved' || checkout.state === 'applied');
         var title = PosnicPro.i18n.t('lang_business_ask_owner', 'Ask an owner');
-        var message = PosnicPro.i18n.t('lang_business_request_explanation', 'Send this bill and a short reason to an owner in Posnic Business. Approval applies only to this exact bill.');
+        var message = PosnicPro.i18n.t('lang_business_request_explanation', 'Send this bill and a short reason to an owner in Ghazal Business. Approval applies only to this exact bill.');
         if (flow.reference) {
             title = PosnicPro.i18n.t('lang_business_waiting_owner', 'Waiting for an owner');
             message = PosnicPro.i18n.t('lang_business_keep_pending', 'Keep the bill pending. You can save it after an owner approves.');

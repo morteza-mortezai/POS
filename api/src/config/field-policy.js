@@ -116,7 +116,7 @@ function shouldEncrypt(collection, field) {
   return Boolean(declared && declared.encrypt);
 }
 
-/** May this field be sent to Posnic Cloud, and how? */
+/** May this field be sent to Ghazal Cloud, and how? */
 function syncDisposition(collection, field) {
   const policy = policyFor(collection, field);
   return {

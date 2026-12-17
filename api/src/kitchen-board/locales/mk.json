@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "ИНТЕРАКТИВЕН КУЈНСКИ ДИСПЛЕЈ",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Ако е исклучен, проверете ја продавницата Wi-Fi и POS врската. Нарачките остануваат видливи, но дејствата паузираат додека не се поврзат.",
   "Install kitchen screen": "Инсталирајте кујнски екран",
-  "Interactive Kitchen Display · Posnic": "Интерактивен кујнски дисплеј · Posnic",
   "Interactive kitchen display settings": "Интерактивни поставки за приказ на кујната",
   "Item readiness updated": "Ажурирана подготвеноста на став",
   "Item ready": "Предметот подготвен",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Во очекуване/готвење",
   "✓ Ready": "✓ Подготвен",
   "✓✓ Served": "✓✓ Послужено",
-  "Take Away {number}": "Внесување на храна {number}"
+  "Take Away {number}": "Внесување на храна {number}",
+  "Interactive Kitchen Display · Ghazal": "Интерактивен кујнски дисплеј · Ghazal"
 }

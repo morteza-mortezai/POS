@@ -3,7 +3,7 @@ const { convert } = require('html-to-text');
 
 class Email {
   constructor(user, url) {
-    // Support both generic auth users (with name) and Posnic users (firstname/lastname/username)
+    // Support both generic auth users (with name) and Ghazal users (firstname/lastname/username)
     this.to = user.email;
 
     const fullName =
@@ -17,7 +17,7 @@ class Email {
     this.url = url;
 
     const emailFrom = process.env.EMAIL_FROM || 'no-reply@posnic.local';
-    const brandName = process.env.WHITE_LABEL_NAME || 'Posnic';
+    const brandName = process.env.WHITE_LABEL_NAME || 'Ghazal';
     this.from = `${brandName} <${emailFrom}>`;
   }
 
@@ -121,7 +121,7 @@ class Email {
   }
 
   async sendWelcome() {
-    await this.send('welcome', `Welcome to ${process.env.WHITE_LABEL_NAME || 'Posnic'}!`);
+    await this.send('welcome', `Welcome to ${process.env.WHITE_LABEL_NAME || 'Ghazal'}!`);
   }
 
   async sendPasswordReset() {
@@ -141,7 +141,7 @@ const sendEmail = async (options) => {
 
   // 2) Define the email options
   const mailOptions = {
-    from: `${process.env.WHITE_LABEL_NAME || 'Posnic'} <${process.env.EMAIL_FROM || 'no-reply@posnic.local'}>`,
+    from: `${process.env.WHITE_LABEL_NAME || 'Ghazal'} <${process.env.EMAIL_FROM || 'no-reply@posnic.local'}>`,
     to: options.email,
     subject: options.subject,
     text: options.message,
@@ -222,7 +222,7 @@ const resolveShopTransport = (branchDoc, { scheduledReport = false } = {}) => {
           const m = String(mail.from || '').match(/^(.*)<([^>]+)>\s*$/);
           const sender = m
             ? { name: m[1].trim().replace(/(^"|"$)/g, ''), email: m[2].trim() }
-            : { email: String(mail.from || process.env.EMAIL_FROM || 'info@posnic.com').trim() };
+            : { email: String(mail.from || process.env.EMAIL_FROM || 'info@ghazal.ir').trim() };
           const to = String(mail.to || '')
             .split(',')
             .map((e) => ({ email: e.trim() }))
@@ -258,7 +258,7 @@ const resolveShopTransport = (branchDoc, { scheduledReport = false } = {}) => {
           };
         },
       },
-      from: whiteLabelFrom || process.env.EMAIL_FROM || 'info@posnic.com',
+      from: whiteLabelFrom || process.env.EMAIL_FROM || 'info@ghazal.ir',
       shopOwned: false,
       branch: b,
     };

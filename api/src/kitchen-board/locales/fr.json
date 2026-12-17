@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "PRÉSENTOIR DE CUISINE INTERACTIF",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Si vous êtes déconnecté, vérifiez le Wi-Fi du magasin et la POS connexion. Les commandes restent visibles, mais les actions sont interrompues jusqu'à la connexion.",
   "Install kitchen screen": "Installer un écran de cuisine",
-  "Interactive Kitchen Display · Posnic": "Présentoir de cuisine interactif · Posnic",
   "Interactive kitchen display settings": "Paramètres d'affichage interactif de la cuisine",
   "Item readiness updated": "Disponibilité des articles mise à jour",
   "Item ready": "Article prêt",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "En attente/en cours de cuisson",
   "✓ Ready": "✓ Prêt",
   "✓✓ Served": "✓✓ Servi",
-  "Take Away {number}": "Plats à emporter {number}"
+  "Take Away {number}": "Plats à emporter {number}",
+  "Interactive Kitchen Display · Ghazal": "Présentoir de cuisine interactif · Ghazal"
 }

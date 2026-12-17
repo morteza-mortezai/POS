@@ -13,11 +13,11 @@ function createDecisionRecovery(db, { now = Date.now, transport } = {}) {
     async tick() {
       if (
         running ||
-        process.env.POSNIC_DESKTOP !== '1' ||
+        process.env.GHAZAL_DESKTOP !== '1' ||
         isMultiTenant() ||
-        process.env.POSNIC_BUSINESS_DECISIONS !== '1' ||
-        (process.env.POSNIC_SYNC_PAIRED !== '1' &&
-          process.env.POSNIC_BUSINESS_LOCAL_DECISIONS !== '1')
+        process.env.GHAZAL_BUSINESS_DECISIONS !== '1' ||
+        (process.env.GHAZAL_SYNC_PAIRED !== '1' &&
+          process.env.GHAZAL_BUSINESS_LOCAL_DECISIONS !== '1')
       )
         return;
       running = true;

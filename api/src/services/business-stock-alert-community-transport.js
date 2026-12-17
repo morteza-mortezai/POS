@@ -9,12 +9,12 @@ const { receiveCommunityStockAlerts } = require('./business-stock-alert-communit
 function createCommunityStockAlertTransport(db, { now = Date.now } = {}) {
   return async (batch) => {
     if (
-      process.env.POSNIC_DESKTOP !== '1' ||
-      process.env.POSNIC_BUSINESS_LOCAL_REPORTING !== '1' ||
+      process.env.GHAZAL_DESKTOP !== '1' ||
+      process.env.GHAZAL_BUSINESS_LOCAL_REPORTING !== '1' ||
       isMultiTenant()
     )
       throw new MetricError('desktop_required');
-    if (process.env.POSNIC_BUSINESS_STOCK_ALERTS !== '1')
+    if (process.env.GHAZAL_BUSINESS_STOCK_ALERTS !== '1')
       throw new MetricError('stock_alerts_disabled');
     const branch = { id: batch?.branchId, license: batch?.license };
     if (

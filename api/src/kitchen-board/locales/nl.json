@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "INTERACTIEF KEUKENDISPLAY",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Als de verbinding is verbroken, controleer dan de wifi van de winkel en de POS verbinding. Bestellingen blijven zichtbaar, maar acties worden onderbroken totdat ze zijn verbonden.",
   "Install kitchen screen": "Keukenscherm installeren",
-  "Interactive Kitchen Display · Posnic": "Interactief keukendisplay · Posnic",
   "Interactive kitchen display settings": "Interactieve instellingen voor keukenweergave",
   "Item readiness updated": "Gereedheid van het item is bijgewerkt",
   "Item ready": "Artikel klaar",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "In afwachting van/koken",
   "✓ Ready": "✓ Klaar",
   "✓✓ Served": "✓✓ Geserveerd",
-  "Take Away {number}": "Afhalen {number}"
+  "Take Away {number}": "Afhalen {number}",
+  "Interactive Kitchen Display · Ghazal": "Interactief keukendisplay · Ghazal"
 }

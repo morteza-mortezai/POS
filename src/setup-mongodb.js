@@ -440,7 +440,7 @@ async function isFirstTimeSetup() {
  * wizard, and the operator chooses their own credentials there. But the
  * password was a literal in a file that ships inside the installer, so
  * publishing this repository would have published what reads like a working
- * default login for every Posnic ever installed. Dead code is no defence: it
+ * default login for every Ghazal ever installed. Dead code is no defence: it
  * needs one caller to become true.
  */
 
@@ -468,7 +468,7 @@ async function setupMongoDB() {
   
   if (!mongoReady) {
     console.error('\n❌ MongoDB is not available');
-    console.error('\n📋 MongoDB is required to run Posnic');
+    console.error('\n📋 MongoDB is required to run Ghazal');
     console.error('\n╔════════════════════════════════════════════════════════╗');
     console.error('║  QUICK INSTALL: Run "install-mongodb.bat"             ║');
     console.error('╚════════════════════════════════════════════════════════╝');

@@ -26,7 +26,7 @@ const title = (view) =>
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ');
 const supportGuide =
-  'Open Help & feedback at the bottom of POS, enter your reply email and describe the issue. You can also email info@posnic.com.';
+  'Open Help & feedback at the bottom of POS, enter your reply email and describe the issue. You can also email info@ghazal.ir.';
 function rank(rows, terms, names) {
   return rows
     .map((row) => {

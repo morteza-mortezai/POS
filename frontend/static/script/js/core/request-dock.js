@@ -454,7 +454,7 @@
        an outcome the server did not give it. */
     look();
     try {
-      if (window.PosnicOnlineOrderWatch && PosnicOnlineOrderWatch.look) PosnicOnlineOrderWatch.look();
+      if (window.GhazalOnlineOrderWatch && GhazalOnlineOrderWatch.look) GhazalOnlineOrderWatch.look();
       if (window.PosnicPro && PosnicPro.onlineorders && PosnicPro.onlineorders.load) PosnicPro.onlineorders.load();
     } catch (e) {
       /* the queue page refreshes itself on its own clock */
@@ -601,7 +601,7 @@
     paint();
   }
 
-  window.PosnicRequestDock = {
+  window.GhazalRequestDock = {
     show: show,
     look: look,
     paint: paint,

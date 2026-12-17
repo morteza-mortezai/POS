@@ -89,8 +89,8 @@ const envVarsSchema = Joi.object()
     // Guards the install and cleanup endpoints, and cleanup deletes a whole
     // shop. No default: a fixed one in a public repository is a working
     // credential for anybody who has not overridden it.
-    POSNIC_KEY: Joi.string().optional(),
-    POSNIC_SECRET: Joi.string().optional(),
+    GHAZAL_KEY: Joi.string().optional(),
+    GHAZAL_SECRET: Joi.string().optional(),
   })
   .unknown();
 
@@ -171,7 +171,7 @@ module.exports = {
   },
   sendinblue_key: envVars.SENDINBLUE_API_KEY, // For backward compatibility
   api: {
-    posnicKey: envVars.POSNIC_KEY,
-    posnicSecret: envVars.POSNIC_SECRET,
+    posnicKey: envVars.GHAZAL_KEY,
+    posnicSecret: envVars.GHAZAL_SECRET,
   },
 };

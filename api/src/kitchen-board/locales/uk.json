@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "ІНТЕРАКТИВНИЙ КУХОННИЙ ДИСПЛЕЙ",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Якщо відключено, перевірте Wi-Fi магазину та POS підключення. Замовлення залишаються видимими, але дії призупиняються до підключення.",
   "Install kitchen screen": "Встановіть кухонний екран",
-  "Interactive Kitchen Display · Posnic": "Інтерактивний кухонний дисплей · Posnic",
   "Interactive kitchen display settings": "Інтерактивні налаштування кухонного дисплея",
   "Item readiness updated": "Готовність товару оновлена",
   "Item ready": "Предмет готовий",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Очікується/приготування",
   "✓ Ready": "✓ Готовий",
   "✓✓ Served": "✓✓ Подається",
-  "Take Away {number}": "Винос {number}"
+  "Take Away {number}": "Винос {number}",
+  "Interactive Kitchen Display · Ghazal": "Інтерактивний кухонний дисплей · Ghazal"
 }

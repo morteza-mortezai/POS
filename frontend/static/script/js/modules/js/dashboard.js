@@ -699,7 +699,7 @@ function posnicLanguageStyling(code) {
  * cost the OTHER languages, never leave a shop with no way to choose at all.
  */
 /*
- * Offer the shop's Posnic account, to the person who owns it.
+ * Offer the shop's Ghazal account, to the person who owns it.
  *
  * Two conditions, and both matter.
  *
@@ -708,7 +708,7 @@ function posnicLanguageStyling(code) {
  * as 'desktop', not 'cloud' - so a frontend test on edition would hide the link
  * from exactly the paying customers it is for. features.account carries the
  * answer, and a white-labelled build always answers false, since that shop was
- * not sold anything called Posnic.
+ * not sold anything called Ghazal.
  *
  * The BROWSER decides whether this person should see it. A cashier has no
  * business being shown the subscription and the bill.
@@ -730,7 +730,7 @@ function posnicLanguageStyling(code) {
     var base = (typeof API_URL === 'string' && API_URL) || '/';
     // Cloud and paired tills can receive their brand from brand.json rather
     // than WHITE_LABEL_NAME. Require an explicitly unbranded installation
-    // before offering a Posnic account; unknown branding stays hidden.
+    // before offering a Ghazal account; unknown branding stays hidden.
     fetch('brand.json', { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (brand) {

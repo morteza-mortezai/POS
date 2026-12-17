@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "인터랙티브 주방 디스플레이",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "연결이 끊긴 경우 매장 Wi-Fi와 POS 연결 상태를 확인하세요.주문은 계속 표시되지만 연결될 때까지 작업이 일시 중지됩니다.",
   "Install kitchen screen": "키친 스크린 설치",
-  "Interactive Kitchen Display · Posnic": "인터랙티브 키친 디스플레이 · Posnic",
   "Interactive kitchen display settings": "인터랙티브 주방 디스플레이 설정",
   "Item readiness updated": "품목 준비 상태 업데이트",
   "Item ready": "아이템 준비 완료",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "대기 중/요리",
   "✓ Ready": "✓ 준비 완료",
   "✓✓ Served": "✓✓ 제공됨",
-  "Take Away {number}": "테이크아웃 {number}"
+  "Take Away {number}": "테이크아웃 {number}",
+  "Interactive Kitchen Display · Ghazal": "인터랙티브 키친 디스플레이 · Ghazal"
 }

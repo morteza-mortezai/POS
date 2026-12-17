@@ -1,10 +1,10 @@
 {
   "@context": "https://w3id.org/codemeta/3.0",
   "@type": "SoftwareSourceCode",
-  "@id": "https://github.com/Posnic/POS",
-  "name": "Posnic POS",
-  "alternateName": "Posnic Point of Sale",
-  "description": "Free, offline-first point-of-sale software for retail shops and restaurants, with open source POS code and billing workflows. Posnic's own source is AGPL-3.0-only; release packages contain separately licensed components, including MongoDB Community Server under SSPL-1.0.",
+  "@id": "https://github.com/morteza-mortezai/POS",
+  "name": "Ghazal POS",
+  "alternateName": "Ghazal Point of Sale",
+  "description": "Ghazal (غزال) is a Persian-first, Iran-market fork of the offline-first Posnic POS codebase. Free point-of-sale software for retail shops and restaurants. Source is AGPL-3.0-only; release packages contain separately licensed components, including MongoDB Community Server under SSPL-1.0.",
   "applicationCategory": "BusinessApplication",
   "applicationSubCategory": "Point of sale software",
   "author": {
@@ -52,7 +52,7 @@
     "linux",
     "mongodb"
   ],
-  "url": "https://www.posnic.com/",
+  "url": "https://github.com/morteza-mortezai/POS",
   "downloadUrl": "https://github.com/Posnic/POS/releases/latest",
   "softwareHelp": "https://github.com/Posnic/POS/blob/main/docs/USER_GUIDE.md",
   "citation": "https://github.com/Posnic/POS/blob/main/CITATION.cff",
@@ -75,11 +75,11 @@
   "isSourceCodeOf": {
     "@id": "https://www.posnic.com/#software",
     "@type": "SoftwareApplication",
-    "name": "Posnic POS",
+    "name": "Ghazal POS",
     "applicationCategory": "BusinessApplication",
     "applicationSubCategory": "Point of sale software",
     "operatingSystem": ["Windows", "macOS", "Linux"],
     "isAccessibleForFree": true,
-    "url": "https://www.posnic.com/"
+    "url": "https://github.com/morteza-mortezai/POS"
   }
 }

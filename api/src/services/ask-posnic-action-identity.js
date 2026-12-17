@@ -30,7 +30,7 @@ function recordId(draftId, step, collectionName) {
 // Only the authenticated action executor supplies this context. Normal form
 // submissions keep the repository's existing creation behavior.
 async function insertOnce(collection, doc, context) {
-  const action = context?.askPosnicAction;
+  const action = context?.askGhazalAction;
   if (!action) return { ...(await collection.insertOne(doc)), document: doc };
   if (!doc.license || !doc.branch_id) throw new Error('Action records require a shop and outlet.');
   const id = recordId(action.id, action.step, collection.collectionName);

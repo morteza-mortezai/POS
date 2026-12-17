@@ -266,8 +266,8 @@
      * the sound rather than waiting to be found.
      */
     try {
-      if (window.PosnicRequestDock && typeof PosnicRequestDock.show === 'function') {
-        PosnicRequestDock.show();
+      if (window.GhazalRequestDock && typeof GhazalRequestDock.show === 'function') {
+        GhazalRequestDock.show();
       }
     } catch (e) {
       /* no dock on this build; the badge and the queue page still carry it */
@@ -379,7 +379,7 @@
     if (!document.hidden) look();
   });
 
-  window.PosnicOnlineOrderWatch = {
+  window.GhazalOnlineOrderWatch = {
     look: look,
     badge: badge,
     sound: sound,

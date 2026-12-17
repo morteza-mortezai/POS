@@ -306,12 +306,12 @@ class MongoDBManager {
       // shop's records to the wrong cloud tenant. Say so loudly.
       if (!this._ownsRunningMongo()) {
         if (process.env.POSNIC_USER_DATA || process.env.POSNIC_MULTIPLE_SHOPS === '1') {
-          const error = new Error('The database port belongs to another Posnic installation. No connection was made. Contact support to correct this installation\'s local ports.');
+          const error = new Error('The database port belongs to another Ghazal installation. No connection was made. Contact support to correct this installation\'s local ports.');
           error.code = 'MONGODB_PROFILE_MISMATCH';
           throw error;
         }
         console.warn('⚠️ That MongoDB is not serving this profile\'s data directory:', this.dataPath);
-        console.warn('⚠️ If another POSNIC profile is open, close it first — otherwise this window shows the other shop\'s data.');
+        console.warn('⚠️ If another GHAZAL profile is open, close it first — otherwise this window shows the other shop\'s data.');
       }
       console.warn('♻️ MongoDB already listening on 127.0.0.1:' + mongoPort() + ' — reusing existing instance');
       this.isRunning = true;

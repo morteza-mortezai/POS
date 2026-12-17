@@ -9,8 +9,8 @@
  *
  * The contract (deliberately coarse in v1, same honesty as the bell):
  *   POST <url>  body {event:'change', entity, at, shop}
- *   headers     X-Posnic-Signature: sha256=<HMAC-SHA256(body, secret)>
- *               X-Posnic-Delivery: <delivery id>   X-Posnic-Event: change
+ *   headers     X-Ghazal-Signature: sha256=<HMAC-SHA256(body, secret)>
+ *               X-Ghazal-Delivery: <delivery id>   X-Ghazal-Event: change
  * The payload carries NO business data - the receiver fetches through its
  * own scoped credentials, so a leaked webhook secret alone leaks nothing.
  *

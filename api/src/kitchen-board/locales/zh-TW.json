@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "互動式廚房展示",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "如果中斷連線，請檢查商店 Wi-Fi 和POS連接。訂單仍然可見，但操作會暫停直到連接。",
   "Install kitchen screen": "安裝廚房屏幕",
-  "Interactive Kitchen Display · Posnic": "互動式廚房展示·Posnic",
   "Interactive kitchen display settings": "互動式廚房顯示設定",
   "Item readiness updated": "項目準備狀態更新",
   "Item ready": "物品已準備就緒",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "待處理/烹飪",
   "✓ Ready": "✓ 準備就緒",
   "✓✓ Served": "✓✓ 供應",
-  "Take Away {number}": "外賣 {number}"
+  "Take Away {number}": "外賣 {number}",
+  "Interactive Kitchen Display · Ghazal": "互動式廚房展示·Ghazal"
 }

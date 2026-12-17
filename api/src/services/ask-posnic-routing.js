@@ -194,7 +194,7 @@ const providerTools = [
   ),
   toolSpec(
     'outside_scope',
-    'A standalone general-interest task unrelated to Posnic or operating the shop. Ambiguous POS questions use clarify.',
+    'A standalone general-interest task unrelated to Ghazal or operating the shop. Ambiguous POS questions use clarify.',
     {},
     []
   ),

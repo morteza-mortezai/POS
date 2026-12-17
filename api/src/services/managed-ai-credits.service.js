@@ -57,7 +57,7 @@ async function ensureAccount(context) {
   if (entitlement)
     key.month = entitlement.active ? `billing:${entitlement.period_id}` : `unfunded:${key.month}`;
   await db.collection(COLLECTION).createIndex({ license: 1, month: 1 }, { unique: true });
-  const configured = Number(process.env.POSNIC_MANAGED_AI_MONTHLY_CAP || 0);
+  const configured = Number(process.env.GHAZAL_MANAGED_AI_MONTHLY_CAP || 0);
   const monthly = Number.isFinite(configured) ? Math.max(0, configured) : 0;
   const currency = entitlement ? { code: 'USD', rate: 1 } : await budget.currencyOf(context);
   const allowanceMinor = entitlement ? entitlement.allowance_minor : Math.round(monthly * 100);

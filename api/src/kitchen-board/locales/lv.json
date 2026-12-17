@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "INTERAKTĪVS VIRTUVES DISPLEJS",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Ja tas ir atvienots, pārbaudiet veikala Wi-Fi un POS savienojumu. Pasūtījumi paliek redzami, bet darbības tiek pārtrauktas līdz savienošanai.",
   "Install kitchen screen": "Instalējiet virtuves ekrānu",
-  "Interactive Kitchen Display · Posnic": "Interaktīvs virtuves displejs · Posnic",
   "Interactive kitchen display settings": "Interaktīvie virtuves displeja iestatījumi",
   "Item readiness updated": "Vienuma gatavība atjaunināta",
   "Item ready": "Preces gatavs",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Gaidām/ ēdiena gatavošana",
   "✓ Ready": "✓ Gatavs",
   "✓✓ Served": "✓✓ Pasniegts",
-  "Take Away {number}": "Līdzi ņemšana {number}"
+  "Take Away {number}": "Līdzi ņemšana {number}",
+  "Interactive Kitchen Display · Ghazal": "Interaktīvs virtuves displejs · Ghazal"
 }

@@ -11,7 +11,7 @@
  * the response away.
  *
  * That is not a theoretical gap. The table-ordering app on a waiter's phone
- * finds the till by asking every address on the Wi-Fi whether it is a Posnic
+ * finds the till by asking every address on the Wi-Fi whether it is a Ghazal
  * server, and runtime-info is the only endpoint that can answer that question
  * honestly. Without the header the answer never reached the page, so discovery
  * fell back to "something replied on port 5555", which any printer or router

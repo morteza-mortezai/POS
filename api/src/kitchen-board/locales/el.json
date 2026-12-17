@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "ΔΙΑΔΡΑΣΤΙΚΉ ΕΠΊΔΕΙΞΗ ΚΟΥΖΊΝΑΣ",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Εάν αποσυνδεθείτε, ελέγξτε το Wi-Fi του καταστήματος και τη POS σύνδεση. Οι παραγγελίες παραμένουν ορατές, αλλά οι ενέργειες παύουν μέχρι να συνδεθούν.",
   "Install kitchen screen": "Εγκαταστήστε την οθόνη κουζίνας",
-  "Interactive Kitchen Display · Posnic": "Διαδραστική οθόνη κουζίνας · Posnic",
   "Interactive kitchen display settings": "Διαδραστικές ρυθμίσεις οθόνης κουζίνας",
   "Item readiness updated": "Η ετοιμότητα του αντικειμένου ενημερώθηκε",
   "Item ready": "Στοιχείο έτοιμο",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Σε αναμονή/μαγείρεμα",
   "✓ Ready": "✓ Έτοιμος",
   "✓✓ Served": "✓✓ Σερβίρεται",
-  "Take Away {number}": "Φαγητό σε πακέτο {number}"
+  "Take Away {number}": "Φαγητό σε πακέτο {number}",
+  "Interactive Kitchen Display · Ghazal": "Διαδραστική οθόνη κουζίνας · Ghazal"
 }

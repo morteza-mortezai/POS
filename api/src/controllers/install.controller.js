@@ -16,7 +16,7 @@ class InstallController extends BaseController {
   }
 
   /**
-   * Add/Install new Posnic account
+   * Add/Install new Ghazal account
    * @param {Object} req - Express request object
    * @param {Object} res - Express response object
    */

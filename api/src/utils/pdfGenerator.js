@@ -604,10 +604,10 @@ function generateReceivingPDF(options) {
   // Header Layout matching design
 
   // Add watermark text. A white-label reseller gets their own brand name; every
-  // other install shows the short mark "Posnic" (never the full "Posnic
+  // other install shows the short mark "Ghazal" (never the full "Ghazal
   // Innovations Pvt ltd" company name).
   const watermarkFontName = hasDejavu ? 'DejaVuSansCondensed' : 'Helvetica';
-  const watermarkText = config.watermarkText || require('../helpers/brand').brandName() || 'Posnic';
+  const watermarkText = config.watermarkText || require('../helpers/brand').brandName() || 'Ghazal';
   addWatermark(doc, watermarkText, {
     fontName: watermarkFontName,
     fontSize: hasDejavu ? 52 : 50,
@@ -974,7 +974,7 @@ function generateReceivingPDF(options) {
   const footerTextY = footerY + 10;
   const currentPage = doc.bufferedPageRange().count;
 
-  // Posnic logo on left
+  // Ghazal logo on left
   try {
     doc.image(posnicLogoPath, 50, footerY + 8, { width: 35, height: 15 });
   } catch (err) {

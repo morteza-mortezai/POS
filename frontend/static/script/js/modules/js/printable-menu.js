@@ -1,7 +1,7 @@
 (function () {
     'use strict';
-    var contract = window.PosnicPrintableMenuDesign;
-    var renderer = window.PosnicPrintableMenuRenderer;
+    var contract = window.GhazalPrintableMenuDesign;
+    var renderer = window.GhazalPrintableMenuRenderer;
     var data, design, result, stage, busy = false, dirty = false, generation = 0, timer;
     var t = function (key, fallback) { return PosnicPro.i18n.t(key, fallback); };
     var el = function (id) { return document.getElementById(id); };

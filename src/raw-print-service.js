@@ -358,7 +358,7 @@ class RawPrintService {
       return notSent('Print helper unavailable before submission');
     }
     const id = String(this.nextId++);
-    const payload = ping ? { id, ping: true } : { id, printer: String(printer), file: String(file), doc: String(doc || 'Posnic Receipt') };
+    const payload = ping ? { id, ping: true } : { id, printer: String(printer), file: String(file), doc: String(doc || 'Ghazal Receipt') };
     return new Promise(resolve => {
       const timer = setTimeout(() => {
         // A ping must not terminate receipts that arrived while it was waiting.

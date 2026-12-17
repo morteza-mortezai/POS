@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "INTERACTIVE NA PAGPAPAKITA NG KUSINA",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Kung nakakonekta, suriin ang Wi-Fi ng tindahan at ang POS koneksyon. Ang mga order ay nananatiling nakikita, ngunit ang mga aksyon ay nag-pause hanggang",
   "Install kitchen screen": "I-install ang screen ng kusina",
-  "Interactive Kitchen Display · Posnic": "Interactive Display ng Kusina · Posnic",
   "Interactive kitchen display settings": "Mga setting ng interactive na display ng kusina",
   "Item readiness updated": "Nai-update ang kahandaan ng item",
   "Item ready": "Handa na ang item",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Nagbabant/pagluluto",
   "✓ Ready": "✓ Handa na",
   "✓✓ Served": "✓✓ Naglingkod",
-  "Take Away {number}": "Takeaway {number}"
+  "Take Away {number}": "Takeaway {number}",
+  "Interactive Kitchen Display · Ghazal": "Interactive Display ng Kusina · Ghazal"
 }

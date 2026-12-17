@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "MÀN HÌNH NHÀ BẾP TƯƠNG TÁC",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Nếu ngắt kết nối, hãy kiểm tra Wi-Fi cửa hàng và kết POS nối. Đơn đặt hàng vẫn hiển thị, nhưng các hành động tạm dừng cho đến khi kết nối.",
   "Install kitchen screen": "Cài đặt màn hình bếp",
-  "Interactive Kitchen Display · Posnic": "Màn hình nhà bếp tương tác · Posnic",
   "Interactive kitchen display settings": "Cài đặt hiển thị nhà bếp tương tác",
   "Item readiness updated": "Đã cập nhật sự sẵn sàng của mặt hàng",
   "Item ready": "Vật phẩm đã sẵn sàng",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Đang chờ xử lý/ nấu",
   "✓ Ready": "✓ Sẵn sàng",
   "✓✓ Served": "✓✓ Phục vụ",
-  "Take Away {number}": "Món ăn mang đi {number}"
+  "Take Away {number}": "Món ăn mang đi {number}",
+  "Interactive Kitchen Display · Ghazal": "Màn hình nhà bếp tương tác · Ghazal"
 }

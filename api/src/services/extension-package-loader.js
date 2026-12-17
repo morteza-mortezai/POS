@@ -130,10 +130,10 @@ function loadVerifiedDirectory(directory, publicKey, capabilities = runtime.capa
 
 async function initializeInstalledExtensions({
   db,
-  root = process.env.POSNIC_EXTENSIONS_ROOT,
-  publicKey = process.env.POSNIC_EXTENSIONS_PUBLIC_KEY ||
-    (process.env.POSNIC_EXTENSIONS_PUBLIC_KEY_FILE &&
-      fs.readFileSync(process.env.POSNIC_EXTENSIONS_PUBLIC_KEY_FILE, 'utf8')),
+  root = process.env.GHAZAL_EXTENSIONS_ROOT,
+  publicKey = process.env.GHAZAL_EXTENSIONS_PUBLIC_KEY ||
+    (process.env.GHAZAL_EXTENSIONS_PUBLIC_KEY_FILE &&
+      fs.readFileSync(process.env.GHAZAL_EXTENSIONS_PUBLIC_KEY_FILE, 'utf8')),
 } = {}) {
   if (!root) return { loaded: [], failures: [] };
   if (!publicKey) return { loaded: [], failures: [{ code: 'extension_trust_key_missing' }] };

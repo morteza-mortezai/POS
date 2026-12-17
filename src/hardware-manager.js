@@ -386,7 +386,7 @@ class HardwareManager {
     if (process.platform !== 'win32') return submit();
     const printerName = printOpts.deviceName || (await this.getDefaultPrinter())?.name;
     printOpts = { ...printOpts, deviceName: printerName };
-    const documentName = 'Posnic-' + require('crypto').randomUUID();
+    const documentName = 'Ghazal-' + require('crypto').randomUUID();
     await printWindow.webContents.executeJavaScript(`document.title = ${JSON.stringify(documentName)}`);
     return spooler.submit({ printerName, documentName, submit });
   }
@@ -495,7 +495,7 @@ class HardwareManager {
         const copies = Math.max(1, Math.min(20, parseInt(options.copies, 10) || 1));
         const requestId = require('crypto').randomUUID();
         for (let copy = 0; copy < copies; copy++) {
-          const result = await this.sendRawToPrinter(deviceName, bytes, 'Posnic Receipt', { jobId: requestId + '-' + copy });
+          const result = await this.sendRawToPrinter(deviceName, bytes, 'Ghazal Receipt', { jobId: requestId + '-' + copy });
           diagnostics?.record('print.result', { trace, jobId: requestId + '-' + copy, success: result.success, status: result.status, submitted: result.submitted, retryable: result.retryable, message: result.error });
           receiptAttempts.push({ name: deviceName, status: result.success ? 'success' : 'failed', reason: result.error, jobId: result.jobId, bytes: bytes.length });
           if (!result.success) return result;
@@ -815,7 +815,7 @@ class HardwareManager {
    * Works for USB, network and local queues without needing the printer
    * shared, which the alternatives all require.
    */
-  async sendRawToPrinter(printerName, buffer, docName = 'Posnic Receipt', options = {}) {
+  async sendRawToPrinter(printerName, buffer, docName = 'Ghazal Receipt', options = {}) {
     const diagnostics = this.diagnostic?.();
     diagnostics?.record('raw.request', { printer: printerName, bytes: buffer?.length, jobId: options.jobId });
     if (!printerName) return { success: false, error: 'No printer chosen' };
@@ -917,7 +917,7 @@ class HardwareManager {
       const { execFileSync } = require('child_process');
       execFileSync(
         'lp',
-        ['-d', String(printerName), '-o', 'raw', '-t', String(docName || 'Posnic Receipt'), tmpBin],
+        ['-d', String(printerName), '-o', 'raw', '-t', String(docName || 'Ghazal Receipt'), tmpBin],
         { timeout: 20000 },
       );
       return { success: true, bytes: buffer.length };
@@ -957,7 +957,7 @@ class HardwareManager {
      * Windows, where it is the proven route.
      */
     if (process.platform !== 'win32') {
-      const result = this._sendRawViaCups(printerName, this._drawerCommand(pin), 'Posnic Cash Drawer');
+      const result = this._sendRawViaCups(printerName, this._drawerCommand(pin), 'Ghazal Cash Drawer');
       return result.success
         ? { success: true }
         : { success: false, error: result.error };

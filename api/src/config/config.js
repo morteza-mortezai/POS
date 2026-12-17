@@ -93,7 +93,7 @@ module.exports = {
     },
     brevo: {
       apiKey: process.env.BREVO_API_KEY || process.env.SENDINBLUE_KEY || null,
-      sender: process.env.SMS_SENDER || 'POSNIC',
+      sender: process.env.SMS_SENDER || 'GHAZAL',
     },
   },
 
@@ -122,6 +122,6 @@ module.exports = {
   // No fallback now. Unset means the check can never pass, so a shop that has
   // not been configured refuses installation rather than accepting anyone's.
   // A local desktop install sets these from its own generated pair.
-  posnic_key: process.env.POSNIC_KEY || null,
-  posnic_secret: process.env.POSNIC_SECRET || null,
+  posnic_key: process.env.GHAZAL_KEY || null,
+  posnic_secret: process.env.GHAZAL_SECRET || null,
 };

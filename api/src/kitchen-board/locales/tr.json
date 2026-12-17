@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "İNTERAKTİF MUTFAK EKRANI",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Bağlantısı kesilirse, mağaza Wi-Fi'sini ve POS bağlantıyı kontrol edin. Siparişler görünür kalır, ancak eylemler bağlanana kadar duraklatılır.",
   "Install kitchen screen": "Mutfak ekranını takın",
-  "Interactive Kitchen Display · Posnic": "Etkileşimli Mutfak Ekranı · Posnic",
   "Interactive kitchen display settings": "Etkileşimli mutfak ekran ayarları",
   "Item readiness updated": "Öğe hazırlığı güncellendi",
   "Item ready": "Öğe hazır",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Bekleme/pişirme",
   "✓ Ready": "✓ Hazır",
   "✓✓ Served": "✓✓ Servis",
-  "Take Away {number}": "Paket Servis {number}"
+  "Take Away {number}": "Paket Servis {number}",
+  "Interactive Kitchen Display · Ghazal": "Etkileşimli Mutfak Ekranı · Ghazal"
 }

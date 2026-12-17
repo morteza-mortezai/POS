@@ -1,18 +1,22 @@
 <div align="center">
 
-<img src="builds/512-posnic.png" alt="Posnic" width="120">
+<img src="builds/512-posnic.png" alt="Ghazal" width="120">
 
-# Posnic
+# Ghazal (غزال) POS
 
 **Free open source POS and billing software with public source, local checkout
 and online/offline workflows.**
+
+**Ghazal (غزال)** is a Persian-first, Iran-market fork of the open-source
+[Posnic](https://github.com/Posnic/POS) POS codebase. The product name shown
+to users is **Ghazal POS** (English) and **غزال** (Persian).
 
 An offline-first POS for retail shops and restaurants. The primary API and
 database run on the shop computer or on a server you control; electronic
 payments, optional cloud services, downloads and integrations can still need a
 network.
 
-Posnic's own source is AGPL-3.0-only. Release packages also bundle separately
+This repository's source is AGPL-3.0-only (forked from Posnic upstream). Release packages also bundle separately
 licensed components, including MongoDB Community Server under SSPL-1.0. Review
 the [package notices](THIRD-PARTY-NOTICES.md) and
 [reproduced package evidence](https://www.posnic.com/assets/posnic-package-license-evidence.json)
@@ -45,16 +49,16 @@ hour. Outbound email, SMS and password changes are switched off there.
 
 ---
 
-## Posnic in use
+## Ghazal in use
 
-![A completed cash sale in Posnic v1.3.0](docs/images/offline-sale-v1-3-0.png)
+![A completed cash sale in Ghazal v1.3.0](docs/images/offline-sale-v1-3-0.png)
 
 This synthetic cash sale was completed and reopened during the bounded
 [offline workflow verification](https://www.posnic.com/posnic-facts). The published
 test notes state what was blocked, what passed and what the result does not
 prove.
 
-## Why Posnic
+## Why Ghazal
 
 Posnic runs its primary database and API on the till itself. In a bounded
 v1.3.0 Windows test, one synthetic cash sale completed and reopened while

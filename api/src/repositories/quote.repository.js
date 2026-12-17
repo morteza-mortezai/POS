@@ -233,7 +233,7 @@ class QuoteRepository extends BaseModel {
       }
 
       doc.quote_id = await this._nextQuoteId(collection, wall);
-      doc.status = context.askPosnicAction ? 'draft' : 'open';
+      doc.status = context.askGhazalAction ? 'draft' : 'open';
       doc.converted_sale_id = null;
       doc.created_date = now;
       doc.created_by = String(context.userName || '');

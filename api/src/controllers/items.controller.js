@@ -1508,7 +1508,7 @@ class ItemsController extends BaseController {
       /*
        * Plus the website's per-currency trades, when this shop's currency has
        * the zip. The probe is cached ten minutes and can only ADD rows - a
-       * posnic.com hiccup costs the extra trades, never the page.
+       * ghazal.ir hiccup costs the extra trades, never the page.
        */
       try {
         const demoDatasetSvc = require('../services/demo-dataset');
@@ -2734,7 +2734,7 @@ class ItemsController extends BaseController {
   /**
    * Draft a description for the item being filled in. Writes nothing.
    *
-   * The shop is spending its own money on this call - Posnic charges nothing
+   * The shop is spending its own money on this call - Ghazal charges nothing
    * for AI and the key is theirs - so it is gated on item.write rather than
    * read: somebody who cannot edit an item has no reason to spend the shop's
    * balance drafting copy for one.

@@ -191,7 +191,7 @@ async function setDocumentStatus(req, id, status) {
 
 async function importBundle(req, bundle) {
   if (bundle?.schema !== 'posnic.ask-knowledge.v1' || !Array.isArray(bundle.documents))
-    throw new Error('This is not a Posnic knowledge bundle.');
+    throw new Error('This is not a Ghazal knowledge bundle.');
   if (bundle.documents.length > 500)
     throw new Error('A knowledge bundle supports up to 500 published documents.');
   // Validate the complete input before any revision is imported or retired.
@@ -678,7 +678,7 @@ async function previousAnswer(req, conversationId) {
 }
 
 function signingKey() {
-  const key = currentSecret('SESSION_SECRET', process.env.ASK_POSNIC_ACTION_SECRET || undefined);
+  const key = currentSecret('SESSION_SECRET', process.env.ASK_GHAZAL_ACTION_SECRET || undefined);
   if (!key) throw new Error('Configure an action signing secret before using AI Assist actions.');
   return key;
 }

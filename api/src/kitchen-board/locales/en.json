@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "INTERACTIVE KITCHEN DISPLAY",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.",
   "Install kitchen screen": "Install kitchen screen",
-  "Interactive Kitchen Display · Posnic": "Interactive Kitchen Display · Posnic",
   "Interactive kitchen display settings": "Interactive kitchen display settings",
   "Item readiness updated": "Item readiness updated",
   "Item ready": "Item ready",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "◷ Pending / cooking",
   "✓ Ready": "✓ Ready",
   "✓✓ Served": "✓✓ Served",
-  "Take Away {number}": "Take Away {number}"
+  "Take Away {number}": "Take Away {number}",
+  "Interactive Kitchen Display · Ghazal": "Interactive Kitchen Display · Ghazal"
 }

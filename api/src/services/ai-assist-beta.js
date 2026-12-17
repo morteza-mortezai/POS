@@ -23,7 +23,7 @@ async function enabled(branchId, licenseId) {
 }
 
 async function website(path, body, token) {
-  const base = new URL(process.env.AI_ASSIST_WEBSITE_ORIGIN || 'https://www.posnic.com');
+  const base = new URL(process.env.AI_ASSIST_WEBSITE_ORIGIN || 'https://www.ghazal.ir');
   if (base.protocol !== 'https:' || base.username || base.password)
     throw new Error('Invalid website API origin.');
   const response = await fetch(new URL('/api/' + path, base.origin), {
@@ -102,9 +102,9 @@ async function publishedKnowledge(question, preferences, { fallback = false } = 
 }
 async function identity() {
   const tenant = currentTenant();
-  if (process.env.ASK_POSNIC_BILLING_TOKEN) {
+  if (process.env.ASK_GHAZAL_BILLING_TOKEN) {
     const tenantDb = tenant?.tenantDb || (await BaseModel.getDb()).databaseName;
-    return { tenantDb, token: process.env.ASK_POSNIC_BILLING_TOKEN };
+    return { tenantDb, token: process.env.ASK_GHAZAL_BILLING_TOKEN };
   }
   if (!tenant && process.env.AI_ASSIST_DEVICE_CONFIG) {
     try {
@@ -163,7 +163,7 @@ async function guard(req, res, next) {
     )
       return res
         .status(403)
-        .json({ type: 'error', message: 'This feature requires Posnic Cloud.' });
+        .json({ type: 'error', message: 'This feature requires Ghazal Cloud.' });
     next();
   } catch (error) {
     next(error);

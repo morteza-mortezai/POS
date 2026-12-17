@@ -8,7 +8,7 @@
   const panel = (title, nodes) => { const box = make('section', 'hw-panel'); if (title) box.append(make('h3', '', title)); nodes.filter(Boolean).forEach(n => box.append(n)); return box; };
   const details = (title, nodes) => { const el = make('details', 'hw-details'); el.append(make('summary', '', title)); nodes.filter(Boolean).forEach(n => el.append(n)); return el; };
   const shopButton = (label, section) => button(label, async () => {
-    try { if (!await window.electronAPI.desktop.open('shop:' + section)) throw Error('Open the main Posnic window and sign in first.'); }
+    try { if (!await window.electronAPI.desktop.open('shop:' + section)) throw Error('Open the main Ghazal window and sign in first.'); }
     catch (error) { window.alert(error.message || 'Could not open shop settings.'); }
   });
   function heading(id, title, subtitle) {

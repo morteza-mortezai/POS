@@ -182,7 +182,7 @@ async function propose(req, question, ref, prefs) {
         });
       result.answer = returning
         ? 'Open Sales History, select the last bill and choose Return Sale. Review the remaining quantities and refund before confirming.'
-        : 'Open Sales History, select the latest bill and choose Edit this bill. Posnic Cloud can look up the bill for you.';
+        : 'Open Sales History, select the latest bill and choose Edit this bill. Ghazal Cloud can look up the bill for you.';
       result.cloud_offer = req.assistAccess.state === 'expired' ? 'renew' : 'signup';
     } else {
       if (
@@ -268,8 +268,8 @@ async function propose(req, question, ref, prefs) {
   if (!req.assistAccess.cloud) {
     result.answer =
       ref.field === 'tax'
-        ? 'With active Posnic Cloud, I can look up the tax on a saved receipt. You can also open it in Sales History.'
-        : 'Printing from AI Assist requires active Posnic Cloud. You can open the receipt in Sales History and choose Print.';
+        ? 'With active Ghazal Cloud, I can look up the tax on a saved receipt. You can also open it in Sales History.'
+        : 'Printing from AI Assist requires active Ghazal Cloud. You can open the receipt in Sales History and choose Print.';
     if (req.assistAccess.state === 'community') result.cloud_offer = 'signup';
     if (req.assistAccess.state === 'expired') result.cloud_offer = 'renew';
   } else {

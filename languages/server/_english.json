@@ -509,7 +509,7 @@
   "Conflicting duplicate items in CSV. Nothing was imported.": [
     "src/repositories/item.repository.js"
   ],
-  "Contact Posnic Support to enable advanced models for this shop.": [
+  "Contact Ghazal Support to enable advanced models for this shop.": [
     "src/services/ai-assist-models.js"
   ],
   "Conversation history": [
@@ -1817,10 +1817,10 @@
     "src/routes/base.routes.js",
     "src/services/help-feedback.service.js"
   ],
-  "Posnic API v2 root": [
+  "Ghazal API v2 root": [
     "app.js"
   ],
-  "Posnic capabilities": [
+  "Ghazal capabilities": [
     "src/controllers/ask-posnic.controller.js"
   ],
   "Preferences updated successfully": [
@@ -2535,7 +2535,7 @@
   "This exchange is unavailable for feedback.": [
     "src/services/ai-assist-archive.js"
   ],
-  "This feature requires Posnic Cloud.": [
+  "This feature requires Ghazal Cloud.": [
     "src/services/ai-assist-beta.js"
   ],
   "This field details already exist in our system": [
@@ -2954,7 +2954,7 @@
   "Webhook registered. Store the secret now - it is not shown again.": [
     "app.js"
   ],
-  "Welcome to the Posnic API v2": [
+  "Welcome to the Ghazal API v2": [
     "app.js"
   ],
   "WhatsApp connection lost. Please reconnect from Settings → WhatsApp Connection.": [

@@ -209,7 +209,7 @@ async function deliverScoped(schedule, report) {
   const info = await transporter.sendMail({
     from,
     to: schedule.destination,
-    subject: `Posnic ${schedule.report.replace('_', ' ')} summary`,
+    subject: `Ghazal ${schedule.report.replace('_', ' ')} summary`,
     text,
     scheduledReport: true,
     attachments: [

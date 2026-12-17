@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "PAPARAN DAPUR INTERAKTIF",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Sekiranya terputus, periksa Wi-Fi kedai dan sambun POS gannya. Pesanan tetap kelihatan, tetapi tindakan berhenti sehingga disambungkan.",
   "Install kitchen screen": "Pasang skrin dapur",
-  "Interactive Kitchen Display · Posnic": "Paparan Dapur Interaktif · Posnic",
   "Interactive kitchen display settings": "Tetapan paparan dapur interaktif",
   "Item readiness updated": "Kesediaan item dikemas kini",
   "Item ready": "Item siap",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Tunggu/memasak",
   "✓ Ready": "✓ Sedia",
   "✓✓ Served": "✓✓ Dihidangkan",
-  "Take Away {number}": "Pengambilan {number}"
+  "Take Away {number}": "Pengambilan {number}",
+  "Interactive Kitchen Display · Ghazal": "Paparan Dapur Interaktif · Ghazal"
 }

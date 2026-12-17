@@ -1,20 +1,20 @@
 # Branding customization (Posnic mechanisms → Ghazal)
 
-Analysis only — **no branding changes** were made in the analysis phase.
+**Ghazal implementation:** user-facing rebranding is documented in [../branding/GHAZAL_BRANDING_AUDIT.md](../branding/GHAZAL_BRANDING_AUDIT.md). Technical identifiers below remain largely unchanged.
 
 ## What “Posnic” means in the codebase
 
-| Identifier | Typical value | Safe to change for Ghazal? |
-|------------|---------------|----------------------------|
-| `package.json` `name` | `posnic` | **Caution** — Linux `.deb` artifact uses `name`; affects package managers |
-| `build.productName` | `Posnic` | **Yes** for display (Ghazal) |
-| `build.appId` | `com.posnic.app` | **Risky** — OS updates, code signing identity, side-by-side install with Posnic |
-| `desktopName` | `com.posnic.app.desktop` | **Risky** — Linux desktop integration |
-| URL protocol | `posnic://` | **Risky** — website deep links, OS handlers |
-| MongoDB database | `PosnicPro` | **Risky** — existing data paths |
-| User data folder | `posnic` (default) | **Risky** — moves data unless `POSNIC_USER_DATA` migration |
-| `PosnicPro` JS global | API surface for modules | **Do not rename** without exhaustive refactor |
-| npm scope / paths | `posnic.*` localStorage keys | **Risky** — breaks stored client state |
+| Identifier            | Typical value                | Safe to change for Ghazal?                                                      |
+| --------------------- | ---------------------------- | ------------------------------------------------------------------------------- |
+| `package.json` `name` | `posnic`                     | **Caution** — Linux `.deb` artifact uses `name`; affects package managers       |
+| `build.productName`   | `Posnic`                     | **Yes** for display (Ghazal)                                                    |
+| `build.appId`         | `com.posnic.app`             | **Risky** — OS updates, code signing identity, side-by-side install with Posnic |
+| `desktopName`         | `com.posnic.app.desktop`     | **Risky** — Linux desktop integration                                           |
+| URL protocol          | `posnic://`                  | **Risky** — website deep links, OS handlers                                     |
+| MongoDB database      | `PosnicPro`                  | **Risky** — existing data paths                                                 |
+| User data folder      | `posnic` (default)           | **Risky** — moves data unless `POSNIC_USER_DATA` migration                      |
+| `PosnicPro` JS global | API surface for modules      | **Do not rename** without exhaustive refactor                                   |
+| npm scope / paths     | `posnic.*` localStorage keys | **Risky** — breaks stored client state                                          |
 
 **Recommendation:** Ghazal should rebrand **user-visible strings and artwork first** (`productName`, logos, login), and treat **appId / protocol / DB name** as a deliberate migration project if isolation from Posnic installs is required.
 
@@ -37,14 +37,14 @@ Analysis only — **no branding changes** were made in the analysis phase.
 
 ## Visual assets map
 
-| Asset | Path |
-|-------|------|
-| App icon | `builds/app.ico`, `builds/512-posnic.png`, `builds/icon-256.png` |
-| Installer NSIS | `builds/installerSidebar.bmp`, `builds/installerHeader.bmp`, `builds/installer-license.txt` |
-| Splash / loading | `src/loading.html`, `src/splash.js` |
-| Login (web) | Frontend login module HTML — search `lang_` + Posnic strings |
-| Electron window titles | `src/main.js`, assorted `src/*.html` titles |
-| README / docs | `README.md`, `docs/*` — AGPL attribution remains |
+| Asset                  | Path                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| App icon               | `builds/app.ico`, `builds/512-posnic.png`, `builds/icon-256.png`                            |
+| Installer NSIS         | `builds/installerSidebar.bmp`, `builds/installerHeader.bmp`, `builds/installer-license.txt` |
+| Splash / loading       | `src/loading.html`, `src/splash.js`                                                         |
+| Login (web)            | Frontend login module HTML — search `lang_` + Posnic strings                                |
+| Electron window titles | `src/main.js`, assorted `src/*.html` titles                                                 |
+| README / docs          | `README.md`, `docs/*` — AGPL attribution remains                                            |
 
 ## Installer strings
 

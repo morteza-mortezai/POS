@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "شاشة مطبخ تفاعلية",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "في حالة قطع الاتصال، تحقق من خدمة الواي فاي في المتجر POS والاتصال. تظل الطلبات مرئية، لكن الإجراءات تتوقف مؤقتًا حتى يتم الاتصال.",
   "Install kitchen screen": "قم بتثبيت شاشة المطبخ",
-  "Interactive Kitchen Display · Posnic": "شاشة المطبخ التفاعلية · Posnic",
   "Interactive kitchen display settings": "إعدادات عرض المطبخ التفاعلية",
   "Item readiness updated": "تم تحديث جاهزية العنصر",
   "Item ready": "عنصر جاهز",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "قيد الانتظار /الطهي",
   "✓ Ready": "✓ جاهز",
   "✓✓ Served": "✓✓ تم تقديمه",
-  "Take Away {number}": "الوجبات الجاهزة {number}"
+  "Take Away {number}": "الوجبات الجاهزة {number}",
+  "Interactive Kitchen Display · Ghazal": "شاشة المطبخ التفاعلية · Ghazal"
 }

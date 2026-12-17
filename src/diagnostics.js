@@ -19,7 +19,7 @@ function setup({ ipcMain, hardware, sync, audio }) {
   const pkg = require('../package.json');
   const marker = pkg.posnicDiagnostic || {};
   const service = new diagnostic.DiagnosticSession({ directory: path.join(app.getPath('userData'), 'diagnostics'),
-    baseUrl: marker.endpoint || 'https://support.posnic.com',
+    baseUrl: marker.endpoint || 'https://support.ghazal.ir',
     build: { version: app.getVersion(), electron: process.versions.electron, node: process.versions.node,
       diagnosticBuild: marker.enabled === true, buildId: marker.buildId || 'standard', sourceCommit: marker.sourceCommit || 'unknown', sourceDirty: marker.sourceDirty, sourceDigest: marker.sourceDigest || 'unknown' },
     providers: {
@@ -79,7 +79,7 @@ function setup({ ipcMain, hardware, sync, audio }) {
   ipcMain.handle('diagnostics:connect', localAction(({ code, consent } = {}) => service.connect(code, consent)));
   ipcMain.handle('diagnostics:upload', localAction(() => service.upload()));
   ipcMain.handle('diagnostics:export', localAction(async () => {
-    const result = await dialog.showSaveDialog(window, { title: 'Export redacted diagnostic report', defaultPath: 'Posnic-diagnostic-' + (service.id || 'previous') + '.json.gz', filters: [{ name: 'Compressed diagnostic report', extensions: ['json.gz'] }] });
+    const result = await dialog.showSaveDialog(window, { title: 'Export redacted diagnostic report', defaultPath: 'Ghazal-diagnostic-' + (service.id || 'previous') + '.json.gz', filters: [{ name: 'Compressed diagnostic report', extensions: ['json.gz'] }] });
     if (result.canceled) return { canceled: true };
     service.export(result.filePath); return { saved: true };
   }));
@@ -87,7 +87,7 @@ function setup({ ipcMain, hardware, sync, audio }) {
   ipcMain.handle('diagnostics:event', (_event, type, fields) => { service.record(type, fields); return { recorded: service.active }; });
   function open() {
     if (window && !window.isDestroyed()) { window.show(); window.focus(); return; }
-    window = new BrowserWindow({ width: 1040, height: 780, minWidth: 720, title: 'Posnic Support diagnostics',
+    window = new BrowserWindow({ width: 1040, height: 780, minWidth: 720, title: 'Ghazal Support diagnostics',
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
     window.setMenuBarVisibility(false);
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

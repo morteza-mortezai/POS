@@ -5,7 +5,7 @@ const { resolveMode } = require('./runtime-info');
 const { isMultiTenant } = require('../db/tenant-context');
 
 function enabled(env = process.env) {
-  return !isMultiTenant() && resolveMode(env) !== 'cloud' && env.POSNIC_SYNC_PAIRED !== '1';
+  return !isMultiTenant() && resolveMode(env) !== 'cloud' && env.GHAZAL_SYNC_PAIRED !== '1';
 }
 
 function normalize(code) {

@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "انٹرایکٹو باورچی",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "اگر منقطع ہو تو، شاپ وائی فائی اور کن POS کشن چیک کریں۔ آرڈر نظر آتے رہتے ہیں، لیکن جڑنے تک عمل رک جاتے ہیں۔",
   "Install kitchen screen": "کچن اسکرین انسٹال کریں",
-  "Interactive Kitchen Display · Posnic": "انٹرایکٹو کچن ڈسپلے Posnic",
   "Interactive kitchen display settings": "انٹرایکٹو باورچی خانے",
   "Item readiness updated": "شے کی تیاری کو اپ ڈیٹ",
   "Item ready": "آئٹم تیار",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "زیر التوا/کھانا پکانا",
   "✓ Ready": "✓ تیار",
   "✓✓ Served": "✓✓ خدمت کی گئی",
-  "Take Away {number}": "ٹیک اوے {number}"
+  "Take Away {number}": "ٹیک اوے {number}",
+  "Interactive Kitchen Display · Ghazal": "انٹرایکٹو کچن ڈسپلے Ghazal"
 }

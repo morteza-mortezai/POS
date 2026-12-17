@@ -37,7 +37,7 @@ describe('email utils', () => {
     expect(email.to).toBe('user@example.com');
     expect(email.firstName).toBe('Jane');
     /* branded now - white-label name when configured, Posnic otherwise */
-    expect(email.from).toBe('Posnic <no-reply@example.com>');
+    expect(email.from).toBe('Ghazal <no-reply@example.com>');
   });
 
   test('send renders through the shared layout and converts to text', async () => {

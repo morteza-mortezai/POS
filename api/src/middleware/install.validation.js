@@ -119,7 +119,7 @@ const verifyInstallationCredentials = (req, res, next) => {
   // Unconfigured means closed. Without this an empty env would compare
   // undefined against undefined and let anyone through.
   if (!config.posnic_key || !config.posnic_secret) {
-    console.warn('[install] refused: POSNIC_KEY/POSNIC_SECRET are not configured');
+    console.warn('[install] refused: GHAZAL_KEY/GHAZAL_SECRET are not configured');
     return res.status(503).json({
       type: 'error',
       message: 'Installation is not configured on this server',

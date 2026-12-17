@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "TAISPEÁINT CISTINE IDIRGH",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Má dhícheanglaítear é, seiceáil siopa Wi-Fi agus an POS nasc. Fanann orduithe le feiceáil, ach stopann gníomhartha go dtí go ndéan",
   "Install kitchen screen": "Suiteáil scáileán cistine",
-  "Interactive Kitchen Display · Posnic": "Taispeáin Cistine Idirghníomh Posnic",
   "Interactive kitchen display settings": "Socruithe taispeána cistine idir",
   "Item readiness updated": "Ullmhacht míre nuashon",
   "Item ready": "Mír réidh",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Ar feitheamh/cócaireacht",
   "✓ Ready": "✓ Réidh",
   "✓✓ Served": "✓✓ Freastalaíodh",
-  "Take Away {number}": "Tógáil {number}"
+  "Take Away {number}": "Tógáil {number}",
+  "Interactive Kitchen Display · Ghazal": "Taispeáin Cistine Idirghníomh Ghazal"
 }

@@ -1252,7 +1252,7 @@ PosnicPro.sales = {
             + '</div>';
         PosnicPro.sales._correctionSaleId = id;
         $('#sales_doc').html(toolbar + '<div class="doc-scroll">' + PosnicPro.restaurantSaleDetails.render(d) + PosnicPro.sales.buildSaleSheet(d) + '</div>');
-        if (window.PosnicPaymentCorrection) PosnicPaymentCorrection.attach(id, d);
+        if (window.GhazalPaymentCorrection) GhazalPaymentCorrection.attach(id, d);
     },
     searchItem: function (id) {
         var matched = false;
@@ -5451,12 +5451,12 @@ PosnicPro.sales.editSale = {
             };
             var savedBill = PosnicPro.sales.EditRecentSaleParams;
             if ((savedBill.captain_payment_plan || savedBill.paid_bill_corrected) && savedBill.payment_status === 'Paid') {
-                if (!window.PosnicPaymentCorrection) {
+                if (!window.GhazalPaymentCorrection) {
                     PosnicPro.alert('error', PosnicPro.i18n.t('lang_reload_this_page_to_review_the_paid_bill_c', 'Reload this page to review the paid bill correction.'));
                     return false;
                 }
                 loader.find(".loadingSpinner:first").remove();
-                PosnicPaymentCorrection.reviewBillEdit(savedBill, dataEdit, function (correction) {
+                GhazalPaymentCorrection.reviewBillEdit(savedBill, dataEdit, function (correction) {
                     var signature = JSON.stringify(dataEdit);
                     var previous = PosnicPro.sales._paidBillEditRetry;
                     if (previous && previous.sale === SalesDocumentId && previous.signature === signature) correction = previous.correction;

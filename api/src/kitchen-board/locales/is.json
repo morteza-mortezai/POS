@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "GAGNVIRKUR ELDHÚSSKJÁR",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Ef það er ótengdur skaltu athuga Wi-Fi búð og POS tenginguna. Pantanir eru sýnilegar en aðgerðir gera hlé þar til þær eru tengdar.",
   "Install kitchen screen": "Settu upp eldhússkjá",
-  "Interactive Kitchen Display · Posnic": "Gagnvirkur eldhússkjár · Posnic",
   "Interactive kitchen display settings": "Gagnvirkar stillingar fyrir eldhúss",
   "Item readiness updated": "Viðbúnaður hlutar uppfærður",
   "Item ready": "Hlutur tilbúinn",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Bið/matreiðsla",
   "✓ Ready": "✓ Tilbúinn",
   "✓✓ Served": "✓✓ Borið fram",
-  "Take Away {number}": "Takeaway {number}"
+  "Take Away {number}": "Takeaway {number}",
+  "Interactive Kitchen Display · Ghazal": "Gagnvirkur eldhússkjár · Ghazal"
 }

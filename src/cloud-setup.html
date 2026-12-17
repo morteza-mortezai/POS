@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Posnic Cloud</title>
+    <title>Ghazal Cloud</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -60,7 +60,7 @@
   <link rel="stylesheet" href="desktop-design.css">
 </head>
 <body class="desktop-window" data-desktop-window="cloud">
-    <h1>☁️ Posnic Cloud</h1>
+    <h1>☁️ Ghazal Cloud</h1>
     <div class="subtitle">Offline-safe sync between this shop and your cloud account.</div>
     <button type="button" class="btn secondary" id="shopsOnComputer">Shops on this computer</button>
 
@@ -81,7 +81,7 @@
                 <p id="cloudPausedHelp"></p>
                 <p>Keep your existing shop and device connection. Local changes wait on this computer until cloud access is restored. Make regular local backups.</p>
                 <button class="btn" id="plansBtn">View cloud plans</button>
-                <p>If this is an account restriction rather than an expired trial, contact info@posnic.com before buying a plan.</p>
+                <p>If this is an account restriction rather than an expired trial, contact info@ghazal.ir before buying a plan.</p>
             </section>
         </div>
         <div class="card">
@@ -97,7 +97,7 @@
     <!-- Not connected: connect form + subscription link -->
     <div id="disconnectedView">
         <div class="card">
-            <h3>Connect this machine to Posnic Cloud</h3>
+            <h3>Connect this machine to Ghazal Cloud</h3>
             <p class="subtitle">Approve this computer in your browser. Staff login stays local after the first download, including when offline.</p>
             <button class="btn" id="browserBtn">Sign in with browser</button>
             <button class="btn secondary" id="trialBtn">Start cloud trial</button>
@@ -106,7 +106,7 @@
             <button class="btn secondary" id="pairBtn">Pair this computer</button>
             <details style="margin-top:18px;"><summary>Advanced connection</summary>
             <label>Cloud Server</label>
-            <input type="text" id="server" value="https://gateway.posnic.com">
+            <input type="text" id="server" value="https://gateway.ghazal.ir">
             <label>Email</label>
             <input type="email" id="email" autocomplete="username">
             <label>Password</label>
@@ -188,7 +188,7 @@
 
         $('disconnectBtn').addEventListener('click', async () => {
             const sure = confirm(
-                'Disconnect this device from Posnic Cloud?\n\n' +
+                'Disconnect this device from Ghazal Cloud?\n\n' +
                 'Local data stays untouched and the app keeps working offline. ' +
                 'Sync stops until you connect again.'
             );

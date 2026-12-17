@@ -5,7 +5,7 @@
  * it. On the shop's own Wi-Fi those two talk directly and none of this exists.
  *
  * Over the internet they have to be introduced, and they cannot introduce
- * themselves: every Posnic installation makes its own printing key the first
+ * themselves: every Ghazal installation makes its own printing key the first
  * time it starts, so a till and this shop's server hold different ones and
  * always will. Before this screen the only way to allow a till was to call the
  * API by hand, which is not a thing a shopkeeper can be asked to do.

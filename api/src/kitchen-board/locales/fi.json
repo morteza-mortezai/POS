@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "INTERAKTIIVINEN KEITTIÖNÄYTTÖ",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Jos yhteys katkaistaan, tarkista myymälän Wi-Fi ja POS yhteys. Tilaukset pysyvät näkyvissä, mutta toiminnot keskeytetään, kunnes ne yhdistetään.",
   "Install kitchen screen": "Asenna keittiön näyttö",
-  "Interactive Kitchen Display · Posnic": "Interaktiivinen keittiönäyttö · Posnic",
   "Interactive kitchen display settings": "Interaktiiviset keittiön näyttöasetukset",
   "Item readiness updated": "Kohteen valmius päivitetty",
   "Item ready": "Tuote valmis",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Odotetaan/ruoanlaitto",
   "✓ Ready": "✓ Valmis",
   "✓✓ Served": "✓✓ Tarjoillaan",
-  "Take Away {number}": "Takeaway {number}"
+  "Take Away {number}": "Takeaway {number}",
+  "Interactive Kitchen Display · Ghazal": "Interaktiivinen keittiönäyttö · Ghazal"
 }

@@ -8,7 +8,7 @@ const {
 } = require('../middleware/install.validation');
 
 /**
- * POST /api/install/add - Install new Posnic account
+ * POST /api/install/add - Install new Ghazal account
  * Creates user, branch, default customer/supplier, taxes, and optionally demo data
  * Requires posnic_key and posnic_secret for authorization
  */

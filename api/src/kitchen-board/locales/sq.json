@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "EKRAN INTERAKTIV I KUZHINËS",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "Nëse shkëputeni, kontrolloni Wi-Fi të dyqanit dhe POS lidhjen. Porositë mbeten të dukshme, por veprimet ndalojnë derisa të lidhen.",
   "Install kitchen screen": "Instaloni ekranin e kuzhinës",
-  "Interactive Kitchen Display · Posnic": "Ekran interaktiv i kuzhinës Posnic",
   "Interactive kitchen display settings": "Cilësimet interaktive të ekranit të kuzhin",
   "Item readiness updated": "Gatishmëria e artikullit është",
   "Item ready": "Artikulli gati",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "Në pritje/gatimi",
   "✓ Ready": "✓ Gati",
   "✓✓ Served": "✓✓ Shërbehet",
-  "Take Away {number}": "Për të marrë {number}"
+  "Take Away {number}": "Për të marrë {number}",
+  "Interactive Kitchen Display · Ghazal": "Ekran interaktiv i kuzhinës Ghazal"
 }

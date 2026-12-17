@@ -5,8 +5,8 @@ const { currentTenant } = require('../db/tenant-context');
 const checks = new Map();
 
 async function sync(req, { force = false, fetcher = fetch } = {}) {
-  const address = process.env.ASK_POSNIC_KNOWLEDGE_URL;
-  const token = process.env.ASK_POSNIC_KNOWLEDGE_TOKEN;
+  const address = process.env.ASK_GHAZAL_KNOWLEDGE_URL;
+  const token = process.env.ASK_GHAZAL_KNOWLEDGE_TOKEN;
   if (!address || !token) return { configured: false };
   const url = new URL(address);
   if (url.protocol !== 'https:') throw new Error('Knowledge distribution requires HTTPS.');
@@ -62,7 +62,7 @@ async function sync(req, { force = false, fetcher = fetch } = {}) {
   let delay = 30000;
   try {
     const result = await pending;
-    const seconds = Number(process.env.ASK_POSNIC_KNOWLEDGE_REFRESH_SECONDS);
+    const seconds = Number(process.env.ASK_GHAZAL_KNOWLEDGE_REFRESH_SECONDS);
     delay = (Number.isInteger(seconds) && seconds >= 30 && seconds <= 86400 ? seconds : 900) * 1000;
     return result;
   } finally {

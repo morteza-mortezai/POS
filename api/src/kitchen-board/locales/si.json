@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "අන්තර් ක්රියාකාරී කුස්සියේ",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "විසන්ධි වී ඇත්නම්, සාප්පු Wi-Fi සහ POS සම්බන්ධතාවය පරීක්ෂා කරන්න. ඇණවුම් දෘශ්යමාන වේ, නමුත් ක්රියා සම්බන්ධ වන තුරු විරාමයක් ගනී.",
   "Install kitchen screen": "කුස්සියේ තිරය ස්ථාපනය කරන්න",
-  "Interactive Kitchen Display · Posnic": "අන්තර්ක්රියාකාරී මුළුතැන්ගෙයි සංදර්ශකය Posnic",
   "Interactive kitchen display settings": "අන්තර්ක්රියාකාරී මුළුතැන්ගෙයි සංදර්ශන",
   "Item readiness updated": "අයිතමය සූදානම් යාවත්කාලීන",
   "Item ready": "අයිතමය සූදානම්",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "කල් තියෙනවා/පිසීම",
   "✓ Ready": "✓ සූදානම්",
   "✓✓ Served": "✓✓ සේවය කරන ලදි",
-  "Take Away {number}": "පිටතට ගන්න {number}"
+  "Take Away {number}": "පිටතට ගන්න {number}",
+  "Interactive Kitchen Display · Ghazal": "අන්තර්ක්රියාකාරී මුළුතැන්ගෙයි සංදර්ශකය Ghazal"
 }

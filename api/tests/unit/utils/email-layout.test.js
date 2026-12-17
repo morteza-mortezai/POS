@@ -38,8 +38,8 @@ describe('the frame every mail wears', () => {
     expect(html).toContain('shop@hihi.example');
   });
 
-  test('a non-white-label mail says Powered by Posnic; a white-label one never mentions it', () => {
-    expect(html).toContain('Powered by Posnic');
+  test('a non-white-label mail says Powered by Ghazal; a white-label one never mentions it', () => {
+    expect(html).toContain('Powered by Ghazal');
 
     const wl = renderEmail({
       brand: brandFor({ ...BRANCH, white_label_name: 'AcmePOS' }),
@@ -47,7 +47,7 @@ describe('the frame every mail wears', () => {
       bodyHtml: '<p>y</p>',
     });
     expect(wl).toContain('AcmePOS');
-    expect(wl).not.toContain('Posnic');
+    expect(wl).not.toContain('Ghazal');
   });
 
   test('every scalar is escaped - a crafted customer name cannot inject markup', () => {

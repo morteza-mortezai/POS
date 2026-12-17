@@ -99,7 +99,7 @@ test("and does not put the maker's name under someone else's brand", () => {
   if (maker === -1) return;
   assert.match(
     body.slice(Math.max(0, maker - 140), maker),
-    /d\.app\.name === 'Posnic'/,
+    /d\.app\.name === 'Ghazal'/,
     'the maker line must be shown only when the build is unbranded',
   );
 });

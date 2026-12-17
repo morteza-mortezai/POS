@@ -3,7 +3,7 @@ const demoMode = require('../config/demo-mode');
 
 // Support is an explicit user submission, never a replicated business record.
 // Keep the destination fixed: callers cannot supply a mail recipient or URL.
-const SUPPORT_URL = 'https://www.posnic.com/api/support';
+const SUPPORT_URL = 'https://www.ghazal.ir/api/support';
 const CATEGORIES = new Set([
   'help',
   'feedback',
@@ -43,7 +43,7 @@ function payload(req) {
     name: clean(body.name, 120),
     email,
     kind: body.category,
-    subject: `Posnic ${body.category}: ${comment.replace(/[\r\n]+/g, ' ').slice(0, 100)}`,
+    subject: `Ghazal ${body.category}: ${comment.replace(/[\r\n]+/g, ' ').slice(0, 100)}`,
     // The existing central mailer prints detail and app version. Include the
     // shop context here as well so it reaches the inbox, not only storage.
     detail: [

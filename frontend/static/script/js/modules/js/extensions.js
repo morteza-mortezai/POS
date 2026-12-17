@@ -50,7 +50,7 @@
           var detail = xhr.responseJSON && xhr.responseJSON.error;
           var error = new Error(
             (detail && detail.message) ||
-              "Unable to reach Posnic. Check the connection and retry.",
+              "Unable to reach Ghazal. Check the connection and retry.",
           );
           error.code = (detail && detail.code) || "EXTENSION_CONNECTION_FAILED";
           reject(error);
@@ -106,7 +106,7 @@
         ? state.pending.id +
           " " +
           state.pending.version +
-          " is queued. Finish pending transactions, close Posnic and reopen it to apply the package."
+          " is queued. Finish pending transactions, close Ghazal and reopen it to apply the package."
         : "An installation is queued for another shop on this host.";
       if (state.pending) {
         var cancel = document.createElement("button");
@@ -306,7 +306,7 @@
         if (data.canManage) tab("Install or update", "installation", installing);
         content.append(tabs);
         if (installing) {
-          status("Install a signed package supplied by Posnic.");
+          status("Install a signed package supplied by Ghazal.");
           await installationControls(run);
           return;
         }
@@ -548,7 +548,7 @@
           document.querySelector("#extensions .crumbbar_padding").style.display = "none";
           document.querySelector("#extensions .contentbar").style.setProperty("padding", "60px 0 0", "important");
         }
-        mounted = PosnicExtensionFrame.mount({
+        mounted = GhazalExtensionFrame.mount({
           container: embedded ? embedded.container : document.getElementById("extensions_content"),
           extensionId: id,
           searchDestination: searchDestination,
@@ -586,8 +586,8 @@
                 throw Error('Workspace changed. Reopen the extension.');
               return value;
             });
-            if (method === "document") return PosnicExtensionFrame.showDocument(input);
-            if (method === "download") return PosnicExtensionFrame.downloadDocument(input);
+            if (method === "document") return GhazalExtensionFrame.showDocument(input);
+            if (method === "download") return GhazalExtensionFrame.downloadDocument(input);
             if (method === "sales")
               return request(
                 base + "/sales?after=" + encodeURIComponent(input.after || ""),

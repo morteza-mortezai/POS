@@ -1,7 +1,7 @@
 {
   "name": "posnic",
   "version": "1.9.2",
-  "description": "Free, offline-first point-of-sale software for retail and restaurants, with open source POS code and billing workflows. Posnic source is AGPL-3.0-only; packages contain separately licensed components.",
+  "description": "Ghazal POS — free, offline-first point-of-sale software for retail and restaurants. Based on AGPL-3.0-only Posnic upstream; packages contain separately licensed components.",
   "main": "src/main.js",
   "desktopName": "com.posnic.app.desktop",
   "scripts": {
@@ -68,10 +68,10 @@
   },
   "build": {
     "appId": "com.posnic.app",
-    "productName": "Posnic",
+    "productName": "Ghazal",
     "protocols": [
       {
-        "name": "Posnic",
+        "name": "Ghazal",
         "schemes": [
           "posnic"
         ]
@@ -559,7 +559,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Posnic",
+      "shortcutName": "Ghazal",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true,
       "include": "builds/installer.nsh",
@@ -641,7 +641,7 @@
         }
       ],
       "synopsis": "Free open-source point of sale",
-      "description": "Posnic POS: billing, inventory, restaurant mode and reports. Offline-first, free and open source.",
+      "description": "Ghazal POS: billing, inventory, restaurant mode and reports. Offline-first, free and open source.",
       "extraResources": [
         {
           "from": "mongodb",
@@ -721,7 +721,7 @@
   "bugs": {
     "url": "https://github.com/Posnic/POS/issues"
   },
-  "homepage": "https://www.posnic.com/",
+  "homepage": "https://github.com/morteza-mortezai/POS",
   "keywords": [
     "pos",
     "open-source-pos",

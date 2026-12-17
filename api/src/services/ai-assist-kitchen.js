@@ -169,7 +169,7 @@ async function fromChat(req, question) {
   } else {
     offer = { community: 'signup', expired: 'renew' }[req.assistAccess.state];
     answer =
-      'To send the order manually, open KOT, choose the table or takeaway, add the dishes and send the ticket. Sending it from chat requires Posnic Cloud.';
+      'To send the order manually, open KOT, choose the table or takeaway, add the dishes and send the ticket. Sending it from chat requires Ghazal Cloud.';
   }
   const conversation_id = await platform.saveMessage(req, req.body.conversation_id, 'user', {
     question,

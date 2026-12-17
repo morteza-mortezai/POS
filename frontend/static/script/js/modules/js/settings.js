@@ -2599,7 +2599,7 @@ if ($("#sale_quick_edit").is(":checked")) {
             total += 1;
             if (!off) { on += 1; }
         });
-        /* The page's own headline: how much of Posnic this shop has switched
+        /* The page's own headline: how much of Ghazal this shop has switched
            on. A number and a bar, because "14 of 23" is read faster than
            fourteen chips are counted. */
         $('#fg_on_count').text(on);
@@ -4236,7 +4236,7 @@ $(function () {
         if (window.electronAPI && window.electronAPI.desktop) {
             window.electronAPI.desktop.open('hardware');
         } else {
-            PosnicPro.alert('warning', PosnicPro.i18n.t('lang_hardware_manager_is_part_of_the_desktop_ap', 'Hardware Manager is part of the desktop app. Open Posnic on the till to set the printer.'));
+            PosnicPro.alert('warning', PosnicPro.i18n.t('lang_hardware_manager_is_part_of_the_desktop_ap', 'Hardware Manager is part of the desktop app. Open Ghazal on the till to set the printer.'));
         }
     });
 
@@ -6060,7 +6060,7 @@ PosnicPro.features = {
         ['module_messaging_enable', 'Messaging', 'Receipts and notices by WhatsApp or SMS.'],
         ['module_online_ordering_enable', 'Online ordering', 'A QR code or a link customers open on their phone.'],
         ['module_kiosk_enable', 'Kiosk machine', 'A self-service terminal standing in your shop.'],
-        ['module_ai_assist_enable', 'AI Assist', 'Get help using Posnic and draft item descriptions with a connected model. On Cloud, check sales, add items and update prices from a spreadsheet.'],
+        ['module_ai_assist_enable', 'AI Assist', 'Get help using Ghazal and draft item descriptions with a connected model. On Cloud, check sales, add items and update prices from a spreadsheet.'],
         ['module_captain_enable', 'Captain app', 'Staff taking orders at the table on a phone.'],
         ['module_delivery_partners_enable', 'Delivery partners', 'Swiggy, Zomato and the rest, with what each keeps.'],
         ['module_webshop_enable', 'Webshop', 'An online shop of your own sending orders here.'],
@@ -6323,16 +6323,16 @@ PosnicPro.features = {
             return '<b><lang class="lang_you_are_in_the_desktop_app">You are in the desktop app.</lang></b> Your data lives on this computer, so ' +
                 'selling works with no internet at all. The same shop also opens in any web ' +
                 'browser - the address is in your welcome email, and under ' +
-                '<b><lang class="lang_my_account">My Account</lang></b> on posnic.com.';
+                '<b><lang class="lang_my_account">My Account</lang></b> on ghazal.ir.';
         }
         if (ctx === 'web') {
             return '<b><lang class="lang_you_are_in_the_web_version">You are in the web version.</lang></b> The address of this shop is ' +
                 '<b>' + esc(window.location.hostname) + '</b> - it opens on any computer or ' +
                 'phone, so share it with your staff. For a till that keeps selling when the ' +
-                'internet drops, the free desktop app is at <b>posnic.com/download</b>.';
+                'internet drops, the free desktop app is at <b>ghazal.ir/download</b>.';
         }
         return '<b><lang class="lang_you_are_on_the_shop_network">You are on the shop network.</lang></b> This till runs from the shop computer ' +
-            'and works with no internet. If you signed up on posnic.com, the same shop ' +
+            'and works with no internet. If you signed up on ghazal.ir, the same shop ' +
             'also opens in any browser - the address is under <b><lang class="lang_my_account">My Account</lang></b> there.';
     },
 
@@ -10016,7 +10016,7 @@ $(document).on(
  * hidden until the shop has a provider and a key - and there was nowhere to
  * put either, so it could never appear. An engine with no ignition.
  *
- * Posnic charges nothing for AI. The shop brings its own account and pays the
+ * Ghazal charges nothing for AI. The shop brings its own account and pays the
  * provider directly, which is why this works on every plan including the free
  * and self-hosted one, and why the limit below is a courtesy to the shopkeeper
  * rather than a control on us: it is their money.
@@ -10540,7 +10540,7 @@ function loadAssistShopModels(){
             var row=$('<div class="assist-supplied-model">').appendTo(available);
             $('<span aria-hidden="true" class="feather icon-cpu">').appendTo(row);
             $('<strong>').text(model.label).appendTo(row);
-            $('<small>').text(PosnicPro.i18n.t('lang_posnic_cloud', 'Posnic Cloud')).appendTo(row);
+            $('<small>').text(PosnicPro.i18n.t('lang_posnic_cloud', 'Ghazal Cloud')).appendTo(row);
         });
         var sharedDemo=models.publicDemo||location.hostname==='develop.posnic.io';
         $('#assist_shop_save,#assist_shop_signin').prop('disabled',sharedDemo);
@@ -10677,7 +10677,7 @@ async function authorizeAssistOpenRouter(){
     var callback=new URL('static/pages/assist-provider-callback.html',location.href);
     var challenge=base64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
     var url=new URL('https://openrouter.ai/auth');
-    url.search=new URLSearchParams({callback_url:callback.href,state:state,code_challenge:challenge,code_challenge_method:'S256',key_label:'Posnic AI Assist'});
+    url.search=new URLSearchParams({callback_url:callback.href,state:state,code_challenge:challenge,code_challenge_method:'S256',key_label:'Ghazal AI Assist'});
     var channel=new BroadcastChannel('assist-provider-'+state),timer;
     try{
         return await new Promise(function(resolve,reject){

@@ -125,7 +125,7 @@ PosnicPro = {
      * add it. Four literals is four places to keep in step, and the thermal
      * path had already fallen out of step without anyone noticing.
      */
-    BRAND_URL: 'https://www.posnic.com',
+    BRAND_URL: 'https://www.ghazal.ir',
     config: [],
     modules: ['customers', 'suppliers', 'categories', 'items', 'users', 'branches', 'expenses', 'receivings', 'sales', 'registers'],
     record_url: null,
@@ -3612,7 +3612,7 @@ PosnicPro = {
          * queue, and the paper came out on the far side of the shop. Owner:
          * "print bill from desktop not working. thermal printer not taking
          * bills?" It was printing perfectly, to the printer he had just
-         * stopped using - his log shows three bills landing on "Posnic
+         * stopped using - his log shows three bills landing on "Ghazal
          * Reception" in 54 ms each while he watched the POS-80C.
          *
          * One await before the name is resolved. Everything below stays
@@ -6457,7 +6457,7 @@ $('.custom_report_search_input').on('keyup', function (event) {
         window.POSNIC_BRAND_NAME = brand.name;
         $('h1.title_h2').text(brand.name);
         if (document.title) {
-            document.title = document.title.replace(/PosnicPro|POSNIC|Posnic/g, brand.name);
+            document.title = document.title.replace(/PosnicPro|POSNIC|Ghazal/g, brand.name);
         }
         $('img[alt="logo"], .logobar img').attr('alt', brand.name);
         // The bar may already be on screen with the old title in it.
@@ -6483,7 +6483,7 @@ $('.custom_report_search_input').on('keyup', function (event) {
  *
  * The window hides the one Windows draws, because its height is not ours to
  * set and it shrinks further when maximised. This puts the app's own bar in
- * that space: draggable, readable, and carrying the brand rather than "Posnic"
+ * that space: draggable, readable, and carrying the brand rather than "Ghazal"
  * regardless of who the shop is.
  *
  * Only runs inside the desktop app. A shop opened in a browser has a real

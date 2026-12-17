@@ -71,7 +71,7 @@ async function requireMode(req, needed) {
       new Error(
         req.assistAccess.cloud
           ? 'Read only is on. Choose Ask before changes to review this action.'
-          : 'This action requires Posnic Cloud.'
+          : 'This action requires Ghazal Cloud.'
       ),
       { statusCode: 403 }
     );

@@ -17,7 +17,7 @@ function cloudPrompt(state, task) {
   if (state === 'community')
     return {
       answer:
-        'With Posnic Cloud, you can ' + task + '. Would you like to try Cloud with this shop?',
+        'With Ghazal Cloud, you can ' + task + '. Would you like to try Cloud with this shop?',
       cloud_offer: 'signup',
     };
   return { answer: 'Cloud access could not be verified. Check your connection and try again.' };
@@ -39,7 +39,7 @@ function guides(question) {
     .filter((r) => r.score >= 3)
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
-    .map(({ g }) => ({ title: g.title, url: 'https://posnic.com' + g.path }));
+    .map(({ g }) => ({ title: g.title, url: 'https://ghazal.ir' + g.path }));
 }
 const pages = [
   [/online orders?|order queue/, 'onlineorders', 'Online orders', 'sales', 'read'],
@@ -558,7 +558,7 @@ async function answer(req, question, prefs) {
   } else if (stuck) {
     data.answer = mobile
       ? 'Open AI Assist settings, choose Contact support, enter your reply email and describe the issue. Send the request to get a support reference.'
-      : 'Open Help & feedback below to contact Posnic support.';
+      : 'Open Help & feedback below to contact Ghazal support.';
     data.tool = 'support';
   } else if (lookup && !/\bhow\b/.test(q)) {
     data.guides = [];

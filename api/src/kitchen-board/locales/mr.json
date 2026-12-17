@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "इंटरएक्टिव्ह",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "डिस्कनेक्ट केलेले असल्यास, शॉप वाय- POS फाय आणि ऑर्डर दृश्यमान राहतात, परंतु जोडलेल",
   "Install kitchen screen": "स्वयंपाकघरा स्",
-  "Interactive Kitchen Display · Posnic": "इंटरएक्टिव्ह Posnic",
   "Interactive kitchen display settings": "इंटरएक्टिव्ह",
   "Item readiness updated": "आयटम तयारी अद",
   "Item ready": "आयटम तयार",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "प्रलंबित/पाककला",
   "✓ Ready": "✓ तयार",
   "✓✓ Served": "✓✓ सेव्ह",
-  "Take Away {number}": "टेकआउट {number}"
+  "Take Away {number}": "टेकआउट {number}",
+  "Interactive Kitchen Display · Ghazal": "इंटरएक्टिव्ह Ghazal"
 }

@@ -191,5 +191,5 @@
         $modal.on('hidden.bs.modal', () => $modal.remove());
         $('body').append($modal); if (PosnicPro.i18n.apply) PosnicPro.i18n.apply($modal[0]); $modal.modal({backdrop:'static',keyboard:false,show:true});
     }
-    window.PosnicPaymentCorrection = { open, attach, reviewBillEdit };
+    window.GhazalPaymentCorrection = { open, attach, reviewBillEdit };
 })(jQuery);

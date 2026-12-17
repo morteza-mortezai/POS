@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "ইন্টারেক্টিভ কিচেন",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "সংযোগ বিচ্ছিন্ন হলে, শপ ওয়াই-ফাই এবং সং POS যোগ পরীক্ষা করুন। অর্ডার দৃশ্যমান থাকে তবে সংযুক্ত না হওয়া পর্যন্ত ক্রিয়াগুলি বিরতি দেয়",
   "Install kitchen screen": "রান্নাঘর স্ক্রিন ইন",
-  "Interactive Kitchen Display · Posnic": "ইন্টারেক্টিভ রান্নাঘর Posnic",
   "Interactive kitchen display settings": "ইন্টারেক্টিভ রান্নাঘর",
   "Item readiness updated": "আইটেম প্রস্তুতি আপ",
   "Item ready": "আইটেম প্রস্তুত",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "মুলতুবি/রান্না করা",
   "✓ Ready": "✓ প্রস্তুত",
   "✓✓ Served": "✓✓ পরিবেশিত",
-  "Take Away {number}": "টেকওয়ে {number}"
+  "Take Away {number}": "টেকওয়ে {number}",
+  "Interactive Kitchen Display · Ghazal": "ইন্টারেক্টিভ রান্নাঘর Ghazal"
 }

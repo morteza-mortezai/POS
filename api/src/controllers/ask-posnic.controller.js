@@ -68,7 +68,7 @@ function scheduleContext(req) {
   };
 }
 
-class AskPosnicController {
+class AskGhazalController {
   async recoveryStatus(req, res) {
     if (!isOwner(req))
       return res.status(403).json({ type: 'error', message: 'Owner access is required.' });
@@ -204,8 +204,8 @@ class AskPosnicController {
         own_key_search: ownSearch,
         billing_unavailable: billingUnavailable,
         billing_url:
-          isOwner(req) && process.env.ASK_POSNIC_BILLING_URL
-            ? 'https://www.posnic.com/account#managed-ai'
+          isOwner(req) && process.env.ASK_GHAZAL_BILLING_URL
+            ? 'https://www.ghazal.ir/account#managed-ai'
             : null,
         admin: isOwner(req),
         preferences,
@@ -398,7 +398,7 @@ class AskPosnicController {
           action = 'support';
         } else {
           answer =
-            'On the computer that stores your shop database, open the Posnic desktop app as a branch administrator. Go to Settings → Backup & Recovery, check the Backup folder and choose Back up now. When Backup completed appears, open Browse backups & restore to verify the new entry.';
+            'On the computer that stores your shop database, open the Ghazal desktop app as a branch administrator. Go to Settings → Backup & Recovery, check the Backup folder and choose Back up now. When Backup completed appears, open Browse backups & restore to verify the new entry.';
         }
         const conversation_id = await platform.saveMessage(req, req.body.conversation_id, 'user', {
           question,
@@ -498,9 +498,9 @@ class AskPosnicController {
           const state = req.assistAccess.state;
           const answer =
             state === 'expired'
-              ? 'Renew Posnic Cloud to change settings through AI Assist.'
+              ? 'Renew Ghazal Cloud to change settings through AI Assist.'
               : state === 'community'
-                ? 'Changing settings through AI Assist is available in Posnic Cloud. Would you like to try Cloud with this shop?'
+                ? 'Changing settings through AI Assist is available in Ghazal Cloud. Would you like to try Cloud with this shop?'
                 : 'Cloud access could not be verified. Check the connection before changing settings through chat.';
           const conversation_id = await platform.saveMessage(
             req,
@@ -634,33 +634,33 @@ class AskPosnicController {
           tax: 'add a tax rate',
         };
         let task = 'record sales through AI Assist';
-        let offer = 'Sorry, recording a sale through AI Assist is only available in Posnic Cloud.';
+        let offer = 'Sorry, recording a sale through AI Assist is only available in Ghazal Cloud.';
         if (op) {
           task = catalogTasks[op.kind] + ' through AI Assist';
-          offer = 'You can ' + task + ' with Posnic Cloud.';
+          offer = 'You can ' + task + ' with Ghazal Cloud.';
         } else if (pdfRequest) {
           task = 'turn PDF line items into a sales quotation or purchase order';
           offer =
-            'With Posnic Cloud, you can read a PDF on this device, match its items to your catalog, and review a sales quotation or purchase order before saving.';
+            'With Ghazal Cloud, you can read a PDF on this device, match its items to your catalog, and review a sales quotation or purchase order before saving.';
         } else if (recordedTotal && assistant.allTime.test(question)) {
           task = 'see all-time sales for your outlet';
-          offer = 'With Posnic Cloud, AI Assist can total all recorded sales for your outlet.';
+          offer = 'With Ghazal Cloud, AI Assist can total all recorded sales for your outlet.';
         } else if (recordedTotal) {
           task = 'total your receipts by payment method in chat';
           offer =
-            'With Posnic Cloud, AI Assist can report sales by payment method for your chosen period.';
+            'With Ghazal Cloud, AI Assist can report sales by payment method for your chosen period.';
         } else if (rankedBills) {
           task = 'rank your largest bills in chat';
-          offer = 'With Posnic Cloud, AI Assist can rank the receipts for your chosen period.';
+          offer = 'With Ghazal Cloud, AI Assist can rank the receipts for your chosen period.';
         } else if (largestBill) {
           task = 'look up the largest bill in chat';
-          offer = 'With Posnic Cloud, AI Assist can find the largest bill for you.';
+          offer = 'With Ghazal Cloud, AI Assist can find the largest bill for you.';
         } else if (peakHour) {
           task = 'find the hour with the highest recorded sales';
-          offer = 'With Posnic Cloud, AI Assist can compare hourly sales totals at your outlet.';
+          offer = 'With Ghazal Cloud, AI Assist can compare hourly sales totals at your outlet.';
         } else if (peakDay) {
           task = 'find your highest sales day';
-          offer = 'With Posnic Cloud, AI Assist can compare daily sales totals at your outlet.';
+          offer = 'With Ghazal Cloud, AI Assist can compare daily sales totals at your outlet.';
         }
         let answer =
           'I couldn’t verify this shop’s Cloud access. Check your connection to ' + task + '.';
@@ -922,7 +922,7 @@ class AskPosnicController {
           intent,
           conversation_id: conversationId,
           mode: 'direct',
-          source: 'Posnic feature catalog',
+          source: 'Ghazal feature catalog',
           answer:
             groups
               .map(
@@ -940,10 +940,10 @@ class AskPosnicController {
               .filter((row) => row.mode === 'action' && row.enabled)
               .map((row) => row.name)
               .join(', ') +
-            '. Other operations use their module pages. Normal Posnic permissions and enabled features apply.',
+            '. Other operations use their module pages. Normal Ghazal permissions and enabled features apply.',
         };
         await platform.saveMessage(req, conversationId, 'assistant', data);
-        return res.json({ type: 'success', message: 'Posnic capabilities', data });
+        return res.json({ type: 'success', message: 'Ghazal capabilities', data });
       }
       if (
         [
@@ -2006,7 +2006,7 @@ class AskPosnicController {
         req,
         req.body?.token,
         async (type, payload, draft) => {
-          const actionContext = { ...context, askPosnicAction: { id: String(draft._id), step: 0 } };
+          const actionContext = { ...context, askGhazalAction: { id: String(draft._id), step: 0 } };
           const preferences = await platform.getPreferences(req);
           if (!platform.capabilityAllowed(preferences, 'actions', req.user))
             throw new Error('AI Assist actions are not enabled for your role.');
@@ -2036,7 +2036,7 @@ class AskPosnicController {
                       : 'Prepared from low-stock review',
                 },
                 '',
-                { ...actionContext, askPosnicAction: { id: String(draft._id), step } }
+                { ...actionContext, askGhazalAction: { id: String(draft._id), step } }
               );
               if (!result.status)
                 throw new Error(result.message || 'Could not create purchase order draft');
@@ -2241,4 +2241,4 @@ class AskPosnicController {
   }
 }
 
-module.exports = new AskPosnicController();
+module.exports = new AskGhazalController();

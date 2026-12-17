@@ -1,5 +1,5 @@
 /**
- * Backup Manager for Posnic
+ * Backup Manager for Ghazal
  * 
  * Features:
  *   - Daily/Hourly/Weekly scheduled backups
@@ -947,8 +947,8 @@ class BackupManager {
        * path, not by comparing the strings.
        *
        * This was normalize().startsWith(), which passes for any sibling whose
-       * name merely begins with the root's: with a root of PosnicBackups, the
-       * separate folder PosnicBackups-OLD reads as "inside" and gets deleted.
+       * name merely begins with the root's: with a root of GhazalBackups, the
+       * separate folder GhazalBackups-OLD reads as "inside" and gets deleted.
        * path.relative answers the question actually being asked - it returns a
        * path starting with ".." when the target is somewhere else, and an
        * absolute path when the two are on different drives.

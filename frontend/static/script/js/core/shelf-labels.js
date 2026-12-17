@@ -76,7 +76,7 @@
         if (s.codeKind === 'qr') {
             var payload = s.qrSource === 'custom' ? s.qrCustom : String(item.barcode_id || item.sku || item.item_code || '').trim();
             if (payload) {
-                var matrix = root.PosnicLabelQR.create(payload, { errorCorrectionLevel: 'M' }).modules;
+                var matrix = root.GhazalLabelQR.create(payload, { errorCorrectionLevel: 'M' }).modules;
                 var qr = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
                 qr.setAttribute('viewBox', '0 0 ' + (matrix.size + 8) + ' ' + (matrix.size + 8));
                 qr.setAttribute('class', 'sl-qr'); qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', 'QR code');

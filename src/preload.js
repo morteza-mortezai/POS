@@ -395,7 +395,7 @@ contextBridge.exposeInMainWorld('electron', {
   deleteBackup: (folderPath) => ipcRenderer.invoke('backup:delete', folderPath),
   getBackupHistory: () => ipcRenderer.invoke('backup:get-history'),
   // The operating-system scheduler commands, with this machine's real paths in
-  // them. Backups only run while Posnic is open; this is how a shop that closes
+  // them. Backups only run while Ghazal is open; this is how a shop that closes
   // the till every evening still gets an overnight one.
   getScheduleInstructions: (options) => ipcRenderer.invoke('backup:schedule-instructions', options),
   

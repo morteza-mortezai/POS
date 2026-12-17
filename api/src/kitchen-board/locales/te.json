@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "ఇంటరాక్టివ్ వంటగది ప్రదర్శన",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "డిస్కనెక్ట్ చేయబడితే, షాప్ వై-ఫై మరియు POS కనెక్షన్ను తనిఖీ చేయండి. ఆర్డర్లు కనిపిస్తాయి, కానీ కనెక్ట్ అయ్యే వరకు చర్యలు పాజ్ చేస్తాయి.",
   "Install kitchen screen": "కిచెన్ స్క్రీన్ను ఇన్స్టాల్ చేయండి",
-  "Interactive Kitchen Display · Posnic": "ఇంటరాక్టివ్ కిచెన్ డిస్ప్లే · Posnic",
   "Interactive kitchen display settings": "ఇంటరాక్టివ్ వంటగది ప్రదర్శన అమరిక",
   "Item readiness updated": "అంశం సంసిద్ధత నవీకరించబడింది",
   "Item ready": "అంశం సిద్ధంగా ఉంది",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "పెండింగ్/వంట",
   "✓ Ready": "✓ సిద్ధంగా ఉంది",
   "✓✓ Served": "✓✓ వడ్డించారు",
-  "Take Away {number}": "టేక్అవుట్ {number}"
+  "Take Away {number}": "టేక్అవుట్ {number}",
+  "Interactive Kitchen Display · Ghazal": "ఇంటరాక్టివ్ కిచెన్ డిస్ప్లే · Ghazal"
 }

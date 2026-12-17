@@ -984,7 +984,7 @@ class KOTManager {
     for (let index = 0; index < jobs.length; index += 1) {
       const job = jobs[index];
       results.push(await this._deliverCopy(sale, jobs, index, 'bytes', () =>
-        this.hardware.sendRawToPrinter(job.name, layouts[index], `Posnic KOT #${kotNumber}` +
+        this.hardware.sendRawToPrinter(job.name, layouts[index], `Ghazal KOT #${kotNumber}` +
           (job.of > 1 ? ` (${job.copy}/${job.of})` : ''),
           { jobId: `kot:${requestId}:${index}` })));
     }

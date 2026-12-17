@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "इंटरैक्टिव किचन डिस्प्ले",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "यदि डिस्कनेक्ट किया गया है, तो शॉप वाई-फ़ाई और POS कनेक्शन की जांच करें। ऑर्डर दृश्यमान रहते हैं, लेकिन कनेक्ट होने तक कार्रवाइयां रुक जाती हैं।",
   "Install kitchen screen": "किचन स्क्रीन इंस्टॉल करें",
-  "Interactive Kitchen Display · Posnic": "इंटरेक्टिव किचन डिस्प्ले · Posnic",
   "Interactive kitchen display settings": "इंटरएक्टिव किचन डिस्प्ले सेटिंग्स",
   "Item readiness updated": "आइटम की तत्परता अपडेट की गई",
   "Item ready": "आइटम तैयार है",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "पेंड/कुकिंग",
   "✓ Ready": "✓ तैयार",
   "✓✓ Served": "✓✓ सर्व किया गया",
-  "Take Away {number}": "ले जाओ {number}"
+  "Take Away {number}": "ले जाओ {number}",
+  "Interactive Kitchen Display · Ghazal": "इंटरेक्टिव किचन डिस्प्ले · Ghazal"
 }

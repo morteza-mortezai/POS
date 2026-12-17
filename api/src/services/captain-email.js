@@ -73,8 +73,8 @@ async function start(req) {
     await delivery.transporter.sendMail({
       from: delivery.from,
       to: email,
-      subject: 'Verify your Posnic email address',
-      text: 'Your Posnic verification code is ' + code + '. It expires in 10 minutes.',
+      subject: 'Verify your Ghazal email address',
+      text: 'Your Ghazal verification code is ' + code + '. It expires in 10 minutes.',
     });
     const ready = await collection.updateOne(
       { _id: id, challenge, state: 'sending' },

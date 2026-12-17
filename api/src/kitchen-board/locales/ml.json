@@ -67,7 +67,6 @@
   "INTERACTIVE KITCHEN DISPLAY": "സംവേദനാത്മക അടുക്കള ഡിസ്",
   "If disconnected, check shop Wi-Fi and the POS connection. Orders remain visible, but actions pause until connected.": "വിച്ഛേദിക്കപ്പെട്ടാൽ, ഷോപ്പ് വൈഫൈ, കണക്ഷൻ എന്നിവ പരിശോധ POS ിക്കുക. ഓർഡറുകൾ ദൃശ്യമായി തുടരുന്നു, പക്ഷേ ബന്ധിപ്പിക്കുന്നതുവരെ പ്രവർത്തനങ്ങൾ താൽക്കാലികമായി നിർത്തുന്നു.",
   "Install kitchen screen": "അടുക്കള സ്ക്രീൻ ഇൻസ്റ്റാൾ ചെയ്യുക",
-  "Interactive Kitchen Display · Posnic": "ഇന്ററാക്ടീവ് അടുക്കള ഡിസ്പ്ലേ · Posnic",
   "Interactive kitchen display settings": "സംവേദനാത്മക അടുക്കള ഡിസ്പ്ലേ",
   "Item readiness updated": "ഇനം സന്നദ്ധത അപ്ഡേറ്റ്",
   "Item ready": "ഇനം തയ്യാറാണ്",
@@ -195,5 +194,6 @@
   "◷ Pending / cooking": "തീർപ്പുകൽ/പാചകം",
   "✓ Ready": "✓ റെഡി",
   "✓✓ Served": "✓✓ വിളമ്പി",
-  "Take Away {number}": "ടേക്ക്ഔട്ട് {number}"
+  "Take Away {number}": "ടേക്ക്ഔട്ട് {number}",
+  "Interactive Kitchen Display · Ghazal": "ഇന്ററാക്ടീവ് അടുക്കള ഡിസ്പ്ലേ · Ghazal"
 }
