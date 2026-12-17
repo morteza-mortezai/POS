@@ -648,9 +648,14 @@ PosnicPro.items = {
             var list = data.list || [];
             var stats = data.summary;
             var summary = $('#items_stock_summary').empty();
-            if (stats) [['Items',stats.total],['Inactive',stats.inactive],['No stock',stats.out],['Low stock',stats.low]].forEach(function (entry) {
-                $('<span>').text(entry[0]+' ').append($('<strong>').text(entry[1])).appendTo(summary);
-            });
+            if (stats) {
+                var t = PosnicPro.i18n.t;
+                [[t('lang_items', 'Items'), stats.total], [t('lang_inactive_2', 'Inactive'), stats.inactive],
+                    [t('lang_no_stock', 'No stock'), stats.out], [t('lang_low_stock', 'Low stock'), stats.low]]
+                    .forEach(function (entry) {
+                        $('<span>').text(entry[0] + ' ').append($('<strong>').text(entry[1])).appendTo(summary);
+                    });
+            }
             self._lastRows = list;
             if (!list.length) {
                 var filtered = PosnicPro.listFilter.activeCount('items') > 0;

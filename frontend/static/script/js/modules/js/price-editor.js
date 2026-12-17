@@ -213,11 +213,24 @@
       p.gridLoad(1);
     }, 250);
   };
-  var fields = {
-    selling_price: "Selling price",
-    company_price: "Cost price",
-    mrp_price: "MRP",
-  };
+  var priceFieldKeys = { selling_price: 1, company_price: 1, mrp_price: 1 };
+  function columnLabel(f) {
+    if (f === "selling_price") return t("lang_selling_price_2", "Selling price");
+    if (f === "company_price") return t("lang_cost_price_2", "Cost price");
+    if (f === "mrp_price") return t("lang_mrp", "MRP");
+    if (f === "unit") return t("lang_unit_title", "Unit");
+    return t("lang_sku_title", "SKU");
+  }
+  function matchingItemCount(total) {
+    var singular = total === 1;
+    var key = singular
+      ? "lang_price_matching_item_across_pages"
+      : "lang_price_matching_items_across_pages";
+    var english = singular
+      ? "{count} matching item across all pages"
+      : "{count} matching items across all pages";
+    return t(key, english).replace("{count}", String(total));
+  }
   var visible = {
     itemid: true,
     unit: true,
@@ -347,9 +360,7 @@
       $('<label class="d-block py-2">')
         .append(
           input,
-          document.createTextNode(
-            " " + (fields[f] || (f === "unit" ? "Unit" : "SKU")),
-          ),
+          document.createTextNode(" " + columnLabel(f)),
         )
         .appendTo(box);
     });
@@ -362,9 +373,7 @@
         return visible[f];
       })
       .forEach(function (f) {
-        head.append(
-          $("<th>").text(fields[f] || (f === "unit" ? "Unit" : "SKU")),
-        );
+        head.append($("<th>").text(columnLabel(f)));
       });
     $("#ps-grid-head").empty().append(head);
     var body = $("#ps-grid-body").empty();
@@ -378,7 +387,7 @@
         })
         .forEach(function (f) {
           var td = $("<td>").appendTo(tr);
-          if (!fields[f]) {
+          if (!priceFieldKeys[f]) {
             td.text(it[f] || "—");
             return;
           }
@@ -387,7 +396,7 @@
             '<input type="number" min="0" step="0.01" inputmode="decimal" class="form-control">',
           )
             .css({ minHeight: "44px", minWidth: "110px", maxWidth: "170px" })
-            .attr("aria-label", fields[f] + " for " + it.name)
+            .attr("aria-label", columnLabel(f) + " for " + it.name)
             .attr("data-price-field", f)
             .val(change ? change.value : number(it[f]));
           var old = $('<small class="d-block">').text(
@@ -635,11 +644,11 @@
     filter = "changes";
     var box = $("#ps-sheet-fields");
     if (!box.children().length)
-      Object.keys(fields).forEach(function (f) {
+      Object.keys(priceFieldKeys).forEach(function (f) {
         $('<label class="mr-3">')
           .append(
             $('<input type="checkbox">').val(f).prop("checked", !!visible[f]),
-            document.createTextNode(" " + fields[f]),
+            document.createTextNode(" " + columnLabel(f)),
           )
           .appendTo(box);
       });
@@ -685,7 +694,7 @@
                       "lang_no_products_match_filters",
                       "No products match these filters.",
                     )
-                  : r.data.total + (r.data.total === 1 ? " matching item across all pages" : " matching items across all pages")
+                  : matchingItemCount(r.data.total)
                 : "Could not count items",
             );
           }
@@ -919,7 +928,7 @@
       Object.keys(r.changes).forEach(function (f) {
         $("<div>")
           .text(
-            fields[f] +
+            columnLabel(f) +
               ": " +
               number(r.changes[f].old) +
               " → " +
@@ -1081,7 +1090,7 @@
               await api({
                 action: "download",
                 retryJobId: currentJob,
-                fields: Object.keys(fields).join(","),
+                fields: Object.keys(priceFieldKeys).join(","),
                 format: "xlsx",
               }),
             );

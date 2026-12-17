@@ -1,3 +1,22 @@
+function invT(key, english) {
+    return PosnicPro.i18n.t(key, english);
+}
+function invApply(root) {
+    if (PosnicPro.i18n && PosnicPro.i18n.apply && root) PosnicPro.i18n.apply(root);
+}
+function invTableHead(cells) {
+    var tr = $('<tr>');
+    cells.forEach(function (spec) {
+        if (!spec) {
+            tr.append($('<th>'));
+            return;
+        }
+        var th = $('<th>');
+        if (spec[2]) th.addClass(spec[2]);
+        tr.append(th.text(invT(spec[0], spec[1])));
+    });
+    return tr;
+}
 PosnicPro.inventorycounts = {
     esc: function (value) { return $('<span>').text(value == null ? '' : value).html(); },
     showDataTablePage: function () {
@@ -27,8 +46,12 @@ PosnicPro.inventorycounts = {
         PosnicPro.listFilter.request('inventorycounts', {url:'inventory-counts',data:params}, function (response) {
             var rows = response && response.data || [];
             if (!rows.length && PosnicPro.listFilter.activeCount('inventorycounts')) return list.text(PosnicPro.i18n.t('lang_no_count_worksheets_match_these_filters', 'No count worksheets match these filters.'));
-            if (!rows.length) return $('#inventory_counts_list').html('<div class="text-center p-4"><lang class="lang_no_stock_count_drafts_yet">No stock-count drafts yet.</lang><p class="mt-3 mb-0">Saved count drafts appear here. Starting an audit or saving spoilage does not create a worksheet.</p></div>');
-            $('#inventory_counts_list').html('<div class="table-responsive"><table class="table"><thead><tr><th><lang class="lang_created">Created</lang></th><th><lang class="lang_scope">Scope</lang></th><th><lang class="lang_userstatus">Status</lang></th><th></th></tr></thead><tbody>' + rows.map(function (row) { return '<tr><td>' + self.esc(moment(row.created_at).format('LLL')) + '</td><td>' + self.esc(row.scope || 'all') + '</td><td><span class="badge badge-primary-inverse">' + self.esc(row.status) + '</span></td><td class="text-right"><button class="btn btn-sm btn-primary-rgba inventory-count-open" data-id="' + self.esc(row._id) + '">Review</button></td></tr>'; }).join('') + '</tbody></table></div>');
+            if (!rows.length) {
+                $('#inventory_counts_list').html('<div class="text-center p-4"><lang class="lang_no_stock_count_drafts_yet">No stock-count drafts yet.</lang><p class="mt-3 mb-0">Saved count drafts appear here. Starting an audit or saving spoilage does not create a worksheet.</p></div>');
+                return invApply($('#inventory_counts_list')[0]);
+            }
+            var table = $('<div class="table-responsive">').append($('<table class="table">').append($('<thead>').append(invTableHead([['lang_created', 'Created'], ['lang_scope', 'Scope'], ['lang_userstatus', 'Status'], null]))).append($('<tbody>').html(rows.map(function (row) { return '<tr><td>' + self.esc(moment(row.created_at).format('LLL')) + '</td><td>' + self.esc(row.scope || 'all') + '</td><td><span class="badge badge-primary-inverse">' + self.esc(row.status) + '</span></td><td class="text-right"><button type="button" class="btn btn-sm btn-primary-rgba inventory-count-open" data-id="' + self.esc(row._id) + '">' + self.esc(invT('lang_review_title', 'Review')) + '</button></td></tr>'; }).join(''))));
+            $('#inventory_counts_list').empty().append(table);
         });
     },
     open: function (id) {
@@ -36,8 +59,10 @@ PosnicPro.inventorycounts = {
         PosnicPro.get('inventory-counts/' + encodeURIComponent(id), function (response) {
             var row = response && response.data;
             if (!row) return;
-            $('#inventory_count_detail').show().html('<h5><lang class="lang_count_worksheet">Count worksheet</lang></h5><p class="text-muted">Expected quantities are a snapshot. Entering and applying counted quantities will remain a separate reviewed inventory operation.</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th><lang class="lang_newitem_title">Item</lang></th><th><lang class="lang_sku_title">SKU</lang></th><th class="text-right"><lang class="lang_expected">Expected</lang></th><th class="text-right"><lang class="lang_counted">Counted</lang></th></tr></thead><tbody>' + (row.items || []).map(function (item) { return '<tr><td>' + self.esc(item.item_name) + '</td><td>' + self.esc(item.barcode_id || '—') + '</td><td class="text-right">' + self.esc(item.expected_quantity) + ' ' + self.esc(item.unit) + '</td><td class="text-right">—</td></tr>'; }).join('') + '</tbody></table></div>');
-            self.popup('inventory_count_detail','Count worksheet');
+            var detail = $('#inventory_count_detail').show().empty();
+            detail.append($('<h5>').text(invT('lang_count_worksheet', 'Count worksheet'))).append($('<p class="text-muted">').text('Expected quantities are a snapshot. Entering and applying counted quantities will remain a separate reviewed inventory operation.'));
+            detail.append($('<div class="table-responsive">').append($('<table class="table table-sm">').append($('<thead>').append(invTableHead([['lang_newitem_title', 'Item'], ['lang_sku_title', 'SKU'], ['lang_expected', 'Expected', 'text-right'], ['lang_counted', 'Counted', 'text-right']]))).append($('<tbody>').html((row.items || []).map(function (item) { return '<tr><td>' + self.esc(item.item_name) + '</td><td>' + self.esc(item.barcode_id || '—') + '</td><td class="text-right">' + self.esc(item.expected_quantity) + ' ' + self.esc(item.unit) + '</td><td class="text-right">—</td></tr>'; }).join('')))));
+            self.popup('inventory_count_detail', invT('lang_count_worksheet', 'Count worksheet'));
         });
     }
 };
@@ -152,7 +177,11 @@ PosnicPro.inventorycounts.loadMobile = function (after) {
         if (!after) root.empty();
         root.find('.mobile-inventory-more').remove();
         if (!r.rows.length && !root.find('tbody tr').length) return root.html('<div class="inventory-empty">' + self.esc(self.overviewTab==='all'?'No inventory activity yet.':self.overviewTab==='complete'?'No completed entries yet.':self.overviewTab==='cancelled'?'No cancelled entries.':'Nothing needs attention. Completed entries are in the Completed tab.') + '</div>');
-        if (!root.find('table').length) root.append('<div class="table-responsive"><table class="table inventory-table"><thead><tr><th><lang class="lang_activity_2">Activity</lang></th><th><lang class="lang_created">Created</lang></th><th class="text-right"><lang class="lang_items">Items</lang></th><th><lang class="lang_userstatus">Status</lang></th><th><span class="sr-only"><lang class="lang_review_title">Review</lang></span></th></tr></thead><tbody></tbody></table></div>');
+        if (!root.find('table').length) {
+            var head = invTableHead([['lang_activity_2', 'Activity'], ['lang_created', 'Created'], ['lang_items', 'Items', 'text-right'], ['lang_userstatus', 'Status']]);
+            head.append($('<th>').append($('<span class="sr-only">').text(invT('lang_review_title', 'Review'))));
+            root.append($('<div class="table-responsive">').append($('<table class="table inventory-table">').append($('<thead>').append(head)).append($('<tbody>'))));
+        }
         r.rows.forEach(function (row) {
             var tr = $('<tr>').appendTo(root.find('tbody')), icon = {count:'clipboard',receive:'truck',damage:'alert-triangle',loss:'minus-circle'}[row.mode] || 'package';
             var cell = $('<td>').appendTo(tr), operation = $('<div class="inventory-operation">').appendTo(cell);
@@ -183,7 +212,7 @@ PosnicPro.inventorycounts.openMobile = function (id) {
         if (!r.operationId) { root.append($('<p role="alert">').text(PosnicPro.i18n.t('lang_could_not_load_operation', 'Could not load operation.'))); root[0].scrollIntoView({block:'start'}); root.trigger('focus'); return; }
         $('<h5>').text(self.operationLabel(r.mode)).append(self.statusBadge(r.state)).appendTo(header);
         $('<p>').text(r.reason).appendTo(root);
-        var table = $('<table class="table inventory-table"><thead><tr><th><lang class="lang_newitem_title">Item</lang></th><th><lang class="lang_expected">Expected</lang></th><th><lang class="lang_quantity">Quantity</lang></th><th><lang class="lang_userstatus">Status</lang></th></tr></thead><tbody></tbody></table>').appendTo($('<div class="table-responsive">').appendTo(root));
+        var table = $('<table class="table inventory-table">').append($('<thead>').append(invTableHead([['lang_newitem_title', 'Item'], ['lang_expected', 'Expected'], ['lang_quantity', 'Quantity'], ['lang_userstatus', 'Status']]))).append($('<tbody>')).appendTo($('<div class="table-responsive">').appendTo(root));
         (r.lines || []).forEach(function (line) {
             var tr = $('<tr>').appendTo(table.find('tbody'));
             [line.name, line.expected / 1000, line.quantity / 1000, (r.applied || []).indexOf(line.itemId) >= 0 ? PosnicPro.i18n.t('lang_applied', 'Applied') : PosnicPro.i18n.t('lang_not_applied', 'Not applied')].forEach(function (value) { $('<td>').text(value).appendTo(tr); });
@@ -316,6 +345,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
             branches = await api({ url: 'items/priceSheet', method: 'POST', data: JSON.stringify({ action: 'branches' }) }); check();
             branches.forEach(function (b) { $('#audit_branch').append($('<option>').val(b.id).text(b.name)); }); $('#audit_branch').val(branch).parent().toggleClass('d-none', branches.length < 2).toggleClass('d-flex', branches.length > 1);
             await load();
+            invApply($('#inventory_count_detail')[0]);
             if (recountIds) $('#audit_status').text('Unresolved items only. Stock refreshed; enter the actual count again. Previous quantities have not been copied. The old entry remains in history.');
         } catch (e) { fail(e); }
     };
@@ -363,8 +393,8 @@ $(document).on('click', '.mobile-inventory-close', function () {
                 try{await load();auditPage=previousPage;render();}catch(e){fail(e);}
             });
         }else $('<p class="text-muted">').text(PosnicPro.i18n.t('lang_check_the_quantities_below_then_confirm_to', 'Check the quantities below, then confirm to update stock.')).appendTo(panel);
-        var table = $('<table class="table"><thead><tr><th><lang class="lang_product">Product</lang></th><th><lang class="lang_current">Current</lang></th><th><lang class="lang_addvariant_title">New</lang></th><th><lang class="lang_stock_adjust_reason">Reason</lang></th><th><lang class="lang_userstatus">Status</lang></th></tr></thead><tbody></tbody></table>').appendTo($('<div class="table-responsive">').appendTo(panel));
-        r.lines.forEach(function (l) { var tr = $('<tr>').appendTo(table.find('tbody')); [l.name,l.expected / 1000,l.quantity / 1000,l.reason,r.applied.includes(l.itemId) ? 'Applied' : r.state].forEach(function (v) { $('<td>').text(v).appendTo(tr); }); });
+        var table = $('<table class="table">').append($('<thead>').append(invTableHead([['lang_product', 'Product'], ['lang_current', 'Current'], ['lang_addvariant_title', 'New'], ['lang_stock_adjust_reason', 'Reason'], ['lang_userstatus', 'Status']]))).append($('<tbody>')).appendTo($('<div class="table-responsive">').appendTo(panel));
+        r.lines.forEach(function (l) { var tr = $('<tr>').appendTo(table.find('tbody')); [l.name, l.expected / 1000, l.quantity / 1000, l.reason, r.applied.includes(l.itemId) ? invT('lang_applied', 'Applied') : r.state].forEach(function (v) { $('<td>').text(v).appendTo(tr); }); });
         if (['prepared','applying'].includes(r.state)) panel.append($('<button id="audit_confirm" class="btn btn-primary">').text(r.approvalRequired ? PosnicPro.i18n.t('lang_approve_adjustments', 'Approve adjustments') : PosnicPro.i18n.t('lang_confirm_adjustments', 'Confirm adjustments')));
         panel.append(' ').append($('<button id="audit_report" class="btn btn-outline-primary">').text(PosnicPro.i18n.t('lang_download_results', 'Download results')));
         if (r.state === 'conflict') {
@@ -429,7 +459,15 @@ $(document).on('click', '.mobile-inventory-close', function () {
     }
     function error(e){$('#sp_status').text(e.message);}
     async function run(fn){if(busy)return;busy=true;$('#spoilage_panel button').prop('disabled',true);try{await fn();}catch(e){error(e);}finally{busy=false;$('#spoilage_panel button').prop('disabled',false);$('#sp_prev').prop('disabled',historyPage===0);$('#sp_more').prop('disabled',!next);}}
-    function table(headers,rows){var wrap=$('<div class="table-responsive">'),t=$('<table class="table table-sm">').appendTo(wrap),h=$('<tr>').appendTo($('<thead>').appendTo(t)),b=$('<tbody>').appendTo(t);headers.forEach(function(v){$('<th>').text(v).appendTo(h);});rows.forEach(function(row){var tr=$('<tr>').appendTo(b);row.forEach(function(v){$('<td>').text(v==null?'—':v).appendTo(tr);});});return wrap;}
+    function table(headers, rows) {
+        var wrap = $('<div class="table-responsive">'), t = $('<table class="table table-sm">').appendTo(wrap), h = $('<tr>').appendTo($('<thead>').appendTo(t)), b = $('<tbody>').appendTo(t);
+        headers.forEach(function (spec) {
+            var label = Array.isArray(spec) ? invT(spec[0], spec[1]) : spec;
+            $('<th>').text(label).appendTo(h);
+        });
+        rows.forEach(function (row) { var tr = $('<tr>').appendTo(b); row.forEach(function (v) { $('<td>').text(v == null ? '—' : v).appendTo(tr); }); });
+        return wrap;
+    }
     function query(){return 'from='+encodeURIComponent($('#sp_period').data('from')||'')+'&to='+encodeURIComponent($('#sp_period').data('to')||'')+'&status='+encodeURIComponent($('#sp_state').val()||'')+'&q='+encodeURIComponent($('#sp_search').val()||'');}
     function download(r){var u=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64),function(v){return v.charCodeAt(0);})]));var a=document.createElement('a');a.href=u;a.download=r.filename;a.click();setTimeout(function(){URL.revokeObjectURL(u);},1000);}
     async function load(direction){
@@ -439,7 +477,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
         info=await request('inventory-counts/spoilage?'+query()+'&limit=25'+(historyCursors[historyPage]?'&after='+historyCursors[historyPage]:''));next=info.next;
         $('#sp_new').toggle(info.canWrite);
         var root=$('#sp_list').empty(), body=$('<tbody>');
-        var grid=$('<table class="table"><thead><tr><th><lang class="lang_reference_title">Reference</lang></th><th><lang class="lang_date_title">Date</lang></th><th><lang class="lang_userstatus">Status</lang></th><th><lang class="lang_entered_by">Entered by</lang></th><th><lang class="lang_next_step">Next step</lang></th><th></th></tr></thead></table>').append(body);
+        var grid = $('<table class="table">').append($('<thead>').append(invTableHead([['lang_reference_title', 'Reference'], ['lang_date_title', 'Date'], ['lang_userstatus', 'Status'], ['lang_entered_by', 'Entered by'], ['lang_next_step', 'Next step'], null]))).append(body);
         $('<div class="table-responsive">').append(grid).appendTo(root);
         info.rows.forEach(function(d){var row=$('<tr>').appendTo(body);
             [d.reference,d.occurredOn,outcome(d),d.createdByName,nextStep(d)].forEach(function(v){$('<td>').text(v).appendTo(row);});
@@ -485,7 +523,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
         $('#inventory_count_detail').show().html('<section id="spoilage_panel"><div class="d-none justify-content-between align-items-center mb-3"><label for="sp_branch" class="mb-0"><lang class="lang_branch">Branch</lang></label><select id="sp_branch" aria-label="Spoilage branch" data-t-aria-label="lang_spoilage_branch" class="form-control" style="width:170px"></select></div><div class="d-flex flex-wrap align-items-center mb-3" style="gap:8px"><button id="sp_period" type="button" class="btn btn-outline-primary dropdown-toggle" aria-label="Spoilage date range" data-t-aria-label="lang_spoilage_date_range"><i class="feather icon-calendar mr-1" aria-hidden="true"></i><span></span></button><select id="sp_state" aria-label="Entry status" data-t-aria-label="lang_entry_status" class="form-control" style="width:170px"><option value="" data-t="lang_all_statuses">All statuses</option></select><input id="sp_search" aria-label="Find spoilage product" data-t-aria-label="lang_find_spoilage_product" placeholder="Product / SKU / reference" data-t-placeholder="lang_product_sku_reference" class="form-control" style="width:220px"><button id="sp_filter" class="btn btn-outline-primary"><lang class="lang_filter">Filter</lang></button><button id="sp_export" class="btn btn-outline-primary"><lang class="lang_excel">Excel</lang></button><button id="sp_new" class="btn btn-primary"><lang class="lang_new_entry_2">New entry</lang></button></div><small id="sp_status" role="status"></small><div id="sp_list" class="my-3"></div><div id="sp_paging" class="d-flex align-items-center justify-content-between"><span id="sp_page_info" role="status"></span><div><button id="sp_prev" class="btn btn-outline-primary"><lang class="lang_previous">Previous</lang></button> <button id="sp_more" class="btn btn-outline-primary"><lang class="lang_next">Next</lang></button></div></div><div id="sp_detail" class="mt-3"></div></section>');
         mountPeriod();
         Object.keys(labels).forEach(function(k){$('#sp_state').append($('<option>').val(k).text(labels[k]));});
-        try{var branches=await request('items/priceSheet','POST',{action:'branches'});branches.forEach(function(b){$('#sp_branch').append($('<option>').val(b.id).text(b.name));});$('#sp_branch').val(branch).parent().toggleClass('d-none', branches.length < 2).toggleClass('d-flex', branches.length > 1);await load();}catch(e){error(e);}
+        try{var branches=await request('items/priceSheet','POST',{action:'branches'});branches.forEach(function(b){$('#sp_branch').append($('<option>').val(b.id).text(b.name));});$('#sp_branch').val(branch).parent().toggleClass('d-none', branches.length < 2).toggleClass('d-flex', branches.length > 1);invApply($('#inventory_count_detail')[0]);await load();}catch(e){error(e);}
     };
     function collect(){
         selected.forEach(function(l){var tr=$('#sp_entry_rows tr[data-id="'+l.itemId+'"]');l.text=tr.find('.sp_qty').val();l.reason=tr.find('.sp_reason').val();l.remarks=tr.find('.sp_remarks').val();});
@@ -525,7 +563,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
 <p class="text-muted">Add products or upload a completed spoilage sheet. Review before saving; importing does not change stock.</p>
 <div id="sp_picker" class="sp-picker" style="display:none"><div class="sp-picker-tools"><input id="sp_product_search" placeholder="Search name, SKU or barcode" data-t-placeholder="lang_search_name_sku_or_barcode" aria-label="Search products" data-t-aria-label="lang_search_products" class="form-control"><select id="sp_product_category" aria-label="Category" data-t-aria-label="lang_newcategory_title" class="form-control"><option value="" data-t="lang_all_categories">All categories</option></select><button id="sp_picker_close" class="btn btn-link"><lang class="lang_done_selecting">Done selecting</lang></button></div><div class="table-responsive sp-results"><table class="table table-sm"><thead><tr><th><lang class="lang_sku_title">SKU</lang></th><th><lang class="lang_product">Product</lang></th><th><lang class="lang_unit_title">Unit</lang></th><th><lang class="lang_available">Available</lang></th><th></th></tr></thead><tbody id="sp_product_results"></tbody></table></div><div class="sp-picker-tools"><small id="sp_product_status" role="status"></small><button id="sp_product_more" class="btn btn-outline-primary" hidden><lang class="lang_load_more">Load more</lang></button></div></div>
 <h6 class="mt-3">Selected products · review quantities</h6><div class="table-responsive"><table class="table table-sm"><thead><tr><th><lang class="lang_product">Product</lang></th><th><lang class="lang_unit_title">Unit</lang></th><th><lang class="lang_available">Available</lang></th><th><lang class="lang_spoiled">Spoiled</lang></th><th><lang class="lang_stock_adjust_reason">Reason</lang></th><th><lang class="lang_remarks_optional">Remarks (optional)</lang></th><th></th></tr></thead><tbody id="sp_entry_rows"></tbody></table></div><p id="sp_import_status" role="status"></p><p class="text-muted"><lang class="lang_enter_the_quantity_lost_not_the_remaining">Enter the quantity lost, not the remaining stock.</lang></p><div class="d-flex" style="gap:8px"><button id="sp_save" class="btn btn-primary"><lang class="lang_save_update_stock">Save &amp; update stock</lang></button><button id="sp_close" class="btn btn-link"><lang class="lang_close_title">Close</lang></button></div>`);
-        $('#sp_date').val(draft.occurredOn);renderEntryRows();
+        $('#sp_date').val(draft.occurredOn);renderEntryRows();invApply($('#sp_detail')[0]);
         var after; do {var page=await request('inventory-counts/catalogue?kind=categories'+(after?'&after='+after:''));page.rows.forEach(function(c){$('#sp_product_category').append($('<option>').val(c.id).text(c.name));});after=page.next;}while(after);
         await matches(false);
     }
@@ -564,7 +602,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
                 var history=await request('inventory-counts/spoilage/'+encodeURIComponent(d.id)+'?view=audit');
                 if(!auditPanel[0].isConnected)return;
                 auditPanel.empty();
-                if((history.audit||[]).length)auditPanel.append(table(['Action','User','Time','Remarks'],history.audit.map(function(a){return [a.action,a.user,new Date(a.at).toLocaleString(),a.note];})));
+                if((history.audit||[]).length)auditPanel.append(table([['lang_action','Action'],['lang_newuser_title','User'],['lang_desktop_time','Time'],['lang_remarks','Remarks']],history.audit.map(function(a){return [a.action,a.user,new Date(a.at).toLocaleString(),a.note];})));
                 else auditPanel.append($('<p class="text-muted">').text(PosnicPro.i18n.t('lang_no_records','No Records')));
                 auditLoaded=true;
             }catch(e){auditPanel.empty().append($('<p role="alert" class="text-danger">').text(e.message));}
@@ -572,7 +610,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
         }
         detailsTab.on('click',function(){selectTab(false);});auditTab.on('click',function(){selectTab(true);});
         tabs.on('keydown','button',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();var audit=this===detailsTab[0];(audit?auditTab:detailsTab).trigger('focus');selectTab(audit);}});
-        root.append(table(['SKU','Product','Unit','Recorded','Applied','Estimated cost','Reason','Remarks'],d.lines.map(function(l){return [l.sku,l.name,l.unit,(l.quantity/1000).toFixed(3),(d.applied||[]).includes(l.itemId)?(l.quantity/1000).toFixed(3):'0.000',l.estimatedValue==null?'Unknown':l.estimatedValue.toFixed(2),l.reason,l.remarks];})));
+        root.append(table([['lang_sku_title','SKU'],['lang_product','Product'],['lang_unit_title','Unit'],['lang_recorded','Recorded'],['lang_applied','Applied'],['lang_estimated_cost','Estimated cost'],['lang_stock_adjust_reason','Reason'],['lang_remarks','Remarks']],d.lines.map(function(l){return [l.sku,l.name,l.unit,(l.quantity/1000).toFixed(3),(d.applied||[]).includes(l.itemId)?(l.quantity/1000).toFixed(3):'0.000',l.estimatedValue==null?invT('lang_unknown','Unknown'):l.estimatedValue.toFixed(2),l.reason,l.remarks];})));
         var known=d.lines.reduce(function(n,l){return n+(l.estimatedValue||0);},0),unknown=d.lines.filter(function(l){return l.estimatedValue==null;}).length;
         var quantities={};d.lines.forEach(function(l){quantities[l.unit]=(quantities[l.unit]||0)+l.quantity;});
         $('<p>').text('Recorded quantity: '+Object.keys(quantities).map(function(unit){return (quantities[unit]/1000).toFixed(3)+' '+unit;}).join(' · ')).appendTo(root);

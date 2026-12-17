@@ -263,11 +263,12 @@ PosnicPro.stocklogs = {
                 $('#stocklogs_list_paging').html('');
                 return;
             }
+            var t = PosnicPro.i18n.t;
             var html = '<div class="table-responsive"><table class="table table-borderless">'
-                + '<thead><tr><th><lang class="lang_newitem_title">Item</lang></th><th><lang class="lang_movement">Movement</lang></th><th class="il-col-ref"><lang class="lang_reference_title">Reference</lang></th>'
-                + '<th class="il-col-by"><lang class="lang_by">By</lang></th><th class="il-col-date"><lang class="lang_date_title">Date</lang></th>'
-                + '<th class="text-right il-col-bal"><lang class="lang_opening_2">Opening</lang></th><th class="text-right"><lang class="lang_change">Change</lang></th>'
-                + '<th class="text-right il-col-bal"><lang class="lang_closing_2">Closing</lang></th></tr></thead><tbody>';
+                + '<thead><tr><th>' + t('lang_newitem_title', 'Item') + '</th><th>' + t('lang_movement', 'Movement') + '</th><th class="il-col-ref">' + t('lang_reference_title', 'Reference') + '</th>'
+                + '<th class="il-col-by">' + t('lang_by', 'By') + '</th><th class="il-col-date">' + t('lang_date_title', 'Date') + '</th>'
+                + '<th class="text-right il-col-bal">' + t('lang_opening_2', 'Opening') + '</th><th class="text-right">' + t('lang_change', 'Change') + '</th>'
+                + '<th class="text-right il-col-bal">' + t('lang_closing_2', 'Closing') + '</th></tr></thead><tbody>';
             list.forEach(function (r) {
                 var n = PosnicPro.stocklogs.change(r);
                 var note = r.note ? '<div class="q-muted" style="font-size:11.5px; white-space:normal;">' + esc(r.note) + '</div>' : '';
