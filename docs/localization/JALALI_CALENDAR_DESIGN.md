@@ -1,104 +1,76 @@
 # Jalali (Shamsi) calendar design
 
-**Status:** Posnic uses **Gregorian** dates in storage and predominantly **Gregorian display** via Moment.js and branch `client_dateformat`. **Jalali is not implemented.**
+**Status (Ghazal):** Jalali **presentation and input** implemented. Storage and API contracts remain **Gregorian UTC instants**.
 
 ## Current date/time behavior
 
 ### Storage
 
-- MongoDB **Date** fields (UTC instant) on documents — e.g. `created_date`, sale timestamps.
-- Business-day logic uses branch timezone via `api/src/utils/date-preference.js` and `api/src/utils/trading-day.js` (**NEEDS full read** when implementing fiscal calendars).
+- MongoDB **Date** fields (UTC instant) on documents — unchanged.
+- Business-day logic uses branch timezone via `api/src/utils/date-preference.js` and `api/src/utils/trading-day.js`.
 
 ### Display configuration
 
-`branch.client_dateformat` (default `dd/mm/yyyy`) maps to MongoDB `$dateToString` patterns:
+Upstream Posnic `branch.client_dateformat` still controls Gregorian order for non-`fa` locales. When `PosnicPro.dates.useJalali()` is true, list and detail formatting goes through `PosnicPro.convertDate()` → Jalali via `api/src/utils/jalali.js`.
 
-| Setting value | Mongo format |
-|---------------|----------------|
-| `dd/mm/yyyy` | `%d/%m/%Y` |
-| `yyyy/mm/dd` | `%Y/%m/%d` |
-| `mm/dd/yyyy` | `%m/%d/%Y` |
-
-Timezone: `branch.time_zone`, default **`Asia/Kolkata`** if unset (`date-preference.js`).
+Timezone: `branch.time_zone`; Iranian installs default **`Asia/Tehran`** via install regional helpers.
 
 ### Frontend pickers and reports
 
-- Widespread **`moment(…).tz(timeZone).format('YYYY/MM/DD LT')`** in reports and sales history.
-- Date range widgets: `daterangepicker` + `moment` in `report_sales.js` and peers.
-- Some hard-coded **`en-IN`** `toLocaleDateString` in `sales.js` (quotations).
+| UI                                 | Ghazal (`fa`)                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Sale / purchase / expense datetime | `jalali-datepicker.js` on `.commonDate` / `.commonEditDate`                                    |
+| Dashboard + report range buttons   | `daterangepicker` (Gregorian selection grid) + Jalali captions via `jalali-daterangepicker.js` |
+| Native `input[type=date]`          | Proxied to Jalali text + picker (`enhanceDateInputs`)                                          |
 
 ### Receipts / PDF
 
-Formatted at render time from timestamps — follow branch date order, still Gregorian.
+Still formatted from timestamps at render time. Receipt Jalali strings are a follow-up at bill-payload boundaries (see risks below).
 
 ---
 
-## Design goal for Ghazal
+## Architecture
 
-Operators see **Jalali** dates in UI, filters, and printed documents suitable for Iran, while **storage remains UTC instants** (no Jalali-string primary keys in MongoDB).
+| Layer                 | Format                                        |
+| --------------------- | --------------------------------------------- |
+| DB                    | `Date` UTC                                    |
+| API JSON              | ISO-8601 / existing `string_date` (Gregorian) |
+| UI input/display      | Jalali via `PosnicPro.dates`                  |
+| Report filters (wire) | `YYYY/MM/DD h:mm A` Gregorian (unchanged)     |
 
-## Recommended architecture (proposed)
+### Library choice
 
-### 1. Presentation layer only
+**`jalaali-js`** for calendar math; **`moment-timezone`** (already bundled) for branch offsets. No second calendar dependency.
 
-| Layer | Format |
-|-------|--------|
-| DB | `Date` UTC |
-| API JSON | ISO-8601 strings (unchanged) |
-| UI input/display | Jalali via dedicated library |
-| Reports SQL/aggregation | Still bucket by **business timezone**; label buckets in Jalali |
+Rationale: small MIT module, works in Node and Electron, no coupling to deprecated `moment-jalaali` maintenance.
 
-### 2. Library choice
-
-**NEEDS INVESTIGATION:** add dependency (e.g. `jalaali-js`, `moment-jalaali`, or modern `Intl` Persian calendar if target Electron Chromium supports `calendar: 'persian'`).
-
-Constraints:
-
-- Match existing **moment-timezone** usage or migrate incrementally.
-- Bundle size acceptable for desktop offline.
-
-### 3. Settings model extension (future)
+### Settings model extension (future)
 
 Possible branch fields:
 
-- `calendar_system`: `gregorian` | `jalali` (Ghazal default `jalali`)
-- Keep `client_dateformat` for separator order or deprecate in favor of locale-driven format
+- `calendar_system`: `gregorian` | `jalali` (Ghazal default `jalali` for `fa`)
 
-Do **not** change `client_dateformat` meaning without migration — synced to other tills.
-
-### 4. Date picker UX
-
-- Dual display (Jalali primary, Gregorian hint) optional for transition.
-- Fiscal reports: "Month of Farvardin 1404" titles.
-
-### 5. Server-side reporting
-
-`date-preference.js` should gain Jalali **label** formatters used only in response DTOs, not in `$dateToString` unless using a conversion pipeline in application code.
-
-### 6. Print / receipt
-
-Thermal and A4 templates need Jalali formatted strings generated once in bill payload to keep reprints stable.
+`client_dateformat` remains for LTR locales and sync compatibility.
 
 ---
 
 ## Risks
 
-| Risk | Mitigation |
-|------|------------|
-| Filter off-by-one near midnight Tehran | Centralize timezone (`Asia/Tehran`) for Iranian branches |
-| Synced branches in different calendar settings | Per-branch setting; cache in UI |
-| Excel export with Jalali strings | Separate columns: `date_iso`, `date_jalali` |
-| Legal/tax filings | May still require Gregorian — export both |
+| Risk                                   | Mitigation                                                          |
+| -------------------------------------- | ------------------------------------------------------------------- |
+| Filter off-by-one near midnight Tehran | `formatJalaliDate` / `gregorianDateFromJalali` use branch zone      |
+| Range picker grid still Gregorian      | Documented; captions/tooltips Jalali; full Jalali grid is follow-up |
+| Excel export                           | Prefer ISO column + optional Jalali label column                    |
+| Receipt reprints                       | Generate Jalali label once in payload when implemented              |
 
 ---
 
-## Testing recommendations
+## Testing
 
-- Unit: Tehran midnight boundary, DST (Iran abolished DST — verify policy)
-- UI: month picker navigation, report range spanning year boundary (Esfand ↔ Farvardin)
-- Regression: existing `date-preference.test.js` if present; add Jalali cases
+- `api/tests/unit/utils/jalali.test.js` — conversion, leap years, digit normalization
+- `tests/jalali-dates.test.js` — shared module smoke tests
 
 ## Related documents
 
+- [PERSIAN_DATE_PICKER_GUIDE.md](PERSIAN_DATE_PICKER_GUIDE.md)
 - [IRANIAN_NUMBER_FORMATTING.md](IRANIAN_NUMBER_FORMATTING.md)
-- [../product/IRAN_MARKET_REQUIREMENTS.md](../product/IRAN_MARKET_REQUIREMENTS.md)

@@ -4535,7 +4535,7 @@ PosnicPro.sales.addSale = {
                     customer_gst_type: $('#sales_new_customer_gst_type').val(),
                     customer_gst_number: $('#sales_new_customer_gst_number').val(),
                     sales_total_company_price: TotalCompanyPrice,
-                    date: $('#time-format').val(),
+                    date: PosnicPro.dates.fieldApiValue($('#time-format')),
                     tax: parseFloat(String($("#tax").text() || '').replace(/,/g, '')),
                     payment_descriptiondiscount: String($("#discount_sale_amount").text() || '').replace(/,/g, ''),
                     payment_mode: payment_mode_val,
@@ -4998,7 +4998,7 @@ PosnicPro.sales.editSale = {
             var data = {
                 sale_process: process_status,
                 return_register_id: PosnicPro.sales.saleRegisterId(),
-                date: $('#time-format').val(),
+                date: PosnicPro.dates.fieldApiValue($('#time-format')),
                 sales_id: SalesDocumentId,
                 alternative_id: PosnicPro.sales.salesId,
                 addInventory: false,
@@ -5193,7 +5193,7 @@ PosnicPro.sales.editSale = {
             
             var dataEdit = {
                 sale_process: sale_process,
-                date: $('#time-format').val(),
+                date: PosnicPro.dates.fieldApiValue($('#time-format')),
                 sales_sub_total: editSalesSubTotal,
                 sales_total: $("#grand_total").val(),
                 customer_id: $('#sales_new_customer_id').val(),
@@ -5554,7 +5554,7 @@ PosnicPro.sales.holdSale = {
                 customer_gst_type: $('#sales_new_customer_gst_type').val(),
                 customer_gst_number: $('#sales_new_customer_gst_number').val(),
                 sales_total_company_price: TotalCompanyPrice,
-                date: $('#time-format').val(),
+                date: PosnicPro.dates.fieldApiValue($('#time-format')),
                 tax: parseFloat(String($("#tax").text() || '').replace(/,/g, '')),
                 discount: String($("#discount_sale_amount").text() || '').replace(/,/g, ''),
                 payment_mode: '',
@@ -10046,7 +10046,7 @@ PosnicPro.quotes = {
             return;
         }
         var shown = rows;
-        var d = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : '-'; };
+        var d = function (v) { return v ? PosnicPro.convertDate(new Date(v)) : '-'; };
         var html = '<div class="table-responsive"><table class="table table-borderless">'
             + '<thead><tr>'
             + '<th><lang class="lang_quote">Quote #</lang></th><th><lang class="lang_newcustomer_title">Customer</lang></th><th class="q-col-date"><lang class="lang_date_title">Date</lang></th><th class="q-col-valid"><lang class="lang_valid_till">Valid till</lang></th>'
@@ -10176,7 +10176,7 @@ PosnicPro.quotes = {
             var money = PosnicPro.quotes._money;
             var open = ['open', 'draft', 'sent'].indexOf(q.status) !== -1;
             var taxLabel = PosnicPro.local.get('gst_action') === 'enable' ? PosnicPro.i18n.t('lang_gstin', 'GSTIN') : PosnicPro.i18n.t('lang_tax_id', 'Tax ID');
-            var d = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : ''; };
+            var d = function (v) { return v ? PosnicPro.convertDate(new Date(v)) : ''; };
             /* Inline-editable field: contenteditable on an open quote,
                plain text once converted or cancelled. */
             var ed = function (f, val, ph) {
@@ -10934,7 +10934,7 @@ PosnicPro.quotes = {
                 var tail = extras.length ? ' ' + extras.join('; ') + '.' : '';
                 if (lapsed) {
                     PosnicPro.alert('warning', 'Quote ' + (q.quote_id || '') + ' lapsed on '
-                        + new Date(q.valid_until).toLocaleDateString('en-IN')
+                        + PosnicPro.convertDate(new Date(q.valid_until))
                         + ' - items loaded at today\'s prices. Quoted total was '
                         + Number(q.total || 0).toFixed(2) + '.'
                         + (customCount ? ' ' + customCount + ' custom line(s) stay on the quote.' : ''));
@@ -11079,7 +11079,7 @@ PosnicPro.quotes = {
         var openWa = function (msg) { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
         var head = 'Quotation ' + (q.quote_id || '') + ' from ' + shop
             + '\nTotal: ' + Number(q.total || 0).toFixed(2)
-            + (q.valid_until ? '\nValid till ' + new Date(q.valid_until).toLocaleDateString('en-IN') : '');
+            + (q.valid_until ? '\nValid till ' + PosnicPro.convertDate(new Date(q.valid_until)) : '');
         // link-first: the message carries the PDF's URL; servers without S3
         // fall back to the text summary, same as before
         PosnicPro.quotes.shareLink(function (url) {
@@ -12955,12 +12955,16 @@ PosnicPro.sales.applySaleDateLock = function () {
     if (PosnicPro.local.get('allow_sale_date_edit') !== 'false') { return; }
     try {
         var tz = PosnicPro.timeZone();
-        var now = moment(new Date()).tz(tz).format('YYYY/MM/DD hh:mm A');
         var $d = $('#time-format');
         if ($d.data('datepicker') && typeof $d.data('datepicker').destroy === 'function') {
             $d.data('datepicker').destroy();
         }
-        $d.removeClass('commonDate').off('click').val(now)
+        if (PosnicPro.dates && PosnicPro.dates.useJalali && PosnicPro.dates.useJalali()) {
+            PosnicPro.dates.setFieldFromInstant($d, moment(new Date()).tz(tz).toDate());
+        } else {
+            $d.val(moment(new Date()).tz(tz).format('YYYY/MM/DD hh:mm A'));
+        }
+        $d.removeClass('commonDate').off('click')
             .attr('readonly', true).css({ 'pointer-events': 'none' });
     } catch (e) { /* fail open: leave the date editable */ }
 };

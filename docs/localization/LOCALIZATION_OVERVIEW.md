@@ -31,7 +31,7 @@ Upstream contributor guide: [TRANSLATING.md](../TRANSLATING.md).
 | RTL document direction                                   | **Yes** — `fa` ∈ `PosnicPro.i18n._rtl`                                                                                                                                                               |
 | Receipt proof sample                                     | `tests/fixtures/receipt-languages.json` includes `fa`                                                                                                                                                |
 | Dedicated Noto Persian font in `src/fonts/manifest.json` | **No** — Arabic Noto used for RTL receipts per RECEIPT-LANGUAGES.md                                                                                                                                  |
-| Jalali calendar                                          | **Not implemented**                                                                                                                                                                                  |
+| Jalali calendar                                          | **Ghazal:** `PosnicPro.dates` + pickers when UI language is `fa` — [JALALI_CALENDAR_DESIGN.md](JALALI_CALENDAR_DESIGN.md), [PERSIAN_DATE_PICKER_GUIDE.md](PERSIAN_DATE_PICKER_GUIDE.md)              |
 | Toman / IRR display policy                               | **Ghazal:** store/display **Toman** (`currency_amount_unit`, `formatMoney`) — [MONETARY_AUDIT.md](MONETARY_AUDIT.md)                                                                                 |
 
 ## Translation key conventions

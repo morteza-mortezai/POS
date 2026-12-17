@@ -1,0 +1,108 @@
+.jalali-datepicker-popup {
+  position: absolute;
+  z-index: 11000;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  padding: 8px 10px 10px;
+  direction: rtl;
+  text-align: center;
+  min-width: 260px;
+}
+
+.jalali-dp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.jalali-dp-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.jalali-dp-prev,
+.jalali-dp-next {
+  border: none;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 8px;
+  color: #4eb5e6;
+}
+
+.jalali-dp-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  font-size: 0.75rem;
+  color: #666;
+  margin-bottom: 4px;
+}
+
+.jalali-dp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.jalali-dp-cell {
+  border: none;
+  background: transparent;
+  padding: 6px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.jalali-dp-cell:hover:not(.jalali-dp-disabled):not(.jalali-dp-empty) {
+  background: #e8f6fc;
+}
+
+.jalali-dp-selected {
+  background: #4eb5e6 !important;
+  color: #fff;
+}
+
+.jalali-dp-today:not(.jalali-dp-selected) {
+  border: 1px solid #4eb5e6;
+}
+
+.jalali-dp-disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.jalali-dp-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  gap: 6px;
+}
+
+.jalali-dp-time {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 6px 0;
+  direction: rtl;
+}
+
+.jalali-dp-time label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.jalali-daterange-active .calendar-table th.month {
+  font-family: inherit;
+}
+
+html[dir='rtl'] .jalali-datepicker-popup {
+  text-align: center;
+}

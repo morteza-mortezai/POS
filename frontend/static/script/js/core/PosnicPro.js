@@ -231,10 +231,17 @@ PosnicPro = {
         var daterange = $('#view_' + module + '_daterange').val();
 
         if (daterange !== '') {
-            var fields = daterange.split('-');
-            var start_date = fields[0];
-            var end_date = fields[1];
-            data['updated_date'] = { '$gte': start_date, '$lte': end_date };
+            var rangeParsed = PosnicPro.dates && PosnicPro.dates.parseRangeInput
+                ? PosnicPro.dates.parseRangeInput(daterange)
+                : null;
+            if (rangeParsed) {
+                data['updated_date'] = { '$gte': rangeParsed.start, '$lte': rangeParsed.end };
+            } else {
+                var fields = daterange.split('-');
+                var start_date = fields[0];
+                var end_date = fields[1];
+                data['updated_date'] = { '$gte': start_date, '$lte': end_date };
+            }
         }
         if (value !== '') {
             var trimmedValue = value.trim();
@@ -4031,6 +4038,10 @@ PosnicPro = {
     },
 
     commonDate: function () {
+        if (PosnicPro.dates && PosnicPro.dates.useJalali && PosnicPro.dates.useJalali()) {
+            PosnicPro.dates.initCommonDateFields();
+            return;
+        }
         let timeZone = PosnicPro.timeZone();
         let dateTime = new Date();
         let currentDateTimeCentralTimeZone = moment(dateTime).tz(timeZone).format('YYYY/MM/DD hh:mm A');
@@ -4101,6 +4112,14 @@ PosnicPro = {
     commonEditDate: function (date) {
         $('#receiving_add_date,#time-format,#expenses_date').removeClass('commonDate');
         $('#receiving_add_date,#time-format,#expenses_date').addClass('commonEditDate');
+        if (PosnicPro.dates && PosnicPro.dates.useJalali && PosnicPro.dates.useJalali()) {
+            var seed = date instanceof Date ? date : new Date(date);
+            $('#receiving_add_date,#time-format,#expenses_date').each(function () {
+                $(this).data('gregorianDate', seed);
+            });
+            PosnicPro.dates.initCommonDateFields();
+            return;
+        }
         var currentDateTimeCentralTimeZone = moment(date).format('YYYY/MM/DD hh:mm A');
 
         var timeZone = PosnicPro.timeZone();
@@ -4123,7 +4142,30 @@ PosnicPro = {
     },
 
     convertDate: function (date) {
-        
+        if (PosnicPro.dates && PosnicPro.dates.useJalali && PosnicPro.dates.useJalali()) {
+            var tzJ = PosnicPro.timeZone();
+            var withTimeJ = PosnicPro.local.get('timeformat') === 'enable';
+            var src = date;
+            if (!(src instanceof Date) && typeof src !== 'number' && typeof src === 'string') {
+                var stampJ = src.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap])\.?m\.?$/i);
+                if (stampJ) {
+                    var hhJ = parseInt(stampJ[4], 10) % 12;
+                    if (/p/i.test(stampJ[7])) { hhJ += 12; }
+                    src = new Date(
+                        parseInt(stampJ[3], 10), parseInt(stampJ[1], 10) - 1, parseInt(stampJ[2], 10),
+                        hhJ, parseInt(stampJ[5], 10), parseInt(stampJ[6] || '0', 10));
+                } else {
+                    var mj = moment(src, [moment.ISO_8601, 'YYYY/MM/DD hh:mm A', 'YYYY/MM/DD', 'DD/MM/YYYY', 'MM/DD/YYYY'], false);
+                    if (mj.isValid()) src = mj.tz(tzJ).toDate();
+                }
+            }
+            if (src instanceof Date || typeof src === 'number') {
+                return withTimeJ
+                    ? PosnicPro.dates.formatJalaliDateTime(src, { timeZone: tzJ, persianDigits: true })
+                    : PosnicPro.dates.formatJalaliDate(src, { timeZone: tzJ, persianDigits: true });
+            }
+        }
+
         var dateformatsets = PosnicPro.local.get("dateformatset");
         var formatData = '';
         if (dateformatsets === "yyyy/mm/dd") {
@@ -5462,6 +5504,7 @@ PosnicPro.i18n = {
             if (PosnicPro.i18n.code() === 'en') PosnicPro.i18n.restore();
             PosnicPro.i18n.apply();
             if (PosnicPro.wording) PosnicPro.wording.refresh();
+            if (PosnicPro.dates && PosnicPro.dates.refreshUi) PosnicPro.dates.refreshUi();
         });
     }
 };
@@ -5498,7 +5541,15 @@ PosnicPro.i18n.ready = (function firstRun() {
             });
     return settle
         .then(function () { return PosnicPro.i18n.load(); })
-        .then(function () { PosnicPro.i18n.apply(); })
+        .then(function () {
+            PosnicPro.i18n.apply();
+            if (PosnicPro.dates && PosnicPro.dates.enhanceDateInputs) {
+                PosnicPro.dates.enhanceDateInputs(document);
+            }
+            if (PosnicPro.dates && PosnicPro.dates.refreshUi) {
+                PosnicPro.dates.refreshUi();
+            }
+        })
         .catch(function () { /* English, as shipped */ });
 }());
 /* Markup drawn after load is translated as it lands - see i18n.watch(). */

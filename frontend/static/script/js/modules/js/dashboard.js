@@ -56,6 +56,9 @@ PosnicPro.dashboard = {
     },
 
     datePicker: function () {
+        if (PosnicPro.dates && PosnicPro.dates.initDashboardDatePickers) {
+            PosnicPro.dates.initDashboardDatePickers();
+        }
         var listItem, applyClicked = false;
         var start = moment().startOf('month').startOf('day');
         var end = moment().endOf('day');
@@ -204,6 +207,9 @@ PosnicPro.dashboard = {
             paint('Today',picker);
         });
 
+        if (PosnicPro.dates && PosnicPro.dates.paintDashboardPickers) {
+            PosnicPro.dates.paintDashboardPickers();
+        }
     },
 
     /*

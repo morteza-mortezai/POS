@@ -945,7 +945,7 @@ PosnicPro.receivings = {
             var params = {
                 url: 'receivings',
                 data: JSON.stringify({
-                    date: $('#receiving_add_date').val(),
+                    date: PosnicPro.dates.fieldApiValue($('#receiving_add_date')),
                     supplier_id: $('#receiving_add_supplier_id').val(),
                     supplier_name: $('#receiving_add_supplier_name').val(),
                     supplier_address: $('#receiving_add_supplier_address').val(),
@@ -1211,7 +1211,7 @@ PosnicPro.receivings = {
             }
 
             var data = {
-                date: $('#receiving_add_date').val(),
+                date: PosnicPro.dates.fieldApiValue($('#receiving_add_date')),
                 receiving_total: $('#receiving_total').val(),
                 supplier_id: $('#receiving_add_supplier_id').val(),
                 supplier_name: $('#receiving_add_supplier_name').val(),
