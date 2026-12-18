@@ -46,7 +46,8 @@ class SyncAgentManager {
   _updatesEngine() {
     if (this._engine !== undefined) return this._engine;
     try {
-      const { AssetUpdater } = require('./asset-updater');
+      const { AssetUpdater } =
+        require('./require-shared-resource').requireSharedResource('asset-updater');
       const resourcesRoot = this.app.isPackaged ? process.resourcesPath : __dirname;
       const keyFile = path.join(resourcesRoot, 'asset-signing-key.pub');
       this._engine = new AssetUpdater({

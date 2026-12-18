@@ -3,6 +3,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
+function windowsBinSymlinkOnlyFailure(code, stderr) {
+  if (code === 0 || process.platform !== 'win32') return false;
+  const errors = String(stderr).split(/\r?\n/).filter((line) => line.includes('ERROR:'));
+  if (!errors.length) return false;
+  return errors.every(
+    (line) => /Cannot create symbolic link/i.test(line) && /[\\/]\.bin[\\/]/i.test(line)
+  );
+}
+
 function extractArchive(sevenZipPath, archivePath, destination, onPercent) {
   return new Promise((resolve, reject) => {
     // -bsp1 streams progress percentages to stdout so the loading screen
@@ -25,7 +34,7 @@ function extractArchive(sevenZipPath, archivePath, destination, onPercent) {
       reject(error);
     });
     proc.on('close', (code) => {
-      if (code === 0) resolve();
+      if (code === 0 || windowsBinSymlinkOnlyFailure(code, stderr)) resolve();
       else reject(new Error(`API runtime extraction failed (exit ${code})\n${stderr}`));
     });
   });
@@ -80,4 +89,4 @@ async function ensureApiRuntime({ archivePath, sevenZipPath, userDataPath, onPro
   return nodeModulesPath;
 }
 
-module.exports = { ensureApiRuntime };
+module.exports = { ensureApiRuntime, windowsBinSymlinkOnlyFailure };

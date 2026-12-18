@@ -28,7 +28,8 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { AssetUpdater } = require('./asset-updater');
+const { AssetUpdater } =
+  require('./require-shared-resource').requireSharedResource('asset-updater');
 
 const RESTART_DELAY_MS = 15_000;
 /* A connector that stays up this long has proven this version boots. */

@@ -8,6 +8,10 @@ const vm = require('node:vm');
 const script = path.join(__dirname, '..', 'scripts', 'prepare-api-runtime.js');
 const source = fs.readFileSync(script, 'utf8');
 
+test('API runtime archive excludes npm .bin symlink shims', () => {
+  assert.match(source, /'-xr!\.bin'/);
+});
+
 for (const result of [
   { status: 1, stdout: '/api/node_modules/express\n', stderr: 'missing: @aws-sdk/client-textract' },
   { status: null, stdout: '', error: new Error('npm could not start') },

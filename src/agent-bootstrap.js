@@ -4,7 +4,8 @@
 // The device token authorizes the download; the embedded signing key, rather
 // than the server response, authorizes the code that may run on this till.
 const unzipper = require('unzipper');
-const { AssetUpdater } = require('./asset-updater');
+const { AssetUpdater } =
+  require('./require-shared-resource').requireSharedResource('asset-updater');
 const { cloudServerUrl } = require('./cloud-activation');
 
 const MAX_BUNDLE_BYTES = 64 * 1024 * 1024;

@@ -36,6 +36,14 @@ const forceRebuild = process.argv.includes('--force');
  * was checked by counting both before and after.
  */
 const EXCLUDE = [
+  /*
+   * npm .bin entries are symlinks to CLI scripts. They are never used when the
+   * API runs under `node server.js`, but Linux/macOS CI packs them into the zip
+   * as Unix symlinks and 7-Zip on Windows then tries to recreate them — which
+   * needs Developer Mode or elevation ("A required privilege is not held by
+   * the client") and aborts first-launch extraction on a normal shop PC.
+   */
+  '-xr!.bin',
   '-xr!*.map',        // source maps: 46 MB, read only by a debugger
   '-xr!*.ts',         // TypeScript sources and .d.ts: 29 MB, we run the .js
   '-xr!*.md',         // 8 MB of documentation

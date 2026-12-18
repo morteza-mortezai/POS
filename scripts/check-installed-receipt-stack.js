@@ -55,6 +55,8 @@ function main() {
   const receipt = read('src/escpos-receipt.js') || '';
   const loader = read('src/require-api-module.js') || '';
   const currencyOnDisk = path.join(resources, 'api', 'src', 'utils', 'currency.js');
+  const assetUpdaterOnDisk = path.join(resources, 'src', 'asset-updater.js');
+  const mainJs = read('src/main.js') || '';
 
   const problems = [];
 
@@ -71,6 +73,17 @@ function main() {
   }
   if (receipt && !/require-api-module/.test(receipt)) {
     problems.push('src/escpos-receipt.js in app.asar does not use require-api-module');
+  }
+  if (!fs.existsSync(assetUpdaterOnDisk)) {
+    problems.push('MISSING resources/src/asset-updater.js');
+  }
+  if (/require\(\s*['"]\.\/asset-updater['"]\s*\)/.test(mainJs)) {
+    problems.push(
+      'STALE src/main.js still require("./asset-updater") inside app.asar',
+    );
+  }
+  if (mainJs && !/requireSharedResource\([\s\S]*?['"]asset-updater['"]/.test(mainJs)) {
+    problems.push('src/main.js does not load asset-updater via requireSharedResource');
   }
 
   console.log(`Install: ${installRoot}\n`);

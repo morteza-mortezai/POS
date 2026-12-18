@@ -150,7 +150,9 @@ const { OrderAlert } = require('./order-alert');
 const kitchenAnnounce = require('./kitchen-announce');
 const SyncAgentManager = require('./sync-agent-manager');
 const { cloudServerUrl, validateActivation } = require('./cloud-activation');
-const { AssetUpdater } = require('./asset-updater');
+const { AssetUpdater } = require('./require-shared-resource').requireSharedResource(
+  'asset-updater',
+);
 
 // === FILE-BASED LOGGING (for packaged exe debugging) ===
 // Title bar height in pixels. Windows draws its own at roughly 32 and
@@ -4725,11 +4727,14 @@ app.whenReady().then(async () => {
       // Fail fast with an actionable screen instead of hanging on a dead DB.
       const systemMongoAvailable = profiles.state.shops.length === 1 && !customUserData && await mongoDBManager.isPortOpen(2000);
       if (!systemMongoAvailable) {
+        const mongoDetail =
+          error.code === 'MONGODB_PROFILE_MISMATCH' ? error.message :
+          (error.message && /Visual C\+\+ Runtime/i.test(error.message)) ? error.message :
+            'Automatic repair was attempted. Click Restart App; if this repeats, open the log file and contact Ghazal support.';
         updateStartupStatus(
           'error',
           'Database could not be started',
-          error.code === 'MONGODB_PROFILE_MISMATCH' ? error.message :
-            'Automatic repair was attempted. Click Restart App; if this repeats, open the log file and contact Ghazal support.'
+          mongoDetail
         );
         return; // do not start the API against a dead database
       }
