@@ -1,7 +1,12 @@
 /* global window */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.GhazalBillingSearch = factory();
+  else {
+    const api = factory();
+    root.GhazalBillingSearch = api;
+    // Sale tiles, KOT search and autocomplete still call PosnicBillingSearch.
+    root.PosnicBillingSearch = api;
+  }
 })(typeof window !== 'undefined' ? window : this, function () {
   function normalize(value) {
     return String(value == null ? '' : value)

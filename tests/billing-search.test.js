@@ -2,9 +2,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const path = require('node:path');
 const engine = require('../api/src/helpers/billing-search');
+const billingSearchSource = fs.readFileSync(path.join(__dirname, '../api/src/helpers/billing-search.js'), 'utf8');
 const source = fs.readFileSync(require.resolve('../frontend/static/script/js/modules/js/sales.js'), 'utf8');
 function section(start,end) { const a=source.indexOf(start), b=source.indexOf(end,a); assert.ok(a>=0&&b>a); return source.slice(a,b); }
+test('browser bundle keeps PosnicBillingSearch alias for sale tiles', () => {
+  const window = {};
+  vm.runInNewContext(billingSearchSource, { window });
+  assert.equal(window.GhazalBillingSearch, window.PosnicBillingSearch);
+  assert.equal(typeof window.PosnicBillingSearch.expired, 'function');
+});
 test('exact Tea beats variants, codes and initials work across a full catalogue', () => {
  const items=Array.from({length:371},(_,i)=>({name:'Item '+i,item_id:String(i)}));
  items[221]={name:'Tea',item_id:'tea',plu_code:'15',itemid:'SKU-T',barcode_id:'890001'};
@@ -41,12 +49,12 @@ test('first shelf page completes after one request without downloading later pag
  assert.equal(calls.length,1);assert.equal(calls[0].data.limit,48);assert.equal(result.nextOffset,48);assert.equal(result.data[0].name,'First');
 });
 test('a late shelf page cannot overwrite a newer request or branch',()=>{
- const callbacks=[];const context={PosnicPro:{sales:{},get(p,done){callbacks.push(done);}}};
+ const callbacks=[];let stale;const context={PosnicPro:{sales:{},get(p,done){callbacks.push(done);}}};
  vm.runInNewContext(section('PosnicPro.sales.loadSalesTilePage =','PosnicPro.sales.renderTilePages ='),context);
- context.PosnicPro.sales.loadSalesTilePage(0,'',()=>assert.fail('stale callback'));
+ context.PosnicPro.sales.loadSalesTilePage(0,'',r=>{stale=r;});
  let result;context.PosnicPro.sales.loadSalesTilePage(0,'new-category',r=>result=r);
  callbacks[1]({type:'success',data:{items:[{name:'New shop'}],next_offset:null}});callbacks[0]({type:'success',data:{items:[{name:'Old shop'}],next_offset:null}});
- assert.equal(result.data[0].name,'New shop');
+ assert.equal(stale.type,'cancelled');assert.equal(result.data[0].name,'New shop');
 });
 test('quantity confirmation validates stock and adds full item details; cancel adds nothing',async()=>{
  let options,resolve;const added=[],alerts=[];let focused=false;
