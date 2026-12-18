@@ -1454,14 +1454,15 @@ PosnicPro.sales = {
         return !(Number(params.selling_price) > 0);
     },
     askTodaysPrice: function (params, stillCurrent) {
-        var name = params.item_name || params.name || 'This dish';
+        var name = params.item_name || params.name || PosnicPro.i18n.t('lang_this_dish', 'This dish');
         swal({
             title: PosnicPro.i18n.t('lang_price_today', 'Price today'),
-            text: name + ' is priced on the day. What is it today?',
+            text: PosnicPro.i18n.t('lang_priced_on_the_day_what_is_it_today', '{name} is priced on the day. What is it today?').replace(/\{name\}/g, name),
             input: 'text',
             inputPlaceholder: '0.00',
             showCancelButton: true,
-            confirmButtonText: PosnicPro.i18n.t('lang_add_to_sale', 'Add to sale')
+            confirmButtonText: PosnicPro.i18n.t('lang_add_to_sale', 'Add to sale'),
+            cancelButtonText: PosnicPro.i18n.t('lang_cancel', 'Cancel')
         }).then(function (result) {
             if (result && result.dismiss) { return; }
             var typed = typeof result === 'string' ? result : (result && result.value) || '';
@@ -1469,14 +1470,15 @@ PosnicPro.sales = {
             /* Nothing is not an answer. The line is dropped rather than added
                at zero, which is the whole point of the gate. */
             if (!(price > 0)) {
-                PosnicPro.alert('warning', name + ' was not added, because it needs today\'s price.');
+                PosnicPro.alert('warning', PosnicPro.i18n.t('lang_item_not_added_needs_todays_price', '{name} was not added, because it needs today\'s price.').replace(/\{name\}/g, name));
                 return;
             }
             /* The same ceiling the server applies: a fat finger is the likeliest
                way a wrong number arrives, and ten lakh for a fish should not be
                accepted quietly. */
             if (price > 1000000) {
-                PosnicPro.alert('warning', typed + ' looks wrong for ' + name + '. Check the price.');
+                PosnicPro.alert('warning', PosnicPro.i18n.t('lang_entered_price_looks_wrong_for_item', '{value} looks wrong for {name}. Check the price.')
+                    .replace(/\{value\}/g, typed).replace(/\{name\}/g, name));
                 return;
             }
             /* Both fields move together, the same rule the price list and the
@@ -2543,13 +2545,48 @@ PosnicPro.sales = {
             $('.tables-list-hide-show').show();
             $('#infobar-settings-sidebar-tender-details').show();
             if (PosnicPro.askposnic) PosnicPro.askposnic.checkoutPaymentReady();
-            if (focusTender) $('#tendered_amount').focus();
+            if (focusTender) {
+                var $cashTender = $('#tendered_amount');
+                if ($cashTender.is(':visible')) {
+                    $cashTender.focus();
+                } else {
+                    var $payAmount = $('#Partial_amount');
+                    if ($payAmount.is(':visible') && !$payAmount.prop('disabled')) {
+                        $payAmount.focus();
+                    }
+                }
+            }
         }
     },
     paymentMethodEnabled: function (name) {
         const key = String(name || '').trim().toLowerCase();
         const rows = (PosnicPro.configPaymentType || []).filter(row => String(row.payment_value || '').trim().toLowerCase() === key);
         return rows.length ? rows.some(row => row.enabled !== false) : key === 'cash';
+    },
+    paymentMethodLangPair: function (value) {
+        var name = String(value || '').trim();
+        var key = name.replace(/\s+/g, '').toLowerCase();
+        var langByKey = {
+            cash: ['lang_cash_title', 'Cash'],
+            card: ['lang_card', 'Card'],
+            upi: ['lang_upi', 'UPI'],
+            qrpay: ['lang_qrpay', 'Qrpay'],
+            razorpay: ['lang_razorpay', 'Razorpay']
+        };
+        return langByKey[key] || null;
+    },
+    paymentMethodLangHtml: function (value) {
+        var name = String(value || '').trim();
+        var pair = PosnicPro.sales.paymentMethodLangPair(name);
+        if (!pair) {
+            return PosnicPro.escapeHtml(name);
+        }
+        return '<lang class="' + pair[0] + '">' + PosnicPro.escapeHtml(pair[1]) + '</lang>';
+    },
+    paymentMethodText: function (value) {
+        var name = String(value || '').trim();
+        var pair = PosnicPro.sales.paymentMethodLangPair(name);
+        return pair ? PosnicPro.i18n.t(pair[0], pair[1]) : name;
     },
     showPaymentMode: function () {
         $("#payment_id").html("");
@@ -2602,7 +2639,7 @@ PosnicPro.sales = {
                     $('.payment_mode').val(sales_payment_mode);
                     let paymentMethod = '<div class="col-lg-4 col-md-2 col-xs-12">' +
                         '<label class="btn btn-block btn-payment-mode payment_detail change_active save_enable ' + payment_mode_active + ' ">' +
-                        '<input type="radio" class="payment_mode" name="payment_mode" id="' + val.payment_value + '" value="' + val.payment_value + '" style="display: none;"/>' + val.payment_value + '' +
+                        '<input type="radio" class="payment_mode" name="payment_mode" id="' + val.payment_value + '" value="' + val.payment_value + '" style="display: none;"/>' + PosnicPro.sales.paymentMethodLangHtml(val.payment_value) +
                         '</label>' +
                         '</div>';
                     $('#payment_id').append(paymentMethod);
@@ -2613,7 +2650,7 @@ PosnicPro.sales = {
             var edit_payment_mode_active = sales_payment_mode + '_active';
             let paymentMethod = '<div class="col-lg-4 col-md-2 col-xs-12">' +
                 '<label class="btn btn-block btn-payment-mode payment_detail change_active save_enable active ' + edit_payment_mode_active + ' ">' +
-                '<input type="radio" class="payment_mode" name="payment_mode" id="' + sales_payment_mode + '" value="' + sales_payment_mode + '" style="display: none;"/>' + sales_payment_mode + '' +
+                '<input type="radio" class="payment_mode" name="payment_mode" id="' + sales_payment_mode + '" value="' + sales_payment_mode + '" style="display: none;"/>' + PosnicPro.sales.paymentMethodLangHtml(sales_payment_mode) +
                 '</label>' +
                 '</div>';
             $('#payment_id').append(paymentMethod);
@@ -2621,6 +2658,10 @@ PosnicPro.sales = {
 
         if (!$('#payment_id .payment_mode:checked').length) {
             $('#payment_id .payment_mode').first().prop('checked', true).closest('label').addClass('active');
+        }
+        var paymentRoot = document.getElementById('payment_id');
+        if (paymentRoot && PosnicPro.i18n && PosnicPro.i18n.apply) {
+            PosnicPro.i18n.apply(paymentRoot);
         }
 
     },
@@ -3030,7 +3071,7 @@ PosnicPro.sales = {
                 '<div class="payment-method-card ' + (isActive ? 'payment-active' : '') + '" style="border: 2px solid ' + (isActive ? '#5f63f2' : '#e9ecef') + '; border-radius: 8px; padding: 12px; transition: all 0.3s ease;">' +
                 '<button type="button" class="btn btn-payment-method ' + activeClass + '" style="min-width:140px; font-weight: 600; border-radius: 6px; padding: 10px 20px; background: ' + (isActive ? '#5f63f2' : 'transparent') + '; color: ' + (isActive ? '#fff' : '#495057') + '; border: 2px solid ' + (isActive ? '#5f63f2' : '#dee2e6') + ';">' +
                 '<input type="radio" class="payment_mode d-none" name="payment_mode" id="' + id + '" value="' + id + '">' +
-                icon + title +
+                icon + PosnicPro.escapeHtml(PosnicPro.sales.paymentMethodText(title)) +
                 '</button>' +
                 '<input type="number" class="form-control payment-amount-input mt-2" id="' + inputId + '" placeholder="₹ 0.00" value="' + (storedValue || '') + '" ' + disabledAttr + ' style="font-size: 18px; font-weight: 600; text-align: right; border: 1px solid #dee2e6; border-radius: 6px; padding: 12px;">' +
                 '</div>' +
@@ -3171,6 +3212,10 @@ PosnicPro.sales = {
         setTimeout(function() {
             PosnicPro.sales.initPaymentValidation();
         }, 100);
+        var multiPaymentRoot = document.getElementById('payment_id');
+        if (multiPaymentRoot && PosnicPro.i18n && PosnicPro.i18n.apply) {
+            PosnicPro.i18n.apply(multiPaymentRoot);
+        }
     },
 
     editItemPricingSale: function (index) {
@@ -9313,8 +9358,8 @@ PosnicPro.sales.parkedMenu = {
         $('#item-lists').remove();
         $('#sales_new_productList').append(' <div id="item-lists" style="margin-left: 7px;"/>');
         $('#item-lists').append(
-            "<div class='m-b-30'><div class='d-flex justify-content-end mb-2'><button type='button' id='clear_all_parked_sales' class='btn btn-outline-danger btn-sm' data-module='sales' data-access='write' disabled>Clear all parked sales</button></div><div class='wishlist-box'><div class='table-responsive'><table id='parked_sales_table' class='table table-borderless' cellpadding='1'>" +
-            "<thead><tr><th scope='col'>Customer</th><th scope='col' class='text-center'>Items</th><th scope='col' class='text-center'>Total</th><th scope='col' class='text-center'>Parked</th><th scope='col' class='text-center'>Resume</th></tr></thead>" +
+            "<div class='m-b-30'><div class='d-flex justify-content-end mb-2'><button type='button' id='clear_all_parked_sales' class='btn btn-outline-danger btn-sm' data-module='sales' data-access='write' disabled><lang class=\"lang_clear_all_parked_sales\">Clear all parked sales</lang></button></div><div class='wishlist-box'><div class='table-responsive'><table id='parked_sales_table' class='table table-borderless' cellpadding='1'>" +
+            "<thead><tr><th scope='col'><lang class=\"lang_customer_header\">Customer</lang></th><th scope='col' class='text-center'><lang class=\"lang_items_title\">Items</lang></th><th scope='col' class='text-center'><lang class=\"lang_total_title\">Total</lang></th><th scope='col' class='text-center'><lang class=\"lang_parked_title\">Parked</lang></th><th scope='col' class='text-center'><lang class=\"lang_resume\">Resume</lang></th></tr></thead>" +
             "<tbody></tbody></table></div></div></div>");
         $('#clear_all_parked_sales').on('click', PosnicPro.sales.parkedMenu.clearAll);
         PosnicPro.get('sales/getLatestSales?type=hold', function (response) {
@@ -9325,7 +9370,7 @@ PosnicPro.sales.parkedMenu = {
             var esc = function (v) { return $('<i>').text(v == null ? '' : v).html(); };
             if (!rows.length) {
                 $('#parked_sales_table tbody').html(
-                    "<tr><td colspan='5' class='text-center text-muted p-t-20'>Nothing parked - press Hold on a sale and it waits here.</td></tr>");
+                    "<tr><td colspan='5' class='text-center text-muted p-t-20'><lang class=\"lang_nothing_parked_hold_hint\">Nothing parked - press Hold on a sale and it waits here.</lang></td></tr>");
                 return;
             }
             $('#clear_all_parked_sales').prop('disabled', PosnicPro.sales.parkedMenu.clearing);
@@ -9340,11 +9385,11 @@ PosnicPro.sales.parkedMenu = {
             $(rows).each(function (i, r) {
                 var waited = PosnicPro.sales.parkedAgo(r.parked_at);
                 html += '<tr>' +
-                    '<td>' + esc(r.customer_name || 'Walk-in') + '<br><small class="text-muted">' + esc(r.sales_id || '') + '</small></td>' +
+                    '<td>' + esc(r.customer_name || PosnicPro.i18n.t('lang_walk_in_customer', 'Walk-in customer')) + '<br><small class="text-muted">' + esc(r.sales_id || '') + '</small></td>' +
                     '<td class="text-center">' + esc(r.number_of_items) + '</td>' +
                     '<td class="text-center">' + PosnicPro.formatMoney(Number(r.total_amount || 0)) + '</td>' +
                     '<td class="text-center"><span class="parked-ago' + (waited.stale ? ' stale' : '') + '" title="' + esc(waited.exact) + '">' + esc(waited.text) + '</span></td>' +
-                    '<td class="text-center"><div class="d-inline-flex align-items-center" style="gap:6px"><a href="#/sales/' + esc(r.sales_document_id) + '/hold" class="btn btn-success-rgba btn-sm" title="Resume this sale" data-t-title="lang_resume_this_sale"><i class="feather icon-play"></i> Resume</a>' +
+                    '<td class="text-center"><div class="d-inline-flex align-items-center" style="gap:6px"><a href="#/sales/' + esc(r.sales_document_id) + '/hold" class="btn btn-success-rgba btn-sm" title="Resume this sale" data-t-title="lang_resume_this_sale"><i class="feather icon-play"></i> ' + esc(PosnicPro.i18n.t('lang_resume', 'Resume')) + '</a>' +
                     '</div></td>' +
                     '</tr>';
             });
@@ -9352,7 +9397,7 @@ PosnicPro.sales.parkedMenu = {
         }, function () {
             loader.find(".loadingSpinner:first").remove();
             $('#parked_sales_table tbody').html(
-                "<tr><td colspan='5' class='text-center text-muted p-t-20'>Could not load parked sales - try again.</td></tr>");
+                "<tr><td colspan='5' class='text-center text-muted p-t-20'><lang class=\"lang_could_not_load_parked_sales\">Could not load parked sales - try again.</lang></td></tr>");
         });
     }
 };
@@ -13413,20 +13458,21 @@ $(document).on('change', '#unpaid_payment_toggle', function () {
 function updatePaymentStatusLabel() {
     const isPaid = $('#unpaid_payment_toggle').is(':checked');
     const customerPartialBalance = $('#sales_new_customer_partial_balance').val();
-    
-    let statusText = 'Unpaid';
+    const t = PosnicPro.i18n.t.bind(PosnicPro.i18n);
+
+    let statusText = t('lang_unpaid', 'Unpaid');
     let statusClass = 'text-warning';
-    
+
     if (isPaid) {
         if (customerPartialBalance === 'Partial') {
-            statusText = 'Partially Paid';
+            statusText = t('lang_partially_paid_2', 'Partially paid');
             statusClass = 'text-info';
         } else {
-            statusText = 'Paid';
+            statusText = t('lang_paid', 'Paid');
             statusClass = 'text-success';
         }
     }
-    
+
     $('#payment_status_label')
         .text(statusText)
         .removeClass('text-success text-warning text-info')

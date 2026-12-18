@@ -4690,6 +4690,20 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 .tender-status.is-exact { background: #e7f5ec; color: #1e7a44; }
 .tender-status.is-over  { background: #e8f1fd; color: #14508f; }
 
+/* Tender checkout: denomination and manual cash-received cards stay in the
+   DOM for save/keyboard logic but are not shown; summary and payment share
+   the row evenly. */
+#infobar-settings-sidebar-tender-details .tender-checkout-row > .col-lg-4:not(.tender-sidebar-cash-column) {
+    flex: 0 0 50%;
+    max-width: 50%;
+}
+@media (max-width: 991.98px) {
+    #infobar-settings-sidebar-tender-details .tender-checkout-row > .col-lg-4:not(.tender-sidebar-cash-column) {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
 /* ------------------------------------------------------------------
  * Restoring the sample data.
  *

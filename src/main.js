@@ -2111,7 +2111,7 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
     const macChrome = `
       .posnic-window-controls { display: none !important; }
       /* Clear the traffic lights, which sit at the left of the same strip. */
-      .posnic-titlebar, .posnic-topbar { padding-left: 78px !important; }
+      .posnic-titlebar, .posnic-topbar { padding-inline-start: 78px !important; }
     `;
     const applyMacChrome = () => {
       mainWindow.webContents.insertCSS(macChrome).catch(() => { /* page gone */ });

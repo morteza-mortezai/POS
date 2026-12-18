@@ -5370,7 +5370,20 @@ PosnicPro.i18n = {
         }
         var marked = scope.querySelectorAll('[data-t]');
         for (var j = 0; j < marked.length; j++) {
-            set(marked[j], marked[j].getAttribute('data-t'));
+            var markedEl = marked[j];
+            var markedKey = markedEl.getAttribute('data-t');
+            /* Import/export buttons wrap the same key in <lang> and data-t on
+               the span. Translating both appends a second copy beside the
+               child that already changed. */
+            var ownedByLang = false;
+            for (var ch = markedEl.firstElementChild; ch; ch = ch.nextElementSibling) {
+                if (ch.tagName === 'LANG' && (ch.getAttribute('class') || '').trim() === markedKey) {
+                    ownedByLang = true;
+                    break;
+                }
+            }
+            if (ownedByLang) continue;
+            set(markedEl, markedKey);
         }
         /* placeholder, title, aria-label: the words a person reads that are
            not text nodes. The English is kept the same way, per attribute. */

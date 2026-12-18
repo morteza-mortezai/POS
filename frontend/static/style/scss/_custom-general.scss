@@ -283,7 +283,7 @@ html.is-electron {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding-left: 16px;
+    padding-inline-start: 16px;
     /* The same colours the window controls are given.
      *
      * Windows paints only the small overlay holding minimise, maximise and
@@ -383,7 +383,7 @@ html.is-electron {
  */
 html.is-electron {
   .posnic-window-controls {
-    margin-left: auto;
+    margin-inline-start: auto;
     display: flex;
     align-self: stretch;
     -webkit-app-region: no-drag;   /* the strip drags; these must stay clickable */

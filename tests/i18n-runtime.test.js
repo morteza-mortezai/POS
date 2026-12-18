@@ -94,6 +94,16 @@ test('a <lang> tag is translated in place', () => {
   assert.equal(dom.window.document.querySelector('lang').textContent, 'பொருளின் பெயர்');
 });
 
+test('data-t on a span does not duplicate when a child <lang> carries the same key', () => {
+  const dict = { lang_import: 'இறக்குமதி' };
+  const dom = page('<span class="list-file-action-label" data-t="lang_import"><lang class="lang_import">Import</lang></span>');
+  const { PosnicPro } = loadI18n(dom, dict);
+  PosnicPro.i18n.apply();
+  const span = dom.window.document.querySelector('span');
+  assert.equal(span.textContent, 'இறக்குமதி');
+  assert.equal(span.querySelector('lang').textContent, 'இறக்குமதி');
+});
+
 test('a <title> carries its key as data-t and is translated', () => {
   /* Inside <title> the parser treats markup as text, so a tag left there
      would print angle brackets in the browser tab. */

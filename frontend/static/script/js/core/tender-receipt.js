@@ -169,6 +169,10 @@
             paper.css({ width: width * scale, height: height * scale });
         };
         frame.on('load', function () {
+            var previewDoc = frame[0].contentDocument;
+            if (previewDoc && previewDoc.body && PosnicPro.i18n && PosnicPro.i18n.apply) {
+                PosnicPro.i18n.apply(previewDoc.body);
+            }
             fit();
             if (window.ResizeObserver) {
                 resizeObserver = new ResizeObserver(fit);

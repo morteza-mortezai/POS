@@ -558,6 +558,11 @@ test('the RTL stylesheet rides the pages a shopkeeper sees, and loads last', () 
   const rtl = fs.readFileSync(path.join(FRONTEND, 'static', 'style', 'css', 'rtl.css'), 'utf8');
   assert.match(rtl, /\[dir="rtl"\] \.leftbar/, 'the sidebar is not mirrored');
   assert.match(rtl, /\[dir="rtl"\] \.topbar/, 'the top bar is not mirrored');
+  assert.match(
+    rtl,
+    /\[dir="rtl"\] \.vertical-menu-icon \.nav-pills \.nav-link\.active[\s\S]*inset -3px 0 0/,
+    'the icon rail active marker is not mirrored to the outer edge'
+  );
   /* Every rule is scoped: an LTR page must pay nothing for this sheet. */
   const unscoped = rtl.split('\n').filter((l) => /^[.#a-z]/.test(l) && !/^\[dir/.test(l));
   assert.deepEqual(unscoped, [], 'rules not scoped under [dir="rtl"]: ' + unscoped.join(' | '));

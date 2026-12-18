@@ -69,8 +69,10 @@
     min-width: 0;
 }
 
+/* LTR paints the leading-edge bar with inset 3px 0 0 (physical left). In RTL the
+   icon rail sits on the sidebar’s right edge, so the marker belongs on the right. */
 [dir="rtl"] .vertical-menu-icon .nav-pills .nav-link.active {
-    box-shadow: inset 3px 0 0 rgba(255, 255, 255, .95);
+    box-shadow: inset -3px 0 0 rgba(255, 255, 255, .95);
 }
 
 [dir="rtl"] .vertical-menu li > a > .icon-chevron-right {
@@ -196,6 +198,16 @@
 
 [dir="rtl"] .ml-auto { margin-left: 0 !important; margin-right: auto !important; }
 [dir="rtl"] .mr-auto { margin-right: 0 !important; margin-left: auto !important; }
+
+/* Electron title bar: window controls belong on the physical left in RTL. */
+[dir="rtl"] html.is-electron .posnic-window-controls {
+  margin-left: 0 !important;
+  margin-inline-start: auto !important;
+}
+[dir="rtl"] html.is-electron .posnic-titlebar {
+  padding-left: 0;
+  padding-inline-start: 16px;
+}
 
 [dir="rtl"] .mr-1 { margin-right: 0 !important; margin-left: .25rem !important; }
 [dir="rtl"] .mr-2 { margin-right: 0 !important; margin-left: .5rem !important; }

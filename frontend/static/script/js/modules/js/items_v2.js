@@ -62,6 +62,17 @@
     function selected(name) { var el = document.querySelector('#items_v2 input[name="' + name + '"]:checked'); return el ? el.value : ''; }
     function show(id, yes) { document.getElementById(id).hidden = !yes; }
     function text(id, message) { document.getElementById(id).textContent = message; }
+    function actionArrow() { return (P.i18n.rtl && P.i18n.rtl(P.i18n.code())) ? '\u2190' : '\u2192'; }
+    function saveKindLabel(kind) {
+        if (kind === 'dish') return P.i18n.t('lang_iv2_save_dish', 'Save dish');
+        if (kind === 'service') return P.i18n.t('lang_iv2_save_service', 'Save service');
+        return P.i18n.t('lang_save_item', 'Save item');
+    }
+    function setSaveButton(label, withArrow) {
+        var btn = document.getElementById('iv2-save');
+        if (!btn) return;
+        btn.textContent = withArrow === false ? label : label + '\u00a0' + actionArrow();
+    }
     function fields() {
         var tax = document.getElementById('iv2-tax').selectedOptions[0];
         var category = document.getElementById('iv2-category').selectedOptions[0];
@@ -69,7 +80,12 @@
         return { name: value('iv2-name'), price: details.family && details.prices.length ? Math.min.apply(null, details.prices) : value('iv2-price'), cost: value('iv2-cost'), quantity: details.family && details.quantities.length ? Math.min.apply(null, details.quantities) : value('iv2-quantity'), kind: selected('iv2-kind'), stock: selected('iv2-stock'), zeroStock: selected('iv2-zero-stock'), confirmZero: document.getElementById('iv2-confirm-zero').checked, openPrice: details.openPrice, family: details.family,
             taxId: taxReady && capabilities.tax ? value('iv2-tax') : '', taxName: capabilities.tax && tax && tax.dataset.name || '', taxRate: capabilities.tax && tax && tax.dataset.rate || 0, taxType: value('iv2-tax-type'), categoryId: value('iv2-category'), categoryName: category && category.dataset.name || '', barcode: value('iv2-barcode'), sku: value('iv2-sku'), description: value('iv2-description') };
     }
-    function money(n) { return (P.local.get('currencySign') || '') + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function money(n) { return P.formatMoney(Number(n || 0)); }
+    function kindNameLabel(kind) {
+        if (kind === 'dish') return P.i18n.t('lang_iv2_dish_name', 'Dish name');
+        if (kind === 'service') return P.i18n.t('lang_iv2_service_name', 'Service name');
+        return P.i18n.t('lang_item_name', 'Item name');
+    }
     var previewTimer, previewKey = '', previewSequence = 0;
     function pricePreview(f, details) {
         var params = { price: Number(f.price), tax: details.hsn ? details.tax : Number(f.taxRate), tax_type: f.taxType,
@@ -111,10 +127,17 @@
         show('iv2-copy-notice', !!copySource && !saved);
         text('iv2-copy-notice', P.i18n.t('lang_iv2_copy_notice', 'Copy of {name}. This is a new, unsaved item. The original item will not change.').replace('{name}', copySource));
         var noun = f.kind === 'dish' ? 'dish' : f.kind === 'service' ? 'service' : 'item';
-        text('iv2-title', copySource ? P.i18n.t('lang_iv2_create_copy', 'Create a copy') : (editing ? PosnicPro.i18n.t('lang_edit_title', 'Edit') : PosnicPro.i18n.t('lang_po_create', 'Create')).trim() + ' ' + noun); text('iv2-name-label', noun.charAt(0).toUpperCase() + noun.slice(1) + ' name');
+        text('iv2-title', copySource ? P.i18n.t('lang_iv2_create_copy', 'Create a copy') : (editing ? PosnicPro.i18n.t('lang_edit_title', 'Edit') : PosnicPro.i18n.t('lang_po_create', 'Create')).trim() + ' ' + noun);
+        text('iv2-name-label', kindNameLabel(f.kind));
+        document.getElementById('iv2-price').placeholder = P.formatMoneyAmount(0);
         document.querySelector('#items_v2 .iv2-heading p').textContent = editing ? P.i18n.t('lang_iv2_edit_hint', 'Add details to your saved item, then save your changes.') : P.i18n.t('lang_start_with_a_name_we_ll_help_you_get_it_re', 'Start with a name. We’ll help you get it ready to sell.');
         document.getElementById('iv2-name').placeholder = f.kind === 'dish' ? 'e.g. Tea, Chicken biryani, Butter naan' : f.kind === 'service' ? 'e.g. Haircut, Delivery, Repair' : 'e.g. Mineral water, Blue shirt';
-        if (!busy && !saved) text('iv2-save', copySource ? P.i18n.t('lang_iv2_save_copy', 'Save as new item') + ' →' : editing ? P.i18n.t('lang_iv2_save_changes', 'Save changes') + ' →' : 'Save ' + noun + ' →');
+        if (!busy && !saved) {
+            var saveLabel = copySource ? P.i18n.t('lang_iv2_save_copy', 'Save as new item')
+                : editing ? P.i18n.t('lang_iv2_save_changes', 'Save changes')
+                    : saveKindLabel(noun);
+            setSaveButton(saveLabel);
+        }
         var details = P.itemsV2Details.status();
         if (details.hsn) f.taxRate = details.tax;
         var price = Number(f.price);
@@ -126,8 +149,8 @@
         show('iv2-zero-stock', (attempted || touched.has('iv2-quantity')) && tracked && Number(f.quantity) === 0);
         document.querySelector('#items_v2 input[name="iv2-stock"][value="tracked"]').disabled = f.kind === 'service' || busy || saved;
         text('iv2-stock-note', tracked ? (f.zeroStock === 'negative' ? PosnicPro.i18n.t('lang_for_this_item_only_sales_can_take_its_stoc', 'For this item only: sales can take its stock below zero.') : PosnicPro.i18n.t('lang_stock_tracking_applies_to_this_item_only', 'Stock tracking applies to this item only.')) : 'This item can be sold without an opening stock quantity.');
-        text('iv2-preview-name', f.name.trim() || 'Your next item');
-        text('iv2-preview-tax', taxReady ? (Number(f.taxRate) ? 'Customer pays · including tax' : 'Customer pays · no tax selected') : 'Loading tax settings');
+        text('iv2-preview-name', f.name.trim() || P.i18n.t('lang_your_next_item', 'Your next item'));
+        text('iv2-preview-tax', taxReady ? (Number(f.taxRate) ? P.i18n.t('lang_iv2_preview_including_tax', 'Customer pays · including tax') : P.i18n.t('lang_iv2_preview_no_tax', 'Customer pays · no tax selected')) : P.i18n.t('lang_loading_tax_settings', 'Loading tax settings'));
         pricePreview(f, details);
         P.itemsV2Workspace.update(capabilities);
         var title = !named ? 'Let’s get started' : a.error ? 'A little more to decide' : a.later ? PosnicPro.i18n.t('lang_saved_for_later_not_ready_to_sell', 'Saved for later, not ready to sell') : PosnicPro.i18n.t('lang_ready_to_sell', 'Ready to sell');
@@ -170,7 +193,7 @@
         document.getElementById('iv2-form').reset(); P.itemsV2Details.reset(); applyBusinessContext(); saved = false; attempted = false;
         document.getElementById('iv2-fields').disabled = false;
         document.getElementById('iv2-save').disabled = false;
-        text('iv2-save', 'Save item →'); show('iv2-success', false); show('iv2-error', false);
+        setSaveButton(saveKindLabel('item')); show('iv2-success', false); show('iv2-error', false);
         document.getElementById('iv2-tax-type').value = P.local.get('tax_type') === 'exclusive' ? 'exclusive' : 'inclusive';
         var def = P.local.get('default_tax_id');
         if (def && Array.from(document.getElementById('iv2-tax').options).some(function (o) { return o.value === String(def); })) document.getElementById('iv2-tax').value = def;
@@ -197,8 +220,8 @@
         }
         if (capabilities.online) data.ecommerce = document.getElementById('iv2-orderable').checked;
         busy = true; show('iv2-error', false); document.getElementById('iv2-fields').disabled = true;
-        document.getElementById('iv2-save').disabled = true; text('iv2-save', 'Saving…');
-        function unlock() { busy = false; document.getElementById('iv2-fields').disabled = false; document.getElementById('iv2-save').disabled = false; text('iv2-save', 'Save item →'); render(); }
+        document.getElementById('iv2-save').disabled = true; setSaveButton(P.i18n.t('lang_saving', 'Saving ...'), false);
+        function unlock() { busy = false; document.getElementById('iv2-fields').disabled = false; document.getElementById('iv2-save').disabled = false; setSaveButton(saveKindLabel(fields().kind === 'dish' ? 'dish' : fields().kind === 'service' ? 'service' : 'item')); render(); }
         P.itemsV2Details.upload().then(function(){
         Object.assign(data, P.itemsV2Details.data());
         var requestData = Object.assign({}, data);
@@ -215,7 +238,7 @@
         P.request({ url: editing ? 'items/' + encodeURIComponent(savedItemId) + '/details' : f.family ? 'items/createFamily' : 'items', method: editing ? 'PUT' : 'POST', data: JSON.stringify(f.family ? P.itemsV2Details.family(requestData) : requestData) }, function (r) {
             unlock();
             if (!r || r.type !== 'success') { fail(r && r.message || 'Couldn’t save. Your entries are still here.'); return; }
-            saved = true; document.getElementById('iv2-fields').disabled = true; document.getElementById('iv2-save').disabled = true; text('iv2-save', 'Saved');
+            saved = true; document.getElementById('iv2-fields').disabled = true; document.getElementById('iv2-save').disabled = true; setSaveButton(P.i18n.t('lang_iv2_saved', 'Saved'), false);
             var id = editing ? savedItemId : r.data && (r.data.id || r.data._id || r.data.created && r.data.created[0]);
             if (editing && existingItem) { existingItem = Object.assign({}, existingItem, requestData, {itemid:requestData.sku_id,track_inventory:requestData.inventory,hsncode:requestData.hsn_code,hsndescription:requestData.hsn_description,sort_order:requestData.position,multi_image:requestData.image,image:requestData.cover_image}); editBaseline = Object.assign({}, data); }
             savedItemId = id; savedBranch = P.local.get('branch_id_set');
@@ -311,7 +334,7 @@
         var sequence = ++editSequence, branch = P.local.get('branch_id_set');
         editing = true; savedItemId = String(id); savedBranch = branch; busy = true;
         P.itemsV2Workspace.edit(); render();
-        document.getElementById('iv2-fields').disabled = true; document.getElementById('iv2-save').disabled = true; text('iv2-save', 'Loading…');
+        document.getElementById('iv2-fields').disabled = true; document.getElementById('iv2-save').disabled = true; setSaveButton(P.i18n.t('lang_loading_4', 'Loading ...'), false);
         function failed(message) { if(sequence!==editSequence)return; busy=true; fail(message || 'Could not load this item. Open it again to retry.'); document.getElementById('iv2-fields').disabled=true; document.getElementById('iv2-save').disabled=true; }
         P.get({url:'items/getItemDetails',data:{id:id}}, function(r) {
             if(sequence!==editSequence || branch!==P.local.get('branch_id_set'))return;

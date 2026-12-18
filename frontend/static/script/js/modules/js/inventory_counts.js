@@ -158,9 +158,9 @@ PosnicPro.inventorycounts.setupOverviewTabs = function () {
     if($('#count_overview_tabs').length)return;
     var list=$('#inventory_counts_list');
     $(list.prevAll('h5,p').get().reverse()).wrapAll('<div id="count_worksheet_intro"></div>');
-    $('#count_worksheet_intro p').text('Saved count drafts are worksheets for reference. Completed stock updates are shown in the Completed tab.');
+    $('#count_worksheet_intro p').text(invT('lang_count_drafts_worksheet_intro', 'Saved count drafts are worksheets for reference. Completed stock updates are shown in the Completed tab.'));
     var tabs=$('<div id="count_overview_tabs" class="nav nav-tabs mb-3" role="tablist" aria-label="Inventory activity" data-t-aria-label="lang_inventory_activity">');
-    [['all','All activity'],['attention','Needs attention'],['complete','Completed'],['cancelled','Cancelled'],['worksheets','Saved worksheets']].forEach(function(t){$('<button type="button" class="nav-link" role="tab">').attr('data-view',t[0]).text(t[1]).appendTo(tabs);});
+    [['all','lang_all_activity','All activity'],['attention','lang_needs_attention','Needs attention'],['complete','lang_completed','Completed'],['cancelled','lang_cancelled','Cancelled'],['worksheets','lang_saved_worksheets','Saved worksheets']].forEach(function(t){$('<button type="button" class="nav-link" role="tab">').attr('data-view',t[0]).text(invT(t[1],t[2])).appendTo(tabs);});
     var intro=$('#count_worksheet_intro');tabs.insertBefore(intro.length?intro:list);
 };
 $(document).on('click','#count_overview_tabs button',function(){PosnicPro.inventorycounts.selectOverviewTab($(this).attr('data-view'));});
@@ -176,7 +176,13 @@ PosnicPro.inventorycounts.loadMobile = function (after) {
         if (!Array.isArray(r.rows)) { if (!after) root.empty(); return $('<p class="inventory-empty" role="alert">').text(PosnicPro.i18n.t('lang_could_not_load_inventory_operations', 'Could not load inventory operations.')).appendTo(root); }
         if (!after) root.empty();
         root.find('.mobile-inventory-more').remove();
-        if (!r.rows.length && !root.find('tbody tr').length) return root.html('<div class="inventory-empty">' + self.esc(self.overviewTab==='all'?'No inventory activity yet.':self.overviewTab==='complete'?'No completed entries yet.':self.overviewTab==='cancelled'?'No cancelled entries.':'Nothing needs attention. Completed entries are in the Completed tab.') + '</div>');
+        if (!r.rows.length && !root.find('tbody tr').length) {
+            var emptyKey = self.overviewTab === 'all' ? ['lang_no_inventory_activity_yet', 'No inventory activity yet.']
+                : self.overviewTab === 'complete' ? ['lang_no_completed_entries_yet', 'No completed entries yet.']
+                : self.overviewTab === 'cancelled' ? ['lang_no_cancelled_entries', 'No cancelled entries.']
+                : ['lang_inventory_attention_tab_empty', 'Nothing needs attention. Completed entries are in the Completed tab.'];
+            return root.html('<div class="inventory-empty">' + self.esc(invT(emptyKey[0], emptyKey[1])) + '</div>');
+        }
         if (!root.find('table').length) {
             var head = invTableHead([['lang_activity_2', 'Activity'], ['lang_created', 'Created'], ['lang_items', 'Items', 'text-right'], ['lang_userstatus', 'Status']]);
             head.append($('<th>').append($('<span class="sr-only">').text(invT('lang_review_title', 'Review'))));
