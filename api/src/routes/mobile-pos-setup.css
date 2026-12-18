@@ -262,10 +262,10 @@ a {
 [hidden] {
   display: none !important;
 }
-.posnic-logo {
+.ghazal-logo {
   flex-shrink: 0;
 }
-.posnic-logo svg {
+.ghazal-logo img {
   width: 105px;
   height: 35px;
 }

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="builds/512-posnic.png" alt="Ghazal" width="120">
+<img src="builds/512-ghazal.png" alt="Ghazal" width="120">
 
 # Ghazal (غزال) POS
 

@@ -17,6 +17,7 @@ const guards = [
   /PosnicPro\./g,
   /hasPosnicLoginContext/g,
   /512-posnic\.png/g,
+  /512-ghazal\.png/g,
   /com\.posnic\.app/g,
   /POSNIC_/g,
   /posnic:\/\//g,

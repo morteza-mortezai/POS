@@ -155,6 +155,7 @@
       "frontend/static/fonts/dmsans/*.woff2",
       "frontend/static/fonts/lexend/*.woff2",
       "src/cloud-setup.html",
+      "builds/512-ghazal.png",
       "builds/512-posnic.png",
       "builds/icon-256.png",
       "src/loading.html",
@@ -580,7 +581,7 @@
       "license": "builds/installer-license.txt"
     },
     "mac": {
-      "icon": "builds/512-posnic.png",
+      "icon": "builds/512-ghazal.png",
       "category": "public.app-category.business",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
@@ -618,7 +619,7 @@
       ]
     },
     "linux": {
-      "icon": "builds/512-posnic.png",
+      "icon": "builds/512-ghazal.png",
       "syncDesktopName": true,
       "category": "Office",
       "maintainer": "info@posnic.com",
