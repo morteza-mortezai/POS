@@ -91,6 +91,8 @@ const envVarsSchema = Joi.object()
     // credential for anybody who has not overridden it.
     GHAZAL_KEY: Joi.string().optional(),
     GHAZAL_SECRET: Joi.string().optional(),
+    POSNIC_KEY: Joi.string().optional(),
+    POSNIC_SECRET: Joi.string().optional(),
   })
   .unknown();
 
@@ -171,7 +173,7 @@ module.exports = {
   },
   sendinblue_key: envVars.SENDINBLUE_API_KEY, // For backward compatibility
   api: {
-    posnicKey: envVars.GHAZAL_KEY,
-    posnicSecret: envVars.GHAZAL_SECRET,
+    posnicKey: envVars.GHAZAL_KEY || envVars.POSNIC_KEY,
+    posnicSecret: envVars.GHAZAL_SECRET || envVars.POSNIC_SECRET,
   },
 };

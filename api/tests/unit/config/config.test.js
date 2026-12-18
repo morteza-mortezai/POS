@@ -59,6 +59,18 @@ describe('config modules', () => {
     expect(config.session.cookie.secure).toBe(false);
   });
 
+  test('config.js maps desktop install credentials from POSNIC_* env', () => {
+    process.env.GHAZAL_KEY = '';
+    process.env.GHAZAL_SECRET = '';
+    process.env.POSNIC_KEY = 'desktop-key';
+    process.env.POSNIC_SECRET = 'desktop-secret';
+
+    const config = loadModule('../../../src/config/config');
+
+    expect(config.posnic_key).toBe('desktop-key');
+    expect(config.posnic_secret).toBe('desktop-secret');
+  });
+
   test('environment.js exposes development defaults', () => {
     process.env.NODE_ENV = 'development';
     process.env.PORT = '6001';

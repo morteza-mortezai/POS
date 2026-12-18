@@ -1,5 +1,13 @@
 require('dotenv').config({ quiet: true });
 
+function firstEnv(...names) {
+  for (const name of names) {
+    const value = process.env[name];
+    if (value != null && String(value).trim() !== '') return value;
+  }
+  return null;
+}
+
 module.exports = {
   // Server configuration
   server: {
@@ -121,7 +129,7 @@ module.exports = {
   //
   // No fallback now. Unset means the check can never pass, so a shop that has
   // not been configured refuses installation rather than accepting anyone's.
-  // A local desktop install sets these from its own generated pair.
-  posnic_key: process.env.GHAZAL_KEY || null,
-  posnic_secret: process.env.GHAZAL_SECRET || null,
+  // Cloud provisioners set GHAZAL_*; the desktop shell sets POSNIC_* in main.js.
+  posnic_key: firstEnv('GHAZAL_KEY', 'POSNIC_KEY'),
+  posnic_secret: firstEnv('GHAZAL_SECRET', 'POSNIC_SECRET'),
 };
