@@ -195,3 +195,13 @@ test('UK thermal printer output preserves the VAT registration label',()=>{
   const text=lines.join('\n');assert.match(text,/VAT No\.: 464448078/);assert.doesNotMatch(text,/GSTIN/);
  }
 });
+
+test('money formatting resolves in a packaged install', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+  assert.ok(
+    pkg.build.files.includes('src/require-api-module.js'),
+    'escpos-receipt loads currency through require-api-module.js so it can read resources/api after install',
+  );
+});

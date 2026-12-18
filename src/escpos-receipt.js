@@ -20,7 +20,8 @@
  * The browser keeps printing HTML, which is what its users already have.
  */
 
-const Money = require('../api/src/utils/currency.js');
+const { requireApiModule } = require('./require-api-module');
+const Money = requireApiModule('src/utils/currency.js');
 
 const ESC = 0x1b;
 const GS = 0x1d;

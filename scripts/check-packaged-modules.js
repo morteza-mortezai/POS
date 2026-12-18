@@ -36,17 +36,22 @@ function scan(rel) {
   if (!fs.existsSync(abs)) return;
   const src = fs.readFileSync(abs, 'utf8');
 
-  // require('./thing') and require('./dir/thing') - relative, so it is ours.
+  // require('./thing') and require('../api/...') - relative, so it is ours.
   // Resolved against the REQUIRING file's directory: the shell lives in src/,
   // so src/main.js requiring './ipc-guard' means src/ipc-guard.js.
-  for (const m of src.matchAll(/require\(\s*['"](\.\/[A-Za-z0-9_./-]+)['"]\s*\)/g)) {
+  for (const m of src.matchAll(/require\(\s*['"](\.\.?\/[A-Za-z0-9_./-]+)['"]\s*\)/g)) {
     const dir = path.posix.dirname(rel.replace(/\\/g, '/'));
-    let target = path.posix.join(dir, m[1]);
+    let target = path.posix.normalize(path.posix.join(dir, m[1]));
     if (!/\.[a-z]+$/.test(target)) target += '.js';
-    // extraResources cover files loaded by absolute path at runtime, not these.
-    if (!includedSet.has(target) && !includedSet.has(target.replace(/\.js$/, ''))) {
+    // api/ modules ship under resources/api (extraResources), not the asar allowlist.
+    const viaResourcesApi = target.startsWith('api/');
+    if (
+      !viaResourcesApi &&
+      !includedSet.has(target) &&
+      !includedSet.has(target.replace(/\.js$/, ''))
+    ) {
       missing.push({ from: rel, needs: target, exists: fs.existsSync(path.join(ROOT, target)) });
-    } else {
+    } else if (!viaResourcesApi) {
       scan(target);
     }
   }
