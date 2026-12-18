@@ -18,6 +18,18 @@ const fs = require('fs');
 const path = require('path');
 const recoveryCodes = require('../utils/recovery-codes');
 
+/** Bundled mongod port — must match mongodb-manager and main.js (POSNIC_MONGO_PORT). */
+function localMongoPort() {
+  const fromEnv = Number(process.env.POSNIC_MONGO_PORT);
+  if (fromEnv) return fromEnv;
+  const uri = process.env.MONGODB_URI;
+  if (uri) {
+    const match = uri.match(/127\.0\.0\.1:(\d+)/) || uri.match(/localhost:(\d+)/);
+    if (match) return Number(match[1]);
+  }
+  return 47017;
+}
+
 /**
  * Install Service
  * Contains business logic for installation operations
@@ -1958,7 +1970,8 @@ class InstallService {
       let connected = false;
 
       // Strategy 1: Try to connect WITH the provided credentials (user already exists)
-      const authUri = `mongodb://${dbUsername}:${encodeURIComponent(dbPassword)}@127.0.0.1:${process.env.GHAZAL_MONGO_PORT || 47017}/admin?authSource=admin`;
+      const mongoPort = localMongoPort();
+      const authUri = `mongodb://${dbUsername}:${encodeURIComponent(dbPassword)}@127.0.0.1:${mongoPort}/admin?authSource=admin`;
 
       try {
         console.log('📡 Strategy 1: Connect with provided credentials...');
@@ -1974,7 +1987,7 @@ class InstallService {
       if (!connected) {
         try {
           console.log('📡 Strategy 2: Connect without authentication...');
-          const unauthUri = `mongodb://127.0.0.1:${process.env.GHAZAL_MONGO_PORT || 47017}`;
+          const unauthUri = `mongodb://127.0.0.1:${mongoPort}`;
           client = new MongoClient(unauthUri, { serverSelectionTimeoutMS: 5000 });
           await client.connect();
           adminDb = client.db('admin');
@@ -2080,7 +2093,7 @@ class InstallService {
 
       // Reconnect mongoose with authenticated URI for subsequent operations
       const mongoose = require('mongoose');
-      const newUri = `mongodb://${dbUsername}:${encodeURIComponent(dbPassword)}@127.0.0.1:${process.env.GHAZAL_MONGO_PORT || 47017}/PosnicPro?authSource=admin`;
+      const newUri = `mongodb://${dbUsername}:${encodeURIComponent(dbPassword)}@127.0.0.1:${mongoPort}/PosnicPro?authSource=admin`;
 
       if (mongoose.connection.readyState !== 0) {
         console.log('🔄 Reconnecting mongoose with authenticated connection...');
@@ -2189,7 +2202,7 @@ class InstallService {
        * server.js assigns the real URI to process.env.MONGODB_URI at startup -
        * after dotenv has run, so the assignment wins.
        */
-      const host = `127.0.0.1:${process.env.GHAZAL_MONGO_PORT || 47017}`;
+      const host = `127.0.0.1:${localMongoPort()}`;
 
       /* The real one. Needed in memory - the running session connects with it,
          and credentials-store keeps its host, port and database while dropping
