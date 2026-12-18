@@ -103,5 +103,8 @@
   }
   const api = { rows: rows, receiptRows: receiptRows };
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.GhazalSalePayments = api;
+  else {
+    root.GhazalSalePayments = api;
+    root.PosnicSalePayments = api;
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

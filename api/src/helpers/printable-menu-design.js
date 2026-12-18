@@ -2,7 +2,11 @@
 /* Shared by the editor and settings validation. No HTML or remote image URLs. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.GhazalPrintableMenuDesign = factory();
+  else {
+    const api = factory();
+    root.GhazalPrintableMenuDesign = api;
+    root.PosnicPrintableMenuDesign = api;
+  }
 })(typeof window !== 'undefined' ? window : this, function () {
   'use strict';
   const sizes = { a4: [210, 297], a5: [148, 210], letter: [215.9, 279.4] };

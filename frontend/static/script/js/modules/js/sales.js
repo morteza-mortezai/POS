@@ -7824,9 +7824,15 @@ PosnicPro.sales.itemCache = {
         PosnicPro.sales.itemCache._map = {};
         PosnicPro.sales._billingCatalogue = null;
         PosnicPro.sales._catalogueRefreshing = false;
-        PosnicPro.sales._catalogueGeneration = (PosnicPro.sales._catalogueGeneration || 0) + 1;
+        // Do not bump _catalogueGeneration here. That counter cancels in-flight
+        // shelf requests; a clear() without an immediate onlineProductList()
+        // left #sales_new_productList empty with no retry.
     },
 };
+
+if (typeof window !== 'undefined' && !window.PosnicBillingSearch && window.GhazalBillingSearch) {
+    window.PosnicBillingSearch = window.GhazalBillingSearch;
+}
 
 // Fetch only the requested shelf page. Search uses its own full-catalogue API.
 PosnicPro.sales.loadSalesTilePage = function (offset, categoryId, done) {
@@ -7835,7 +7841,10 @@ PosnicPro.sales.loadSalesTilePage = function (offset, categoryId, done) {
     PosnicPro.get({ url: 'items/onlineSalesItemsAjaxLists', data: {
         paginate: 'true', tile_page: 'true', limit: 48, offset: offset, category_id: categoryId || ''
     } }, function (response) {
-        if (generation !== PosnicPro.sales._catalogueGeneration) return;
+        if (generation !== PosnicPro.sales._catalogueGeneration) {
+            done({ type: 'cancelled' });
+            return;
+        }
         if (!response || response.type !== 'success') { done(response || { type: 'error' }); return; }
         var data = response.data || {};
         done({ type: 'success', data: Array.isArray(data) ? data : data.items || [],
@@ -7969,8 +7978,15 @@ PosnicPro.sales.itemsMenu = {
         $('#sales_new_categoryList').hide();
         PosnicPro.sales.loadSalesTilePage(offset, categoryId, function (response) {
             loader.find(".loadingSpinner:first").remove();
+            if (response.type === 'cancelled') {
+                return;
+            }
+            if (!window.PosnicBillingSearch && window.GhazalBillingSearch) {
+                window.PosnicBillingSearch = window.GhazalBillingSearch;
+            }
             if (response.type === 'success') {
                 var getItemdata = response.data;
+                try {
                 /* The panel lives on <body>, so removing the grid does not take
                    it with it - a category change would otherwise leave a list
                    of sizes floating over a shelf that no longer contains them. */
@@ -8093,6 +8109,11 @@ PosnicPro.sales.itemsMenu = {
                 }
                 $('span.number').number(true, PosnicPro.moneyDigits());
                 PosnicPro.sales.itemsMenu.clickEffect();
+                } catch (renderError) {
+                    console.error('Sale product tiles failed to render:', renderError);
+                    $('#item-lists').remove();
+                    PosnicPro.alert('error', PosnicPro.i18n.t('lang_could_not_load_items_try_again', 'Could not load items - try again.'));
+                }
             } else {
                 $('#item-lists .sale-tile-pages button').each(function () {
                     $(this).prop('disabled', $(this).data('was-disabled') === true);
@@ -8100,8 +8121,10 @@ PosnicPro.sales.itemsMenu = {
                 PosnicPro.alert(response.type, response.message || PosnicPro.i18n.t('lang_could_not_load_items_try_again', 'Could not load items - try again.'));
             }
         }, function (xhr) {
-            var response = jQuery.parseJSON(xhr.responseText);
-            PosnicPro.alert(response.type, response.message);
+            loader.find(".loadingSpinner:first").remove();
+            var response = (xhr && xhr.responseJSON) || {};
+            try { if (!response.type) { response = jQuery.parseJSON(xhr.responseText || '{}'); } } catch (e) { /* non-json body */ }
+            PosnicPro.alert(response.type || 'error', response.message || PosnicPro.i18n.t('lang_could_not_load_items_try_again', 'Could not load items - try again.'));
         });
     },
     /* One tile for the whole family: parent name, "from" price when the
@@ -14153,6 +14176,10 @@ $(document).on('focusin click', '#sales_new input[name="addSalesLineItemQty"], #
             pending = false;
             if (!Array.isArray(r.hidden) || typeof r.revision !== 'string') return;
             PosnicPro.sales.hiddenProducts = r.hidden;
+            if (revision === null) {
+                revision = r.revision;
+                return;
+            }
             if (revision !== r.revision) {
                 revision = r.revision;
                 PosnicPro.sales.itemCache.clear();

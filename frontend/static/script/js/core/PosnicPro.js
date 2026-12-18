@@ -7457,7 +7457,11 @@ $(function () {
 
 /* Catalogue translations are shop data, separate from application language packs. */
 PosnicPro.itemName = function (item, language, bilingual) {
-    return window.PosnicItemText.name(item, language === undefined ? PosnicPro.i18n.code() : language, bilingual);
+    var core = window.PosnicItemText || window.GhazalItemText;
+    if (!core || typeof core.name !== 'function') {
+        return String((item && (item.item_name || item.name)) || '');
+    }
+    return core.name(item, language === undefined ? PosnicPro.i18n.code() : language, bilingual);
 };
 PosnicPro.printItemName = function (item, kind) {
     var policy = PosnicPro.printSettings ? PosnicPro.printSettings.get('itemLanguages') : {};
