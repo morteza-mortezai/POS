@@ -270,6 +270,42 @@
 [dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow { left: 1px; right: auto; }
 [dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__rendered { padding-left: 20px; padding-right: 8px; }
 
+/* Bootstrap pins the chevron on the physical right; mirror for RTL. */
+[dir="rtl"] .custom-select {
+    padding-right: 0.75rem;
+    padding-left: 1.75rem;
+    background-position: left 0.75rem center;
+}
+[dir="rtl"] .custom-select.custom-select-sm {
+    padding-right: 0.5rem;
+    padding-left: 1.75rem;
+}
+
+/* List-filter presets use native select.form-control; Chromium keeps the menu
+   indicator on the right unless appearance is cleared and a background is set. */
+[dir="rtl"] .lf-table-toolbar select.form-control:not([multiple]) {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 0.5rem !important;
+    padding-left: 1.75rem !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23343a40' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: left 0.5rem center;
+    background-size: 8px 10px;
+}
+[dir="rtl"] #sales_quick_controls select.lf-preset {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 0.75rem !important;
+    padding-left: 1.75rem !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23343a40' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: left 0.75rem center;
+    background-size: 8px 10px;
+}
+
 @media (max-width: 767px) {
     [dir="rtl"] .leftbar {
         margin-left: 0;

@@ -150,18 +150,14 @@
       "app": "POS",
       "file": "frontend/static/script/js/core/demo-mode.js",
       "kind": "screen",
-      "registeredKeys": [
-        "lang_making_this_shop_yours"
-      ],
+      "registeredKeys": ["lang_making_this_shop_yours"],
       "review": "registered references; render verification required"
     },
     {
       "app": "POS",
       "file": "frontend/static/script/js/core/desktop-nudge.js",
       "kind": "screen",
-      "registeredKeys": [
-        "lang_close_title"
-      ],
+      "registeredKeys": ["lang_close_title"],
       "review": "registered references; render verification required"
     },
     {
@@ -1034,9 +1030,7 @@
       "app": "POS",
       "file": "frontend/static/script/js/core/wording-profiles.js",
       "kind": "screen",
-      "registeredKeys": [
-        "lang_takeaway"
-      ],
+      "registeredKeys": ["lang_takeaway"],
       "review": "registered references; render verification required"
     },
     {
@@ -1443,10 +1437,7 @@
       "app": "POS",
       "file": "frontend/static/script/js/modules/js/customer_search.js",
       "kind": "screen",
-      "registeredKeys": [
-        "lang_view_details",
-        "lang_you_are_unauthorized"
-      ],
+      "registeredKeys": ["lang_view_details", "lang_you_are_unauthorized"],
       "review": "registered references; render verification required"
     },
     {
@@ -1654,9 +1645,7 @@
       "app": "POS",
       "file": "frontend/static/script/js/modules/js/device_settings.js",
       "kind": "screen",
-      "registeredKeys": [
-        "lang_you_are_not_authorized_to_do_this"
-      ],
+      "registeredKeys": ["lang_you_are_not_authorized_to_do_this"],
       "review": "registered references; render verification required"
     },
     {
@@ -1688,19 +1677,14 @@
       "app": "POS",
       "file": "frontend/static/script/js/modules/js/expiry-reminders.js",
       "kind": "screen",
-      "registeredKeys": [
-        "lang_expiry_load_failed",
-        "lang_expiry_reminders"
-      ],
+      "registeredKeys": ["lang_expiry_load_failed", "lang_expiry_reminders"],
       "review": "registered references; render verification required"
     },
     {
       "app": "POS",
       "file": "frontend/static/script/js/modules/js/extensions.js",
       "kind": "screen",
-      "registeredKeys": [
-        "lang_basket_review_report"
-      ],
+      "registeredKeys": ["lang_basket_review_report"],
       "review": "registered references; render verification required"
     },
     {
@@ -2317,6 +2301,7 @@
         "lang_charge_name",
         "lang_choose_a_table",
         "lang_choose_an_active_table_or_start_a_new_orde",
+        "lang_choose_customer_2",
         "lang_close_title",
         "lang_could_not_load_customers_try_again",
         "lang_customer_options",
@@ -2331,6 +2316,13 @@
         "lang_increase_quantity",
         "lang_items",
         "lang_iv2_discard",
+        "lang_kot_v2_item_not_on_menu",
+        "lang_kot_v2_add_to_round",
+        "lang_kot_note_less_ice",
+        "lang_kot_note_less_oil",
+        "lang_kot_note_less_spicy",
+        "lang_kot_note_no_ice",
+        "lang_kot_note_no_onion",
         "lang_kot_workspace_covers",
         "lang_kot_workspace_note",
         "lang_kot_workspace_send",
@@ -2352,6 +2344,7 @@
         "lang_paid",
         "lang_percentages",
         "lang_po_receive_back",
+        "lang_price_title",
         "lang_preparing",
         "lang_quantity",
         "lang_refresh_failed_try_again",
@@ -2915,10 +2908,7 @@
       "app": "POS",
       "file": "frontend/static/script/js/modules/js/report_customers.js",
       "kind": "report",
-      "registeredKeys": [
-        "lang_customer_deleted",
-        "lang_view_details_2"
-      ],
+      "registeredKeys": ["lang_customer_deleted", "lang_view_details_2"],
       "review": "registered references; render verification required"
     },
     {
@@ -3082,9 +3072,7 @@
       "app": "POS",
       "file": "frontend/static/script/js/modules/js/report_pending.js",
       "kind": "report",
-      "registeredKeys": [
-        "lang_no_records"
-      ],
+      "registeredKeys": ["lang_no_records"],
       "review": "registered references; render verification required"
     },
     {
@@ -3129,10 +3117,7 @@
       "app": "POS",
       "file": "frontend/static/script/js/modules/js/report_registers.js",
       "kind": "report",
-      "registeredKeys": [
-        "lang_date_range",
-        "lang_no_records"
-      ],
+      "registeredKeys": ["lang_date_range", "lang_no_records"],
       "review": "registered references; render verification required"
     },
     {
