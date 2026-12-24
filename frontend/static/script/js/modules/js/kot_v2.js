@@ -26,9 +26,17 @@
         busy: false,
         generation: 0,
     };
-    const money = (v) =>
-        (P.local.get('currencySign') || '') +
-        Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = (v) => P.formatMoney(v);
+    function tableCardMeta(itemCount, guestCount) {
+        return P.i18n
+            .t('lang_kot_table_card_meta', '{0} items · {1} guests')
+            .replace('{0}', itemCount)
+            .replace('{1}', guestCount);
+    }
+    function elapsedLabel(minutes) {
+        if (minutes < 1) return P.i18n.t('lang_just_now', 'just now');
+        return P.i18n.t('lang_kot_table_elapsed_minutes', '{0} min ago').replace('{0}', minutes);
+    }
     const paymentTable = (s) =>
         /^take[\s_-]*away$/i.test(s.dine_type) ? 'takeaway:' + s._id : s.table_number;
     const time = (v) =>
@@ -431,7 +439,11 @@
                           )
                         : 0;
                     const room = t.sales.length && t.sales.every(s => s.dine_type === 'Room') ? t.sales[0] : null;
-                    return `<button class="kv2-table ${room ? 'kv2-room' : ''} ${t.sales.some((s) => String(s._id) === state.selected) ? 'selected' : ''}" data-action="table" data-table="${esc(t.id)}" data-sale="${esc(t.sales[0]?._id || '')}" data-opened="${t.sales.length ? Math.min(...t.sales.map((s) => Date.parse(s.created_date) || Date.now())) : ''}" data-age="${!t.sales.length ? '' : minutes >= 30 ? 'late' : minutes >= 15 ? 'waiting' : 'fresh'}"><strong>${room ? `${icon('room')} <span>${esc(P.i18n.t('lang_room', 'Room'))} ${esc(room.venue?.unit || room.table_number)}${room.venue?.venue_name ? `<small>${esc(room.venue.venue_name)}</small>` : ''}</span>` : `${icon(t.id.startsWith('takeaway-') ? 'takeaway' : 'table')} ${esc(t.tableorder_value)}`}</strong><small>${t.sales.length ? t.sales.reduce((n, s) => n + (s.items || []).reduce((q, l) => q + Number(l.item_quantity || 0), 0), 0) + ' items · ' + t.sales.reduce((n, s) => n + Number(s.person_count || 0), 0) + ' guests' : esc(t.status)}</small>${t.sales.length ? `<b>${esc(money(t.sales.reduce((n, s) => n + Number(s.sales_total || 0), 0)))}</b><small data-elapsed>${minutes} min ago</small>` : ''}</button>`;
+                    const itemCount = t.sales.reduce((n, s) => n + (s.items || []).reduce((q, l) => q + Number(l.item_quantity || 0), 0), 0);
+                    const guestCount = t.sales.reduce((n, s) => n + Number(s.person_count || 0), 0);
+                    const cardMeta = t.sales.length ? tableCardMeta(itemCount, guestCount) : esc(t.status);
+                    const cardTotal = t.sales.length ? money(t.sales.reduce((n, s) => n + Number(s.sales_total || 0), 0)) : '';
+                    return `<button class="kv2-table ${room ? 'kv2-room' : ''} ${t.sales.some((s) => String(s._id) === state.selected) ? 'selected' : ''}" data-action="table" data-table="${esc(t.id)}" data-sale="${esc(t.sales[0]?._id || '')}" data-opened="${t.sales.length ? Math.min(...t.sales.map((s) => Date.parse(s.created_date) || Date.now())) : ''}" data-age="${!t.sales.length ? '' : minutes >= 30 ? 'late' : minutes >= 15 ? 'waiting' : 'fresh'}"><strong>${room ? `${icon('room')} <span>${esc(P.i18n.t('lang_room', 'Room'))} ${esc(room.venue?.unit || room.table_number)}${room.venue?.venue_name ? `<small>${esc(room.venue.venue_name)}</small>` : ''}</span>` : `${icon(t.id.startsWith('takeaway-') ? 'takeaway' : 'table')} ${esc(t.tableorder_value)}`}</strong><small>${cardMeta}</small>${t.sales.length ? `<b class="kv2-table-total">${esc(cardTotal)}</b><small data-elapsed>${esc(elapsedLabel(minutes))}</small>` : ''}</button>`;
                 })
                 .join('') || `<div class="kv2-floor-empty">${icon('table')}<p><lang class="lang_no_orders_here">No orders here.</lang></p>${state.filter === 'active' ? button(PosnicPro.i18n.t('lang_choose_a_table', 'Choose a table'), 'filter', 'data-value="available"') : ''}</div>`
         }</div></aside>`;
@@ -442,7 +454,7 @@
             if (!card.dataset.opened) return;
             const minutes = Math.max(0, Math.floor((Date.now() - Number(card.dataset.opened)) / 60000));
             const label = card.querySelector('[data-elapsed]');
-            if (label) label.textContent = minutes + ' min ago';
+            if (label) label.textContent = elapsedLabel(minutes);
             card.dataset.age = minutes >= 30 ? 'late' : minutes >= 15 ? 'waiting' : 'fresh';
         });
     }

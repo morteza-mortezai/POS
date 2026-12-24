@@ -2442,6 +2442,8 @@
   "lang_kot_staff_no_match": "No matching staff. Try another search.",
   "lang_kot_staff_search": "Search by name or email",
   "lang_kot_title": "KOT - Kitchen Order",
+  "lang_kot_table_card_meta": "{0} items · {1} guests",
+  "lang_kot_table_elapsed_minutes": "{0} min ago",
   "lang_kot_workspace_allergy": "Allergy note",
   "lang_kot_workspace_course": "Course",
   "lang_kot_workspace_covers": "Number of guests",

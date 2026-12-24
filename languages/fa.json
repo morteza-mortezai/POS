@@ -2530,6 +2530,8 @@
   "lang_kot_staff_no_match": "هیچ کارمندی مطابق با آن وجود ندارد جستجوی دیگری را امتحان کنید.",
   "lang_kot_staff_search": "جستجو بر اساس نام یا ایمیل",
   "lang_kot_title": "KOT- سفارش آشپزخانه",
+  "lang_kot_table_card_meta": "{0} قلم · {1} مهمان",
+  "lang_kot_table_elapsed_minutes": "{0} دقیقه پیش",
   "lang_kot_workspace_allergy": "یادداشت آلرژی",
   "lang_kot_workspace_course": "دوره",
   "lang_kot_workspace_covers": "تعداد مهمانان",
