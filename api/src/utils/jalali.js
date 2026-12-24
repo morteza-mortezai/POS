@@ -376,6 +376,18 @@ if (typeof module !== 'undefined' && module.exports) {
       if (!root.dates.useJalali()) return raw;
       return api.gregorianApiDateTimeFromDisplay(raw, root.timeZone ? root.timeZone() : undefined);
     },
+    isValidCommonDateField($el) {
+      if (!$el || !$el.length) return false;
+      const apiStr = String(root.dates.fieldApiValue($el) || '').trim();
+      if (!apiStr) return false;
+      const m = host.moment;
+      if (!m) return true;
+      return m(
+        apiStr,
+        ['YYYY/MM/DD hh:mm A', 'YYYY/MM/DD LT', 'YYYY-MM-DD', m.ISO_8601],
+        true
+      ).isValid();
+    },
     formatMomentRange(start, end, options) {
       const opts = Object.assign(
         { persianDigits: true, timeZone: root.timeZone ? root.timeZone() : undefined },

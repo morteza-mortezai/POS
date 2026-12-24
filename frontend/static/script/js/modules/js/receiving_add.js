@@ -1748,7 +1748,6 @@ $(document).ready(function () {
         rules: {
             receiving_add_date: {
                 required: true,
-                date: true,
                 commonDate: true
             },
             receiving_add_supplier_name: {
@@ -1772,7 +1771,11 @@ $(document).ready(function () {
         }
     });
     jQuery.validator.addMethod("commonDate", function (value, element) {
-        return this.optional(element) || moment(value, 'YYYY/MM/DD LT').isValid();
+        if (this.optional(element)) return true;
+        if (PosnicPro.dates && typeof PosnicPro.dates.isValidCommonDateField === 'function') {
+            return PosnicPro.dates.isValidCommonDateField($(element));
+        }
+        return moment(value, 'YYYY/MM/DD LT').isValid();
     }, "Use the date format");
 });
 $("#receiving_add").submit(function (event) {
