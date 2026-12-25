@@ -577,19 +577,9 @@ async function saveData(storeName, newData) {
 
 async function syncChangedProducts(newProducts) {
     const db = await getDB();
-    const comparableFields = [
-        "id",
-        "name",
-        "available_quantity",
-        "price",
-        "discount_price",
-        "tax_price",
-        "img",
-        "category_name",
-        "available",
-        "description",
-        "diet"
-    ];
+    // Compare the whole normalized product. Only fields patched in place
+    // below can skip rebuilding the card, filters and detail controls.
+    const patchable = new Set(['price', 'tax_price', 'discount_price', 'available_quantity']);
 
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -629,12 +619,16 @@ async function syncChangedProducts(newProducts) {
                     return;
                 }
 
-                const hasChanged = comparableFields.some(field => !Object.is(existingProduct[field], incomingProduct[field]));
+                const fields = new Set([...Object.keys(existingProduct), ...Object.keys(incomingProduct)]);
+                const changed = [...fields].filter(key =>
+                    JSON.stringify(existingProduct[key]) !== JSON.stringify(incomingProduct[key]));
+                const hasChanged = changed.length > 0;
                 if (hasChanged) {
                     store.put(incomingProduct);
                     changes.updated += 1;
                     changes.upsertedIds.push(id);
-                    if (existingProduct.category_name !== incomingProduct.category_name) {
+                    if (changed.some(key => !patchable.has(key)) ||
+                        waitingForTodaysPrice(existingProduct) !== waitingForTodaysPrice(incomingProduct)) {
                         changes.structuralChange = true;
                     }
                 }
@@ -1296,6 +1290,7 @@ async function validateCartWithProducts(updatedProducts, renderUI = true) {
                     img: updatedProduct.img,
                     icon: updatedProduct.icon || "",
                     diet: updatedProduct.diet || "",
+                    parcel_charge: updatedProduct.parcel_charge,
                     price: updatedProduct.price,
                     tax_price: updatedProduct.tax_price,
                     /*
@@ -1461,6 +1456,10 @@ async function renderCart(cartData = null) {
         $("#bill-tax-row").prop("hidden", totalTax <= 0);
         $("#bill-items-row").prop("hidden", totalTax <= 0);
         $("#bill").toggleClass("bill-plain", totalTax <= 0);
+        const parcel = ["takeaway", "pickup"].includes(localStorage.getItem("order_fulfilment")) ? KioskCore.parcelTotal(cartData) : 0;
+        $("#bill-parcel-row").prop("hidden", !parcel);
+        $("#bill-parcel").text(money(parcel));
+        totalPrice += parcel;
         $("#bill-total").text(money(totalPrice));
         /*
          * THE SUMS ONLY WHERE THERE ARE SUMS.
@@ -1470,7 +1469,7 @@ async function renderCart(cartData = null) {
          * twice, in two shapes, on a screen that was otherwise half empty.
          * It earns its place the moment there is a breakdown to break down.
          */
-        $("#bill").prop("hidden", totalTax <= 0);
+        $("#bill").prop("hidden", totalTax <= 0 && !parcel);
 
         /*
          * WHERE IT IS GOING, at the moment of committing to it.
@@ -1709,7 +1708,7 @@ async function patchVisibleProductsFromData(updatedProducts = [], changedProduct
         const $card = $(".product-card").filter((_, card) => String($(card).attr("data-id")) === String(product.id));
         if (!$card.length) return;
 
-        $card.find(".product-price").text(money(product.price));
+        $card.find(".product-price").text(waitingForTodaysPrice(product) ? t("Market price") : money(product.price));
         $card.find(".product-name").text(String(product.name || "Unknown"));
         $card.attr("data-available", product.available === false ? "false" : "true");
         const $image = $card.find(".product-media img").first();
@@ -1908,6 +1907,7 @@ function catalogueItem(item, categoryName) {
         default_language: item.default_language || '',
         translations: Array.isArray(item.translations) ? item.translations : [],
         available_quantity: item.available_quantity || 0,
+        parcel_charge: Number(item.parcel_charge) || 0,
         price: parseFloat(item.final_price) || 0,
         discount_price: parseFloat(item.discount_price) || 0,
         tax_price: parseFloat(item.tax_price) || 0,
@@ -3018,7 +3018,7 @@ async function checkBranchAndRedirect() {
     }
 }
 
-// ✅ Refresh IndexedDB every 1 minute without redirect
+// Refresh visible ordering screens and catch up immediately after reconnect.
 (async () => {
     await loadEnvConfig();
 
@@ -3026,8 +3026,8 @@ async function checkBranchAndRedirect() {
     await checkBranchAndRedirect();
 
     let isBackgroundRefreshRunning = false;
-    setInterval(async () => {
-        if (isBackgroundRefreshRunning) return;
+    async function refreshCatalogue() {
+        if (document.hidden || isBackgroundRefreshRunning) return;
         isBackgroundRefreshRunning = true;
         console.log("🔄 Checking for product updates...");
         try {
@@ -3038,7 +3038,10 @@ async function checkBranchAndRedirect() {
         } finally {
             isBackgroundRefreshRunning = false;
         }
-    }, 10000);
+    }
+    setInterval(refreshCatalogue, 10000);
+    window.addEventListener("online", refreshCatalogue);
+    document.addEventListener("visibilitychange", refreshCatalogue);
 })();
 
 // ✅ Run branch check on page load

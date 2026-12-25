@@ -125,7 +125,80 @@ router.post(
     return { token: signLegacyToken(user, req, code.branchId, handsetLifetimeSeconds()) };
   })
 );
+// A random handle refers to an installation-local record, never a login code.
+// A saved IP is only a hint. Prove possession before the phone reuses a token.
+router.get(
+  '/till-proof',
+  rateLimit({ windowMs: 60000, limit: 180, standardHeaders: true, legacyHeaders: false }),
+  wrap(async (req) => {
+    const { handle, nonce } = req.query;
+    if (
+      typeof handle !== 'string' ||
+      !/^[a-f0-9]{32}$/.test(handle) ||
+      typeof nonce !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(nonce)
+    )
+      mobile.fail('Invalid request.', 400);
+    const row = await req.db.collection('mobile_pair_codes').findOne({
+      _id: 'travel:' + handle,
+      expires: { $gt: new Date() },
+    });
+    if (!row) mobile.fail('Unknown till.', 404);
+    const phone = await req.db.collection('handsets').findOne({
+      device_id: row.deviceId,
+      app: 'mobile-pos',
+      user_id: row.staffId,
+      branch_id: row.branchId,
+      revoked: { $ne: true },
+    });
+    const status = phone ? 'active' : 'denied';
+    return {
+      status,
+      proof: crypto
+        .createHmac('sha256', Buffer.from(row.secret, 'hex'))
+        .update(
+          ['posnic-till-v1', handle, nonce, row.shopId, row.branchId, row.staffId, status].join(':')
+        )
+        .digest('hex'),
+    };
+  })
+);
 router.use(protect);
+router.post(
+  '/till-trust',
+  limiter,
+  wrap(async (req) => {
+    const c = await mobile.context(req);
+    if (!req.handsetDevice || !mobile.canConnect(req.user, c.branch))
+      mobile.fail('This account cannot connect.', 403);
+    const deviceId = req.handsetDevice;
+    const branchId = String(c.branchId);
+    const staffId = String(c.userId);
+    const phone = await req.db.collection('handsets').findOne({
+      device_id: deviceId,
+      app: 'mobile-pos',
+      user_id: staffId,
+      branch_id: branchId,
+      revoked: { $ne: true },
+    });
+    if (!phone) mobile.fail('This account cannot connect.', 403);
+    const handle = crypto.randomBytes(16).toString('hex');
+    const secret = crypto.randomBytes(32).toString('hex');
+    const expires = new Date(Date.now() + 30 * 86400000);
+    const codes = req.db.collection('mobile_pair_codes');
+    await codes.createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
+    await codes.insertOne({
+      _id: 'travel:' + handle,
+      deviceId,
+      shopId: c.shopId,
+      branchId,
+      staffId,
+      secret,
+      expires,
+    });
+    return { handle, secret, expires, branchId, staffId, shopId: c.shopId };
+  })
+);
 router.get(
   '/wording',
   wrap(async (req) => {
@@ -153,6 +226,9 @@ router.get(
   })
 );
 const inventory = require('../services/mobile-inventory');
+const quickStock = require('../services/quick-stock');
+router.get('/inventory/quick-stock', wrap(quickStock.lookup));
+router.post('/inventory/quick-stock', wrap(quickStock.save));
 router.get('/products/options', wrap(require('../services/mobile-products').options));
 router.get('/products/lookup', wrap(require('../services/mobile-products').lookup));
 router.post('/products', wrap(require('../services/mobile-products').create));
@@ -161,6 +237,7 @@ router.get('/inventory/policy', wrap(inventory.policy));
 router.post('/inventory/policy', wrap(inventory.policy));
 router.get('/inventory/catalogue', wrap(inventory.catalogue));
 router.post('/inventory/availability', wrap(require('../services/item-availability').change));
+router.post('/inventory/items/:id/details', wrap(inventory.editDetails));
 router.get('/inventory/items/:id/history', wrap(inventory.history));
 router.get('/inventory/requests/:id', wrap(inventory.requestStatus));
 router.post('/inventory/requests/:id/cancel', wrap(inventory.abandonRequest));
@@ -178,6 +255,27 @@ router.post(
 router.get('/bootstrap', wrap(mobile.bootstrap));
 router.get('/catalogue/:version/:page', wrap(mobile.cataloguePage));
 router.post('/sales', wrap(mobile.ingest));
+router.post(
+  '/upi',
+  wrap((req) => mobile.ingest(req, { collectUpi: true, cancel: req.body?.cancel === true }))
+);
+router.post('/returns/preview', wrap(require('../services/mobile-returns').preview));
+const managerLimit = rateLimit({
+  windowMs: 5 * 60000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  skip: (req) => !req.body?.managerPin,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => String(req.tenantContext?.licenseId) + ':' + String(req.user._id),
+});
+router.post(
+  '/approvals/price',
+  managerLimit,
+  wrap(require('../services/mobile-approvals').approvePrice)
+);
+router.post('/returns/confirm', managerLimit, wrap(require('../services/mobile-returns').confirm));
+router.post('/customers/search', wrap(mobile.searchCustomers));
 router.get('/receipts', wrap(mobile.receipts));
 router.post('/delivery-status', wrap(mobile.deliveryStatus));
 router.get(
@@ -410,18 +508,32 @@ router.post(
         .collection('sales')
         .findOne({ _id: intent.serverId, license: c.license, branch_id: c.branchId });
       payload = require('../helpers/bill-payload').buildBillPayload(sale, c.branch);
-      payload.payments = [
-        {
-          label:
-            intent.sale.payment.method === 'upi'
-              ? 'UPI (staff confirmed)'
-              : sale.payment_mode || intent.sale.payment.method,
-          amount:
-            intent.sale.payment.method === 'cash'
-              ? intent.sale.payment.received / 100
-              : intent.sale.total / 100,
-        },
-      ];
+      payload.payments =
+        intent.sale.payment.method === 'split'
+          ? [
+              { label: 'Cash', amount: intent.sale.payment.cashAmount / 100 },
+              {
+                label:
+                  intent.sale.payment.status === 'verified'
+                    ? 'UPI (Razorpay verified)'
+                    : 'UPI (staff confirmed)',
+                amount: intent.sale.payment.upiAmount / 100,
+              },
+            ]
+          : [
+              {
+                label:
+                  intent.sale.payment.method === 'upi'
+                    ? intent.sale.payment.status === 'verified'
+                      ? 'UPI (Razorpay verified)'
+                      : 'UPI (staff confirmed)'
+                    : sale.payment_mode || intent.sale.payment.method,
+                amount:
+                  intent.sale.payment.method === 'cash'
+                    ? intent.sale.payment.received / 100
+                    : intent.sale.total / 100,
+              },
+            ];
       if (intent.sale.payment.method === 'cash') payload.change = intent.sale.payment.change / 100;
       payload.title = 'RECEIPT';
       if (payload.receiptDocument)

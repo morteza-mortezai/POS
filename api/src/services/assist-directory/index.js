@@ -37,6 +37,58 @@ function rank(rows, terms, names) {
     .filter((r) => !terms.length || r.score === terms.length)
     .map((r) => r.row);
 }
+function directionQuestion(question) {
+  // Strip courtesy phrases only around a question. "Show me low stock" still
+  // asks for live data, and a branch or product name remains part of the query.
+  return words(question)
+    .replace(/^please /, '')
+    .replace(/^(?:(?:can|could|would) you (?:please )?)?(?:tell|show) me (?=where |how )/, '')
+    .replace(/^where s /, 'where is ')
+    .replace(/^where (?:do (?:i|we) go )?to /, 'where can i ')
+    .replace(/ please$/, '')
+    .replace(/ (?:in|on) posnic$/, '')
+    .replace(/^(?:can (?:i|we) see )?where (.+) (is|are)$/, 'where $2 $1');
+}
+const pageAccess = new Map(inventory.pageAccess);
+const pageLabels = new Map(inventory.pages);
+function permittedDirections(user, route, text, workflow) {
+  if (!user) return text;
+  const { moduleAccessAllowed } = require('../../utils/access-resolver');
+  const rule = pageAccess.get(route);
+  if (rule && !moduleAccessAllowed(user, ...rule))
+    return 'Ask your shop admin for access to ' + pageLabels.get(route) + '.';
+  if (
+    workflow?.readOnlyGuide &&
+    !workflow.actionAccess.some((permission) => moduleAccessAllowed(user, ...permission))
+  )
+    return workflow.readOnlyGuide;
+  return text;
+}
+function pageDirections(question, user) {
+  const topic = directionQuestion(question);
+  // Match the whole destination. Keep product names, dates and other qualifiers
+  // intact so requests for business data cannot silently become page directions.
+  const destination = topic.match(
+    /^(?:how (?:to|(?:do|can) (?:i|we)) (?:find|check|see|view|reach|open|access|get to)|where (?:(?:do|can) (?:i|we) (?:find|check|see|view|open|access)|is|are)) (?:the |my |an? )?(.+?)(?: page| screen)?$/
+  )?.[1];
+  if (destination) {
+    const guide = workflows.find((w) => w.aliases.includes(destination));
+    if (guide) return permittedDirections(user, guide.page, guide.directions || guide.guide, guide);
+    const lookup = {
+      client: 'customers',
+      vendor: 'suppliers',
+      product: 'items',
+      sale: 'sales history',
+      bill: 'sales history',
+    };
+    const noun = destination.replace(/ list$/, '').replace(/s$/, '');
+    const labels = Object.hasOwn(lookup, noun) ? [lookup[noun]] : [destination, noun + 's'];
+    const pages = inventory.pages.filter(([, name]) => labels.includes(words(name)));
+    if (pages.length === 1)
+      return permittedDirections(user, pages[0][0], 'Open ' + pages[0][1] + ' from the POS menu.');
+  }
+  return null;
+}
 async function answer(req, question, extensions = visibleExtensions) {
   if (privateCredentialQuestion(question)) return null;
   if (
@@ -48,10 +100,10 @@ async function answer(req, question, extensions = visibleExtensions) {
       ? null
       : supportGuide;
   const asking =
-    /^(?:please\s+)?(?:what|which|where|how|list|show|find|are there|is there|tell me)\b/i.test(
+    /^(?:please\s+)?(?:why|what|which|where|how|list|show|find|are there|is there|tell me)\b/i.test(
       question
     );
-  if (!asking) return null;
+  if (!asking) return pageDirections(question, req.user);
   if (
     /\b(?:installed|enabled|available)?\s*extensions?\b/i.test(question) &&
     /\b(list|available|installed|enabled|pages|forms|routes)\b/i.test(question)
@@ -75,20 +127,31 @@ async function answer(req, question, extensions = visibleExtensions) {
     );
   const navigate =
     /\b(where (?:do i find|can i find|is)|how (?:do i|to) (?:reach|open|access))\b/i.test(question);
+  if (!fields && !filter) {
+    const topic = words(question);
+    const directions = pageDirections(question, req.user);
+    if (directions) return directions;
+    const target = topic
+      .replace(/^please /, '')
+      .replace(
+        /^(?:what is (?:the use of |the purpose of )?|where (?:is|do i find|can i find) |(?:how (?:do i|can i|to)|where can i) (?:add |create |open |use |access )?)(?:an? |the |new )*/,
+        ''
+      )
+      .replace(/^what does (?:the )?(.+) do$/, '$1');
+    const workflow =
+      workflows.find((w) => w.aliases.includes(topic)) ||
+      workflows.find((w) => w.aliases.includes(target));
+    if (workflow) return permittedDirections(req.user, workflow.page, workflow.guide, workflow);
+  }
   const report = /\breports?\b/i.test(question);
   const topic = ' ' + words(question) + ' ';
   const workflow = workflows.find(
     (w) =>
-      (!report || /report/i.test(w.page)) &&
+      (!report ||
+        /report/i.test(w.page) ||
+        w.aliases.some((alias) => alias.includes('report') && topic.includes(' ' + alias + ' '))) &&
       w.aliases.some((alias) => topic.includes(' ' + alias + ' '))
   );
-  if (workflow && !fields && !filter) {
-    const target = words(question).replace(
-      /^(?:how (?:do i|can i|to)|where can i) (?:add|create|open|use) (?:an? |the |new )*/,
-      ''
-    );
-    if (workflow.aliases.includes(target)) return workflow.guide;
-  }
   if (!fields && !filter && !routes && !navigate) return null;
   const terms = tokens(question);
   if (filter || fields) {
@@ -150,4 +213,13 @@ async function answer(req, question, extensions = visibleExtensions) {
     '\n\nThe pages available in your menu depend on your role and enabled features.'
   );
 }
-module.exports = { answer, supportGuide };
+// A keyword hit in a long document is not an instruction. Let the caller try
+// a published guide or ask for clarification without attaching unrelated sources.
+function needsDirections(question) {
+  return (
+    /^(?:how (?:to|do i|can i|do we|can we)|where (?:is|are|do i|can i|do we|can we)) /.test(
+      directionQuestion(question)
+    ) && !/\b(?:excerpts?|passages?|sources?|verbatim|documentation)\b/i.test(question)
+  );
+}
+module.exports = { answer, supportGuide, needsDirections, pageDirections };

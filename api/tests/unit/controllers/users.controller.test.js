@@ -73,6 +73,7 @@ const mockUserModel = {
 };
 
 const mockBranchModel = {
+  find: jest.fn(),
   findOne: jest.fn(),
   findById: jest.fn(),
 };
@@ -469,7 +470,7 @@ describe('legacyVerifyLogin', () => {
     await ctrl.legacyVerifyLogin(req, res);
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'User Have not Any Branch' })
+      expect.objectContaining({ message: expect.stringContaining('Ask your administrator') })
     );
   });
 
@@ -506,6 +507,22 @@ describe('legacyVerifyLogin', () => {
     );
     expect(res.json.mock.calls[0][0].data).toHaveProperty('jwt_token');
     expect(res.json.mock.calls[0][0].data).toHaveProperty('sid');
+  });
+
+  test('saved session uses the verified branch even when the final assignment has been removed', async () => {
+    mockUserModel.findOne.mockReturnValue(
+      buildUserChain({
+        ...fakeUser,
+        branch_access: [{ branch_id: 'bid1' }, { branch_id: 'removed' }],
+      })
+    );
+    mockBcrypt.compare.mockResolvedValue(true);
+    mockBranchModel.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue(fakeBranch) });
+    const req = mockReq({ body: { username: 'admin', password: 'pass' }, session: {} });
+    const res = mockRes();
+    await ctrl.legacyVerifyLogin(req, res);
+    expect(req.session.selectedBranchId).toBe('bid1');
+    expect(res.json.mock.calls[0][0].data.branchId).toBe('bid1');
   });
 
   test('verify() delegates to legacyVerifyLogin', async () => {
@@ -600,13 +617,23 @@ describe('userBranchSelection', () => {
       branch_access: [{ branch_id: 'b1', branch_name: 'Branch1', branch_image: 'img.png' }],
       printing_design: [{ branch_id: 'b1', printing_design: 'thermal', printing_max_char: '40' }],
     };
+    user.branch_access.push({ branch_id: 'removed' });
+    mockBranchModel.find.mockReturnValue(branchChain([{ _id: 'b1', branch_name: 'Current' }]));
     mockUserModel.findById.mockReturnValue(branchChain(user));
     const res = mockRes();
     await ctrl.userBranchSelection(mockReq(), res);
     expect(res.status).toHaveBeenCalledWith(200);
     const responseData = res.json.mock.calls[0][0].data.branch_id;
+    expect(mockBranchModel.find).toHaveBeenCalledWith({
+      license: mockReq().user.license,
+      _id: { $in: ['b1', 'removed'] },
+    });
     expect(responseData).toHaveLength(1);
-    expect(responseData[0]).toMatchObject({ branch_access: 'b1', printing_design: 'thermal' });
+    expect(responseData[0]).toMatchObject({
+      branch_name: 'Current',
+      branch_access: 'b1',
+      printing_design: 'thermal',
+    });
   });
 });
 
@@ -686,30 +713,68 @@ describe('getUserRegisterList', () => {
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
-  test('200 with registers from branch', async () => {
-    const user = { _id: 'u1', branch_access: [{ branch_id: 'b1' }], default_branch_id: 'b1' };
-    mockUserModel.findById.mockReturnValue(buildUserChain(user));
-    const fakeBranch = {
-      register: [{ register_id: 'r1', register_name: 'Reg 1' }],
-    };
-    mockBranchModel.findById.mockReturnValue({ lean: jest.fn().mockResolvedValue(fakeBranch) });
+  const license = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+  const defaultBranch = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  const selected = 'cccccccccccccccccccccccc';
+  function assigned() {
+    mockUserModel.findById.mockReturnValue(
+      buildUserChain({
+        license,
+        default_branch_id: defaultBranch,
+        branch_access: [{ branch_id: defaultBranch }, { branch_id: selected }],
+      })
+    );
+  }
+
+  test.each([
+    { headers: { 'x-branch-id': selected } },
+    { session: { selectedBranchId: selected } },
+    { tenantContext: { licenseId: license, branchId: selected } },
+    { query: { branch: selected } },
+  ])('the active outlet wins over the saved default %j', async (scope) => {
+    assigned();
+    const register = [{ register_id: 'r1', register_name: 'Reg 1' }];
+    mockBranchModel.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue({ register }) });
     const res = mockRes();
-    await ctrl.getUserRegisterList(mockReq(), res);
+    await ctrl.getUserRegisterList(mockReq(scope), res);
+    expect(mockBranchModel.findOne).toHaveBeenCalledWith({ _id: selected, license });
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json.mock.calls[0][0].data).toHaveLength(1);
+    expect(res.json.mock.calls[0][0].data).toEqual(register);
   });
 
-  test('200 with empty registers when branch has none', async () => {
-    const user = { _id: 'u1', branch_access: [{ branch_id: 'b1' }], default_branch_id: 'b1' };
-    mockUserModel.findById.mockReturnValue(buildUserChain(user));
-    mockBranchModel.findById.mockReturnValue({
-      lean: jest.fn().mockResolvedValue({ register: [] }),
+  test('an empty outlet never borrows another register', async () => {
+    assigned();
+    mockBranchModel.findOne.mockImplementation((filter) => ({
+      lean: async () => ({ register: filter.license ? [] : [{ register_id: 'wrong' }] }),
+    }));
+    const res = mockRes();
+    await ctrl.getUserRegisterList(mockReq({ query: { branch: selected } }), res);
+    expect(res.json.mock.calls[0][0].data).toEqual([]);
+    expect(mockBranchModel.findOne).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    { query: { branch: 'dddddddddddddddddddddddd' } },
+    { query: { branch: defaultBranch }, tenantContext: { branchId: selected, licenseId: license } },
+    { tenantContext: { branchId: selected, licenseId: 'dddddddddddddddddddddddd' } },
+  ])('rejects an unassigned or conflicting scope %j', async (scope) => {
+    assigned();
+    const res = mockRes();
+    await ctrl.getUserRegisterList(mockReq(scope), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(mockBranchModel.findOne).not.toHaveBeenCalled();
+  });
+
+  test('a lookup error is retryable without returning another outlet or server internals', async () => {
+    assigned();
+    mockBranchModel.findOne.mockReturnValue({
+      lean: jest.fn().mockRejectedValue(new Error('synthetic database failure')),
     });
-    mockBranchModel.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue(null) });
     const res = mockRes();
     await ctrl.getUserRegisterList(mockReq(), res);
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json.mock.calls[0][0].data).toHaveLength(0);
+    expect(mockBranchModel.findOne).toHaveBeenCalledTimes(1);
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json.mock.calls[0][0].data).toBeNull();
   });
 });
 
@@ -1147,7 +1212,7 @@ describe('getUserDetails', () => {
   });
 
   test('404 when user not found', async () => {
-    mockUserModel.findById.mockReturnValue(buildSelectChain(null));
+    mockUserModel.findOne.mockReturnValue(buildSelectChain(null));
     const res = mockRes();
     await ctrl.getUserDetails(mockReq({ query: { id: 'aabbccddeeff001122334455' } }), res);
     expect(res.status).toHaveBeenCalledWith(404);
@@ -1160,7 +1225,7 @@ describe('getUserDetails', () => {
       registers: [],
       branch_access: [],
     };
-    mockUserModel.findById.mockReturnValue(buildSelectChain(user));
+    mockUserModel.findOne.mockReturnValue(buildSelectChain(user));
     const res = mockRes();
     await ctrl.getUserDetails(mockReq({ query: { id: 'aabbccddeeff001122334455' } }), res);
     expect(res.status).toHaveBeenCalledWith(200);
@@ -1909,15 +1974,15 @@ describe('userVerify', () => {
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
-  test('400 when password too short (<5)', async () => {
+  test('400 when password is empty', async () => {
     const res = mockRes();
-    await ctrl.userVerify(mockReq({ query: { password: 'abc' } }), res);
+    await ctrl.userVerify(mockReq({ query: { password: '' } }), res);
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  test('400 when password too long (>20)', async () => {
+  test('400 when password exceeds 200', async () => {
     const res = mockRes();
-    await ctrl.userVerify(mockReq({ query: { password: 'a'.repeat(21) } }), res);
+    await ctrl.userVerify(mockReq({ query: { password: 'a'.repeat(201) } }), res);
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
@@ -1951,7 +2016,10 @@ describe('userVerify', () => {
     mockUserModel.findById.mockReturnValue(buildSelectLean(user));
     mockBcrypt.compare.mockResolvedValue(true);
     const res = mockRes();
-    await ctrl.userVerify(mockReq({ query: { password: 'correct12' } }), res);
+    await ctrl.userVerify(
+      mockReq({ query: { password: ' exact existing password longer than 20 ' } }),
+      res
+    );
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Valid Admin' }));
   });
@@ -2008,8 +2076,8 @@ describe('updateNewPassword', () => {
     const req = mockReq({
       body: {
         forgot_key_value: 'key123',
-        update_new_password: 'pass',
-        retype_new_password: 'pass',
+        update_new_password: 'newpass123',
+        retype_new_password: 'newpass123',
       },
     });
     const res = mockRes();
@@ -2020,14 +2088,16 @@ describe('updateNewPassword', () => {
 
   test('200 success when key matches', async () => {
     const key = 'validkey123';
-    mockUserModel.findOne.mockReturnValue(buildFindOneChain({ userkey: key }));
+    mockUserModel.findOne.mockReturnValue(
+      buildFindOneChain({ _id: 'user1', userkey: key, expire_date: new Date(Date.now() + 60000) })
+    );
     mockBcrypt.hash.mockResolvedValue('newhashed');
-    mockUserModel.updateOne.mockResolvedValue({ modifiedCount: 1 });
+    mockUserModel.updateOne.mockResolvedValue({ matchedCount: 1, modifiedCount: 1 });
     const req = mockReq({
       body: {
         forgot_key_value: key,
-        update_new_password: 'newpass',
-        retype_new_password: 'newpass',
+        update_new_password: 'newpass123',
+        retype_new_password: 'newpass123',
       },
     });
     const res = mockRes();
@@ -2036,6 +2106,53 @@ describe('updateNewPassword', () => {
     expect(res.json.mock.calls[0][0].type).toBe('success');
     expect(mockBcrypt.hash).toHaveBeenCalled();
     expect(mockUserModel.updateOne).toHaveBeenCalled();
+    const [filter, update] = mockUserModel.updateOne.mock.calls[0];
+    expect(filter.expire_date.$gt).toBeInstanceOf(Date);
+    expect(update.$set.updated_date).toBeInstanceOf(Date);
+    expect(update.$inc.authVersion).toBe(1);
+    expect(update.$unset).toEqual({ expire_date: '' });
+  });
+
+  test.each([undefined, new Date(0)])(
+    'rejects a reset without a live expiry (%s)',
+    async (expiry) => {
+      mockUserModel.findOne.mockReturnValue(
+        buildFindOneChain({ userkey: 'key', expire_date: expiry })
+      );
+      const res = mockRes();
+      await ctrl.updateNewPassword(
+        mockReq({
+          body: {
+            forgot_key_value: 'key',
+            update_new_password: 'newpass123',
+            retype_new_password: 'newpass123',
+          },
+        }),
+        res
+      );
+      expect(res.json.mock.calls[0][0].type).toBe('exist');
+      expect(mockUserModel.updateOne).not.toHaveBeenCalled();
+    }
+  );
+
+  test('a reset raced by another request cannot succeed twice', async () => {
+    mockUserModel.findOne.mockReturnValue(
+      buildFindOneChain({ _id: 'user1', userkey: 'key', expire_date: new Date(Date.now() + 60000) })
+    );
+    mockUserModel.updateOne.mockResolvedValue({ matchedCount: 0 });
+    const res = mockRes();
+    await ctrl.updateNewPassword(
+      mockReq({
+        body: {
+          forgot_key_value: 'key',
+          update_new_password: 'newpass123',
+          retype_new_password: 'newpass123',
+        },
+      }),
+      res
+    );
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json.mock.calls[0][0].type).toBe('error');
   });
 });
 

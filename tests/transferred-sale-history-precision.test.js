@@ -34,8 +34,11 @@ for (const [digits, amount, expected] of [[0, 95, '95'], [2, 31.67, '31.67'], [3
         const loadEnd = source.indexOf('    renderHistoryPager:', loadStart);
         win.eval('PosnicPro.sales.loadHistory = ' + source.slice(source.indexOf('function', loadStart), loadEnd).trim().replace(/,$/, '') + ';');
         win.PosnicPro.sales.loadHistory(1);
-        const total = win.document.querySelector('#sales_list_rows tbody .sl-col-items + td');
-        assert.equal(total.textContent, 'Currency\u00a0' + expected);
+        const cells = win.document.querySelectorAll('#sales_list_rows tbody td');
+        const headers = [...win.document.querySelectorAll('#sales_list_rows thead th')];
+        const totalIndex = headers.findIndex(header => header.textContent === 'Total');
+        assert.ok(totalIndex >= 0, 'Total column must be present');
+        assert.equal(cells[totalIndex].textContent, 'Currency\u00a0' + expected);
         dom.window.close();
     });
 }

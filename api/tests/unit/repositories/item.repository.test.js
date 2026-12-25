@@ -42,7 +42,7 @@ jest.mock(
   () =>
     class {
       createStockLog() {
-        return Promise.resolve();
+        return Promise.resolve({ status: true });
       }
       updateItemNameInStockLogs() {
         return Promise.resolve();
@@ -180,6 +180,7 @@ describe('ItemRepository', () => {
       col.countDocuments.mockResolvedValue(1);
       const r = await repo.findPage({ branchId: FAKE_BRANCH, licenseId: FAKE_LICENSE });
       expect(r.items).toHaveLength(1);
+      expect(col.countDocuments.mock.calls[0][0].item_status).toEqual({ $ne: 'instant' });
       expect(r.total).toBe(1);
       expect(r.page).toBe(1);
       const filter = col.find.mock.calls[0][0];
@@ -195,6 +196,19 @@ describe('ItemRepository', () => {
     test('rethrows error', async () => {
       repo.getCollection.mockRejectedValueOnce(new Error('fail'));
       await expect(repo.findPage({})).rejects.toThrow('fail');
+    });
+    test('excludes instant lines from search results and stock summaries', async () => {
+      col.find.mockReturnValue(mkChain([]));
+      col.aggregate.mockReturnValue({ next: jest.fn().mockResolvedValue(null) });
+      await repo.findPage({
+        branchId: FAKE_BRANCH,
+        licenseId: FAKE_LICENSE,
+        filters: { name: 'Fish' },
+        includeSummary: true,
+      });
+      const filter = col.find.mock.calls[0][0];
+      expect(filter.item_status).toEqual({ $ne: 'instant' });
+      expect(col.aggregate.mock.calls[0][0][0].$match).toEqual(filter);
     });
     test('does not allow client filters to override branch or license scope', async () => {
       await repo.findPage({
@@ -501,14 +515,13 @@ describe('ItemRepository', () => {
 
   describe('getLowStockItems', () => {
     test('returns low stock list', async () => {
-      col.find.mockReturnValue(mkChain([{ name: 'A', available_quantity: 2 }]));
-      col.countDocuments.mockResolvedValue(1);
+      col.aggregate.mockReturnValue(
+        mkChain([{ count: [{ total: 1 }], items: [{ name: 'A', available_quantity: 2 }] }])
+      );
       const r = await repo.getLowStockItems({ branchId: FAKE_BRANCH, notificationRange: 5 });
       expect(r.status).toBe(true);
       expect(r.data.list).toHaveLength(1);
-      expect(col.find.mock.calls[0][0].$and).toEqual(
-        expect.arrayContaining([expect.objectContaining({ track_inventory: true })])
-      );
+      expect(r.data.total).toBe(1);
     });
     test('returns error on exception', async () => {
       repo.getCollection.mockRejectedValueOnce(new Error('fail'));
@@ -739,6 +752,9 @@ describe('ItemRepository', () => {
   });
 
   describe('stockAdjustment', () => {
+    beforeEach(() => {
+      BaseModel.getDb = jest.fn().mockResolvedValue({ collection: () => col });
+    });
     const ctx = { branchId: FAKE_BRANCH, licenseId: FAKE_LICENSE, userId: 'u1', userName: 'admin' };
     const tracked = {
       _id: FAKE_ID,
@@ -858,6 +874,27 @@ describe('ItemRepository', () => {
       col.find.mockReturnValue(mkChain([{ name: 'A' }]));
       const r = await repo.getItemsByCategoryId(FAKE_ID, { branchId: FAKE_BRANCH });
       expect(r.status).toBe(true);
+    });
+    test('category includes untracked dishes at zero but keeps tracked stock limits', async () => {
+      const rows = [false, 'false', true, undefined].map((track_inventory, i) => ({
+        name: 'Dish ' + i,
+        track_inventory,
+        available_quantity: 0,
+        negative_stock: false,
+      }));
+      col.find.mockReturnValue(mkChain(rows));
+      const result = await repo.getItemsByCategoryId(FAKE_ID, { branchId: FAKE_BRANCH });
+      expect(col.find.mock.calls[0][0].$and).toContainEqual({
+        $or: [
+          { track_inventory: { $in: [false, 'false'] } },
+          { available_quantity: { $gt: 0 } },
+          { negative_stock: true },
+        ],
+      });
+      expect(result.data.map((row) => [row.item_name, row.track_inventory])).toEqual([
+        ['Dish 0', false],
+        ['Dish 1', false],
+      ]);
     });
     test('returns error when missing categoryId', async () => {
       const r = await repo.getItemsByCategoryId('');
@@ -1710,10 +1747,66 @@ describe('ItemRepository', () => {
     test('updates stock', async () => {
       const r = await repo.updateStock(FAKE_ID, 5);
       expect(r.modifiedCount).toBe(1);
+      expect(col.updateOne).toHaveBeenCalledWith(
+        {
+          _id: FAKE_ID,
+          $or: [
+            { available_quantity: { $exists: false } },
+            { $expr: { $isNumber: '$available_quantity' } },
+          ],
+        },
+        [
+          {
+            $set: {
+              available_quantity: {
+                $round: [{ $add: [{ $ifNull: ['$available_quantity', 0] }, 5] }, 9],
+              },
+              updated_date: expect.any(Date),
+            },
+          },
+        ]
+      );
     });
     test('rethrows error', async () => {
       repo.getCollection.mockRejectedValueOnce(new Error('fail'));
       await expect(repo.updateStock(FAKE_ID, 5)).rejects.toThrow('fail');
+    });
+  });
+
+  describe('deductStockIfAvailable sync timestamp', () => {
+    test('stamps the same atomic write as the guarded stock deduction', async () => {
+      col.findOneAndUpdate = jest.fn().mockResolvedValue({ _id: FAKE_ID, available_quantity: 8 });
+      const result = await repo.deductStockIfAvailable(FAKE_ID, 2);
+      expect(result.available_quantity).toBe(8);
+      expect(col.findOneAndUpdate).toHaveBeenCalledWith(
+        {
+          _id: FAKE_ID,
+          track_inventory: { $in: [true, 'true'] },
+          negative_stock: { $ne: true },
+          $expr: {
+            $let: {
+              vars: { stock: expect.any(Object) },
+              in: {
+                $and: [{ $gte: ['$$stock', 2] }, { $lte: ['$$stock', Number.MAX_SAFE_INTEGER] }],
+              },
+            },
+          },
+        },
+        [
+          {
+            $set: {
+              available_quantity: { $round: [{ $add: [expect.any(Object), -2] }, 9] },
+              updated_date: expect.any(Date),
+            },
+          },
+        ],
+        { returnDocument: 'after' }
+      );
+    });
+    test('does not retry an unavailable deduction with an unguarded write', async () => {
+      col.findOneAndUpdate = jest.fn().mockResolvedValue(null);
+      expect(await repo.deductStockIfAvailable(FAKE_ID, 2)).toBeNull();
+      expect(col.updateOne).not.toHaveBeenCalled();
     });
   });
 
@@ -1863,6 +1956,32 @@ describe('ItemRepository', () => {
       expect(match).toContain('"kiosk"');
       expect(match).not.toContain('"online"');
       expect(match).not.toContain('ecommerce');
+    });
+
+    test('Captain distinguishes untracked dishes, counted stock and a kitchen hold', async () => {
+      const branch = { _id: FAKE_ID, license: FAKE_ID, online_ordering: {} };
+      jest.spyOn(repo, '_storefrontBranch').mockResolvedValue(branch);
+      const rows = [false, 'false', true, undefined, false].map((track_inventory, i) => ({
+        id: String(i),
+        name: 'Dish ' + i,
+        track_inventory,
+        negative_stock: false,
+        available_quantity: 0,
+      }));
+      Object.assign(rows[4], {
+        sold_out_on: new Date(),
+        available_quantity: 3,
+        negative_stock: true,
+      });
+      col.aggregate.mockReturnValue(mkAgg([{ category_name: 'Food', items: rows }]));
+      const result = await repo.storefront({ channel: salesChannels.CHANNEL.TABLESIDE });
+      expect(result.status).toBe(true);
+      expect(col.aggregate.mock.calls[0][0][1].$group.items.$push.track_inventory).toBe(
+        '$track_inventory'
+      );
+      const items = result.data.products.flatMap((group) => group.items);
+      expect(items.map((item) => item.negative_stock)).toEqual([true, true, false, false, false]);
+      expect(items[4]).toMatchObject({ sold_out_today: true, available_quantity: 0 });
     });
 
     test('a WAITER sees the shop catalogue, not the online subset', async () => {

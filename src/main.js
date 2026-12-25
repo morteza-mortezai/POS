@@ -28,6 +28,7 @@ const {
  * There were 78 handlers across this file and three others, and not one looked
  * at event.senderFrame. backup:restore and backup:delete were among them.
  */
+const { isPackagedPage } = require('./ipc-guard');
 const ipcMain = require('./ipc-guard').guard(rawIpcMain);
 require('./billing-windows').register({ ipcMain, BrowserWindow });
 const {
@@ -76,7 +77,7 @@ if (runningProfile !== 'original') {
  * away - or the previous instance is still closing and has not let go yet.
  *
  * The second case used to be handled as if it were the first: exit(0), no
- * window, no message. Closing Ghazal and immediately reopening it is an
+ * window, no message. Closing Posnic and immediately reopening it is an
  * ordinary thing to do, and for the ten seconds mongod takes to close its
  * files the icon simply did nothing. Clicking again did nothing again.
  *
@@ -93,7 +94,7 @@ if (!hasSingleInstanceLock) {
   }
 
   if (!waitingForPreviousShutdown) {
-    console.log('[Main] Another Ghazal instance is already running');
+    console.log('[Main] Another Posnic instance is already running');
     app.exit(0);
   } else {
     console.log(
@@ -115,7 +116,7 @@ if (!hasSingleInstanceLock) {
  * The installer registers the scheme properly through build.protocols in
  * package.json, which is where a shop's machine gets it. This line is for the
  * case where the app has been moved or the registration lost, and it can only
- * ever point at a real installed Ghazal.
+ * ever point at a real installed Posnic.
  *
  * A second launch via the protocol lands in the existing second-instance
  * handler, which focuses the window; a cold start just opens the app normally.
@@ -149,10 +150,8 @@ const { OrderAlert } = require('./order-alert');
    of them has the speaker. See src/kitchen-announce.js. */
 const kitchenAnnounce = require('./kitchen-announce');
 const SyncAgentManager = require('./sync-agent-manager');
-const { cloudServerUrl, validateActivation } = require('./cloud-activation');
-const { AssetUpdater } = require('./require-shared-resource').requireSharedResource(
-  'asset-updater',
-);
+const { cloudServerUrl, validateActivation, deviceAuthorization } = require('./cloud-activation');
+const { AssetUpdater } = require('./asset-updater');
 
 // === FILE-BASED LOGGING (for packaged exe debugging) ===
 // Title bar height in pixels. Windows draws its own at roughly 32 and
@@ -263,7 +262,7 @@ function ensureDailyLog() {
   if (activeDate !== today || !fs.existsSync(LOG_FILE)) {
     fs.writeFileSync(
       LOG_FILE,
-      `=== Ghazal Daily Log: ${today} ===\n`,
+      `=== Posnic Daily Log: ${today} ===\n`,
       'utf8'
     );
     fs.writeFileSync(LOG_DATE_FILE, today, 'utf8');
@@ -284,7 +283,7 @@ function rotateLogIfNeeded(incomingBytes = 0) {
 
     fs.writeFileSync(
       LOG_FILE,
-      `=== Ghazal Daily Log: ${getLocalDateKey()} ===\n` +
+      `=== Posnic Daily Log: ${getLocalDateKey()} ===\n` +
       `=== Log rotated at ${new Date().toISOString()} | previous=${path.basename(OLD_LOG_FILE)} | maxSizeMB=10 ===\n`,
       'utf8'
     );
@@ -294,7 +293,7 @@ function rotateLogIfNeeded(incomingBytes = 0) {
       // the active file and recording the rotation problem.
       fs.writeFileSync(
         LOG_FILE,
-        `=== Ghazal Daily Log: ${getLocalDateKey()} ===\n` +
+        `=== Posnic Daily Log: ${getLocalDateKey()} ===\n` +
         `=== Log rotation fallback at ${new Date().toISOString()} | error=${redactSecrets(error.message)} ===\n`,
         'utf8'
       );
@@ -539,7 +538,7 @@ updateHealthStatus({
  * life of the process. resolveLocalPorts then derived the real port from the
  * app name, wrote it to .ports.json, printed it at startup... and startServer()
  * set process.env.PORT back to the captured 5555 before handing over to
- * server.js. Stock Ghazal advertised 42590 and served 5555.
+ * server.js. Stock Posnic advertised 42590 and served 5555.
  *
  * Two things fell out of that. Derived ports exist so two brands can be
  * installed side by side without colliding, and both would have collided on
@@ -634,7 +633,7 @@ function focusPrimaryWindow() {
   mainWindow.focus();
   mainWindow.setAlwaysOnTop(false);
   pendingSecondInstanceFocus = false;
-  console.info('[Main] Existing Ghazal window focused');
+  console.info('[Main] Existing Posnic window focused');
 }
 
 if (hasSingleInstanceLock) {
@@ -816,7 +815,7 @@ function closeApiServer() {
  * but cannot be reported on: nothing could say which step was running or how
  * many were left. Written this way, the progress on screen is generated from
  * the same list that does the work, so the two cannot disagree about what
- * Ghazal is doing - a screen that says "closing the database" while something
+ * Posnic is doing - a screen that says "closing the database" while something
  * else is happening would be worse than no screen.
  *
  * The labels are what a shopkeeper would call these things. "Bundled MongoDB
@@ -1336,7 +1335,7 @@ async function connectVerifiedCloudDevice(activation, base) {
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
     const binding = JSON.parse(fs.readFileSync(identityFile, 'utf8'));
-    if (binding.tenantDb !== verifiedIdentity.tenantDb) throw new Error('The local shop connection changed. Restart Ghazal and try again.');
+    if (binding.tenantDb !== verifiedIdentity.tenantDb) throw new Error('The local shop connection changed. Restart Posnic and try again.');
   }
 
   fs.writeFileSync(CLOUD_CONFIG_FILE, JSON.stringify({
@@ -1458,6 +1457,30 @@ const assetUpdater = new AssetUpdater({
 });
 const BRAND_FILE = path.join(BRAND_DIR, 'brand.json');
 
+// Desktop workers and windows share one paired agent and its durable decision.
+async function pairedCloudPaused() {
+  if (!fs.existsSync(CLOUD_CONFIG_FILE)) return false;
+  try {
+    const response = await fetch(`http://127.0.0.1:${process.env.SYNC_AGENT_PORT}/cloud-access`, {
+      signal: AbortSignal.timeout(1500)
+    });
+    if (response.status === 404) return false; // previous agent protocol
+    return !response.ok || (await response.json()).cloudPaused !== false;
+  } catch { return true; } // wait for this profile's agent to read its persisted state
+}
+async function observeCloudDenial(response) {
+  if (response.status !== 403 || !fs.existsSync(CLOUD_CONFIG_FILE)) return;
+  const body = await response.clone().json().catch(() => null);
+  if (body?.code !== 'TRIAL_EXPIRED') return;
+  await fetch(`http://127.0.0.1:${process.env.SYNC_AGENT_PORT}/verify-cloud-denial`, {
+    method: 'POST', headers: { 'x-posnic-local': '1' }, signal: AbortSignal.timeout(12000)
+  }).catch(() => {});
+}
+async function pairedFetch(url, options) {
+  const response = await fetch(url, { ...options, redirect: 'error' });
+  await observeCloudDenial(response);
+  return response;
+}
 let captainDiscoveryBusy = false;
 async function refreshCaptainDiscovery() {
   if (captainDiscoveryBusy) return;
@@ -1467,13 +1490,13 @@ async function refreshCaptainDiscovery() {
     let config;
     try { config = JSON.parse(fs.readFileSync(CLOUD_CONFIG_FILE, 'utf8')); }
     catch (error) { if (error.code === 'ENOENT') return; throw error; }
-    if (!config.gatewayUrl || !config.deviceToken) return;
+    if (!config.gatewayUrl || !config.deviceToken || await pairedCloudPaused()) return;
     let savedTenant;
     try { savedTenant = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'cloud-shop-identity.json'), 'utf8')).tenantDb; }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     client = new (require('mongodb').MongoClient)(cloudLocalMongoUri(app, config.localUri), { serverSelectionTimeoutMS: 3000 });
     await client.connect();
-    await require('./cloud-captain-discovery').refresh({ config, savedTenant, db: client.db(config.localDb || 'PosnicPro') });
+    await require('./cloud-captain-discovery').refresh({ config, savedTenant, db: client.db(config.localDb || 'PosnicPro'), fetchImpl: pairedFetch });
   } finally {
     try { if (client) await client.close(); }
     finally { captainDiscoveryBusy = false; }
@@ -1483,11 +1506,11 @@ async function refreshCaptainDiscovery() {
 async function refreshBrand() {
   if (!fs.existsSync(CLOUD_CONFIG_FILE)) return;
   const cfg = JSON.parse(fs.readFileSync(CLOUD_CONFIG_FILE, 'utf8'));
-  if (!cfg.gatewayUrl || !cfg.deviceToken) return;
-  const base = String(cfg.gatewayUrl).replace(/\/+$/, '');
-  const headers = { authorization: 'Bearer ' + cfg.deviceToken };
+  if (!cfg.gatewayUrl || !cfg.deviceToken || await pairedCloudPaused()) return;
+  const base = cloudServerUrl(cfg.gatewayUrl);
+  const headers = { authorization: deviceAuthorization(cfg.deviceToken) };
 
-  const response = await fetch(`${base}/v1/brand`, { headers, signal: AbortSignal.timeout(15_000) });
+  const response = await pairedFetch(`${base}/v1/brand`, { headers, signal: AbortSignal.timeout(15_000) });
   if (!response.ok) return;                       // suspended, or an older gateway
   const brand = await response.json();
 
@@ -1512,7 +1535,7 @@ async function refreshBrand() {
     ]) {
       const target = path.join(BRAND_DIR, file);
       if (!flag) { if (fs.existsSync(target)) fs.unlinkSync(target); continue; }
-      const img = await fetch(`${base}/v1/brand/logo?which=${which}`, { headers, signal: AbortSignal.timeout(20_000) });
+      const img = await pairedFetch(`${base}/v1/brand/logo?which=${which}`, { headers, signal: AbortSignal.timeout(20_000) });
       if (!img.ok) continue;
       fs.writeFileSync(target, Buffer.from(await img.arrayBuffer()));
     }
@@ -1531,11 +1554,11 @@ async function refreshBrand() {
 async function refreshLimits() {
   if (!fs.existsSync(CLOUD_CONFIG_FILE)) return;
   const cfg = JSON.parse(fs.readFileSync(CLOUD_CONFIG_FILE, 'utf8'));
-  if (!cfg.gatewayUrl || !cfg.deviceToken) return;
-  const base = String(cfg.gatewayUrl).replace(/\/+$/, '');
+  if (!cfg.gatewayUrl || !cfg.deviceToken || await pairedCloudPaused()) return;
+  const base = cloudServerUrl(cfg.gatewayUrl);
 
-  const response = await fetch(`${base}/v1/limits`, {
-    headers: { authorization: 'Bearer ' + cfg.deviceToken },
+  const response = await pairedFetch(`${base}/v1/limits`, {
+    headers: { authorization: deviceAuthorization(cfg.deviceToken) },
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) return;              // suspended, or an older gateway
@@ -1613,7 +1636,27 @@ ipcMain.handle('cloud:status', async () => {
   return { connected, sync, running: !!(syncAgentManager && syncAgentManager.child) };
 });
 
+ipcMain.handle('cloud:check-access', async () => {
+  try {
+    const response = await fetch(`http://127.0.0.1:${process.env.SYNC_AGENT_PORT}/check-cloud-access`, {
+      method: 'POST', headers: { 'x-posnic-local': '1' }, signal: AbortSignal.timeout(12000)
+    });
+    return response.ok ? await response.json() : null;
+  } catch { return null; }
+});
 ipcMain.handle('cloud:signup', () => shell.openExternal('https://www.ghazal.ir/cloud'));
+ipcMain.handle('cloud:password-recovery', async () => {
+  try {
+    const config = JSON.parse(fs.readFileSync(CLOUD_CONFIG_FILE, 'utf8'));
+    const identity = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'cloud-shop-identity.json'), 'utf8'));
+    const url = await require('./cloud-login-recovery').recoveryAddress({ config, identity });
+    if (!url) return { ok: false, error: 'This local shop is not connected to cloud. Use its offline recovery options.' };
+    await shell.openExternal(url);
+    return { ok: true };
+  } catch (_) {
+    return { ok: false, error: 'Could not open the linked cloud shop. Check your internet connection and cloud connection, then try again.' };
+  }
+});
 ipcMain.handle('cloud:plans', () => shell.openExternal('https://www.ghazal.ir/pricing.html'));
 /*
  * Pairing this till with a code, instead of the shop's password.
@@ -1658,7 +1701,7 @@ ipcMain.handle('cloud:pair', async (_event, { serverUrl, code, waitForShopMs } =
     }
     return await connectCloudDevice(await response.json(), base);
   } catch (e) {
-    return { ok: false, error: 'Could not reach Ghazal. Check the internet connection.' };
+    return { ok: false, error: 'Could not reach Posnic. Check the internet connection.' };
   }
 });
 
@@ -1666,7 +1709,7 @@ ipcMain.handle('cloud:pair', async (_event, { serverUrl, code, waitForShopMs } =
 /*
  * Opening an account without leaving the till.
  *
- * The old answer to "I do not have an account yet" was to open ghazal.ir in a
+ * The old answer to "I do not have an account yet" was to open posnic.com in a
  * browser, which ends the installation: they sign up somewhere else, wait for
  * an email, and come back later if they come back at all. Somebody standing in
  * front of a machine they just installed should be able to finish on it.
@@ -1682,7 +1725,7 @@ ipcMain.handle('cloud:pair', async (_event, { serverUrl, code, waitForShopMs } =
  * unauthenticated create-a-shop call on the public internet, since the flag
  * saying "I am the desktop app" is trivially forged.
  */
-const WEBSITE_API = process.env.POSNIC_WEBSITE_API || 'https://www.ghazal.ir';
+const WEBSITE_API = process.env.POSNIC_WEBSITE_API || 'https://www.posnic.com';
 const browserCloudAuth = new (require('./browser-cloud-auth').BrowserCloudAuth)({
   website: WEBSITE_API,
   openExternal: (url) => shell.openExternal(url),
@@ -1724,7 +1767,7 @@ ipcMain.handle('cloud:captcha', async () => {
     if (!r.ok) return { ok: false, error: `spam check unavailable (${r.status})` };
     return { ok: true, challenge: await r.json() };
   } catch (e) {
-    return { ok: false, error: 'Could not reach Ghazal. Check the internet connection.' };
+    return { ok: false, error: 'Could not reach Posnic. Check the internet connection.' };
   }
 });
 
@@ -1756,7 +1799,7 @@ ipcMain.handle('cloud:create-account', async (_event, details = {}) => {
     }
     return { ok: true, subdomain: body.subdomain, webUrl: body.webUrl };
   } catch (e) {
-    return { ok: false, error: 'Could not reach Ghazal. Check the internet connection.' };
+    return { ok: false, error: 'Could not reach Posnic. Check the internet connection.' };
   }
 });
 
@@ -1802,8 +1845,9 @@ ipcMain.handle('connectors:enable', async (event, payload) => {
     if (!CONNECTOR_NAME_RE.test(String(name || ''))) {
       return { ok: false, error: 'Not a valid connector name' };
     }
+    if (connectorSupervisor?.desktopGrants?.has(name)) return {ok:false,error:'Use the installed extension to manage this connection.'};
     if (typeof token !== 'string' || !token.startsWith('posnic_')) {
-      return { ok: false, error: 'That does not look like a Ghazal API token' };
+      return { ok: false, error: 'That does not look like a Posnic API token' };
     }
     if (!connectorSupervisor) return { ok: false, error: 'Connector runtime unavailable' };
     const file = path.join(app.getPath('userData'), 'connector-runtime', name + '.config.json');
@@ -1842,6 +1886,10 @@ ipcMain.handle('connectors:disable', async (event, payload) => {
       if (e.code !== 'ENOENT') fs.rmSync(file, { force: true });
     } finally {
       if (fd !== undefined) fs.closeSync(fd);
+    }
+    if(connectorSupervisor.desktopGrants?.has(name)){
+      connectorSupervisor.registerDesktop(name,null);
+      fs.writeFileSync(file,JSON.stringify({enabled:false}),{mode:0o600});
     }
     connectorSupervisor.stop(name);
     return { ok: true, connectors: connectorSupervisor.status() };
@@ -1898,7 +1946,7 @@ ipcMain.handle('desktop:open', (_event, target) => {
     /* The renderer names an intent and this decides the address. Letting a page
        pass its own URL here would turn an allowlist into an open redirect for
        anything that can reach this channel. */
-    case 'releases': shell.openExternal('https://github.com/Ghazal/POS/releases'); break;
+    case 'releases': shell.openExternal('https://github.com/Posnic/POS/releases'); break;
     /*
      * WHERE MORE VOICES COME FROM.
      *
@@ -1918,7 +1966,7 @@ ipcMain.handle('desktop:open', (_event, target) => {
     case 'voices':
       if (process.platform === 'win32') shell.openExternal('ms-settings:speech');
       else if (process.platform === 'darwin') shell.openExternal('x-apple.systempreferences:com.apple.preference.universalaccess?TextToSpeech');
-      else shell.openExternal('https://www.ghazal.ir/help/kitchen-voices');
+      else shell.openExternal('https://www.posnic.com/help/kitchen-voices');
       break;
     default: return false;
   }
@@ -1953,7 +2001,7 @@ ipcMain.handle('desktop:behaviour-save', (_event, patch) => {
     return { success: false, error: 'Manage startup applications in your operating system settings.' };
   }
   if (!patch || typeof patch.openAtLogin !== 'boolean') {
-    return { success: false, error: 'Choose whether to start Ghazal at login.' };
+    return { success: false, error: 'Choose whether to start Posnic at login.' };
   }
   app.setLoginItemSettings({ openAtLogin: patch.openAtLogin, args: ['--hidden'] });
   return { success: true };
@@ -2111,7 +2159,7 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
     const macChrome = `
       .posnic-window-controls { display: none !important; }
       /* Clear the traffic lights, which sit at the left of the same strip. */
-      .posnic-titlebar, .posnic-topbar { padding-inline-start: 78px !important; }
+      .posnic-titlebar, .posnic-topbar { padding-left: 78px !important; }
     `;
     const applyMacChrome = () => {
       mainWindow.webContents.insertCSS(macChrome).catch(() => { /* page gone */ });
@@ -2193,7 +2241,7 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
       closeToTrayHintShown = true;
       try {
         tray.displayBalloon({
-          title: 'Ghazal is still running',
+          title: 'Posnic is still running',
           content: 'Billing and sync continue in the background. Right-click this icon to open or quit.'
         });
       } catch (e) { /* balloon unsupported - fine */ }
@@ -2252,6 +2300,10 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
   const { setupUpdateIPC } = require('./update-integration');
   /* Kept so the quit handler can ask whether an update is waiting. */
   updateService = setupUpdateIPC({
+    extensionRoots: () => [...new Set([
+      ...profiles.state.shops.map(shop => path.join(profiles.directory(shop.id), 'extensions')),
+      ...(process.env.POSNIC_EXTENSIONS_ROOT ? [process.env.POSNIC_EXTENSIONS_ROOT] : [])
+    ])],
     beforeInstall: async () => {
       const result = await getBackupManager().runBackup({
         force: true,
@@ -2409,7 +2461,7 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
         (parsed.hostname === 'localhost' ||
           parsed.hostname === '127.0.0.1' ||
           parsed.hostname === '[::1]')) ||
-        parsed.protocol === 'file:');
+        isPackagedPage(parsed));
 
     if (!local) {
       console.log(`[Security] blocked navigation to ${url}`);
@@ -2433,6 +2485,8 @@ function createWindow(showStartupLoader = !isWarmStartup()) {
     // Let Chromium own the asynchronous chooser. A synchronous dialog here
     // blocks the embedded Captain API and KOT polling until somebody closes it.
     const filename = item.getFilename ? item.getFilename() : path.basename(item.getURL());
+    if (webContents && webContents === mainWindow?.webContents)
+      require('./assist-download')(item, webContents);
     const defaultPath = path.join(app.getPath('downloads'), filename || 'download');
     const ext = path.extname(filename || '').replace('.', '');
     const filters = ext
@@ -2542,6 +2596,9 @@ async function redirectToWizard() {
 async function redirectToLogin() {
   if (mainWindow) {
     const origin = `http://localhost:${apiPort()}`;
+    // Refresh credentials before trusting either a remembered session or a
+    // typed password. The API skips this for standalone Community shops.
+    await require('./startup-auth').refreshUsersBeforeLogin(origin);
     const cookies = await session.defaultSession.cookies.get({ url: origin });
     const hasSavedCookie = hasUnexpiredAuthCookie(cookies);
     const hasSavedLogin = hasSavedCookie
@@ -2922,7 +2979,7 @@ function applyWindowChrome(theme) {
 /*
  * About: what build is this, and where do I get help.
  *
- * The old one was a hardcoded "Ghazal" gradient with a version number, which
+ * The old one was a hardcoded "Posnic" gradient with a version number, which
  * told a white-labelled shop the wrong product name and told support nothing
  * it could act on. This carries the brand the build actually shipped with, the
  * numbers a support call opens with, and the one button that saves the call
@@ -2936,21 +2993,21 @@ function applyWindowChrome(theme) {
  * This is open source and people run their own. A shop whose till syncs to
  * gateway.theirsupplier.com should reach *their* supplier when they press
  * Contact Support - not us, who have never heard of them and cannot help.
- * Hardcoding ghazal.ir would make the button actively misleading for every
+ * Hardcoding posnic.com would make the button actively misleading for every
  * deployment that is not ours.
  *
  * The rule is: take the host the till syncs to and drop the leftmost label.
  *
- *   gateway.ghazal.ir      -> ghazal.ir
+ *   gateway.ghazal.ir      -> posnic.com
  *   sync.theirsupplier.com  -> theirsupplier.com
- *   ghazal.ir              -> ghazal.ir      (already the bare domain)
+ *   posnic.com              -> posnic.com      (already the bare domain)
  *
  * Two labels are left alone, so a gateway that is already the apex is not
  * reduced to a public suffix. A till with no cloud configured falls back to
  * ours, because a Community Edition user has nobody else to ask and we would
  * rather hear from them.
  */
-const SUPPORT_FALLBACK = 'https://www.ghazal.ir';
+const SUPPORT_FALLBACK = 'https://www.posnic.com';
 
 function supportBaseUrl() {
   try {
@@ -3058,7 +3115,7 @@ ipcMain.handle('support:open-issue', (_event, details) => {
       '',
       '### This computer',
       '```',
-      `Ghazal   ${s.app}`,
+      `Posnic   ${s.app}`,
       `System   ${s.osName} ${s.platform}`,
       `Memory   ${s.memoryGB} GB`,
       `Electron ${s.electron} / Node ${s.node}`,
@@ -3070,7 +3127,7 @@ ipcMain.handle('support:open-issue', (_event, details) => {
       '_Paste the log here — the Contact Support window has a button that copies it._',
     ].join('\n');
 
-    const url = 'https://github.com/Ghazal/POS/issues/new'
+    const url = 'https://github.com/Posnic/POS/issues/new'
       + '?title=' + encodeURIComponent(String(d.subject || '').slice(0, 120))
       + '&body=' + encodeURIComponent(body);
 
@@ -3268,7 +3325,7 @@ function openAboutWindow() {
   /*
    * An allowlist, extended to whoever runs this shop's cloud.
    *
-   * It was ghazal.ir and github.com only - so the moment the links above
+   * It was posnic.com and github.com only - so the moment the links above
    * started following the provider, a white-label customer's support link
    * would have been silently dropped and the link would have done nothing.
    * A silent no-op is the worst of the three outcomes here.
@@ -3276,7 +3333,7 @@ function openAboutWindow() {
    * Still an allowlist rather than "any https": this window has a preload,
    * and the point is that it never navigates to a page we did not choose.
    */
-  const allowedOrigins = new Set(['https://www.ghazal.ir', 'https://github.com']);
+  const allowedOrigins = new Set(['https://www.posnic.com', 'https://github.com']);
   try { allowedOrigins.add(new URL(provider).origin); } catch (e) { /* keep the defaults */ }
   const opensExternally = (url) => {
     try { return allowedOrigins.has(new URL(url).origin); } catch (e) { return false; }
@@ -3314,7 +3371,7 @@ function openAboutWindow() {
     })
     .join('');
 
-  const REPO = 'https://github.com/Ghazal/POS';
+  const REPO = 'https://github.com/Posnic/POS';
 
   // About has no privileged preload. Inline only bundled styles and validated
   // colour tokens so it still follows the shop without granting it IPC access.
@@ -3380,9 +3437,9 @@ function openAboutWindow() {
       ${logoTag}
       <h1>${esc(d.app.name)}</h1>
       <div class="ver">Version ${esc(d.app.version)}</div>
-      ${d.app.name === 'Ghazal'
-        ? '<p class="by">Ghazal POS</p>'
-        : `<p class="by">powered by Ghazal &middot; ${esc(new URL(provider).hostname)}</p>`}
+      ${d.app.name === 'Posnic'
+        ? '<p class="by">by Posnic Innovations Private Limited &middot; Tamil Nadu, India</p>'
+        : `<p class="by">powered by Posnic &middot; ${esc(new URL(provider).hostname)}</p>`}
     </div>
 
     <div class="body">
@@ -3413,7 +3470,7 @@ function openAboutWindow() {
       </div>
       <div class="repo">
         <div class="u">${esc(REPO)}</div>
-        <div class="n">Ghazal is free software under the <b>GNU AGPL-3.0</b>. Every line running
+        <div class="n">Posnic is free software under the <b>GNU AGPL-3.0</b>. Every line running
           on this computer is published there — you may read it, change it and pass it on.
           Select the address above to copy it.</div>
       </div>
@@ -3759,8 +3816,8 @@ function confirmFullAccountRemoval() {
     defaultId: 0,
     cancelId: 0,
     title: 'Remove Account & Reset Installation',
-    message: 'Remove this Ghazal account and database?',
-    detail: 'This will permanently remove the local Ghazal database, login/session data, and installation setup state. Backup folders in Documents\\Posnic-Backups will not be deleted.'
+    message: 'Remove this Posnic account and database?',
+    detail: 'This will permanently remove the local Posnic database, login/session data, and installation setup state. Backup folders in Documents\\Posnic-Backups will not be deleted.'
   }).then(first => {
     if (first.response !== 1) return;
 
@@ -3771,7 +3828,7 @@ function confirmFullAccountRemoval() {
       cancelId: 0,
       title: 'Final Confirmation',
       message: 'This action cannot be undone.',
-      detail: 'After removal, Ghazal will restart and show the installation wizard again. Use this only when you intentionally want a fresh account.'
+      detail: 'After removal, Posnic will restart and show the installation wizard again. Use this only when you intentionally want a fresh account.'
     });
   }).then(second => {
     if (!second || second.response !== 1) return;
@@ -3795,6 +3852,10 @@ function confirmFullAccountRemoval() {
 // by these handlers; recovery files stay local and outside the active database.
 let setupExistingShop = false;
 function assertSetupPage(event) {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents ||
+      event.senderFrame !== event.sender.mainFrame) {
+    throw new Error('Open setup to continue.');
+  }
   let page;
   try { page = require('url').fileURLToPath(event.senderFrame.url); } catch { /* refused below */ }
   if (page !== path.join(__dirname, 'install-wizard.html')) throw new Error('Open setup to continue.');
@@ -4234,7 +4295,7 @@ function createTray() {
     if (!fs.existsSync(iconPath)) return;
 
     tray = new Tray(iconPath);
-    tray.setToolTip('Ghazal');
+    tray.setToolTip('Posnic');
 
     const rebuild = () => {
       const branchItems = trayBranches.branches.length
@@ -4262,7 +4323,7 @@ function createTray() {
 
       tray.setContextMenu(Menu.buildFromTemplate([
         {
-          label: 'Open Ghazal',
+          label: 'Open Posnic',
           click: () => { global.__posnicStartHidden = false; if (mainWindow) { mainWindow.show(); mainWindow.focus(); } }
         },
         { type: 'separator' },
@@ -4280,7 +4341,7 @@ function createTray() {
              at the end of it on the quit path that actually honours it. */
           click: () => { relaunchAfterQuit = true; app.quit(); }
         },
-        { label: 'Quit Ghazal', click: () => app.quit() }
+        { label: 'Quit Posnic', click: () => app.quit() }
       ]));
     };
     rebuild();
@@ -4402,7 +4463,7 @@ function openBackupManager() {
           <body style="font-family:Arial;padding:40px;background:#f5f6fa">
             <h2>Backup Manager could not be opened</h2>
             <p>${String(error.message || error)}</p>
-            <p>Please install the latest Ghazal build.</p>
+            <p>Please install the latest Posnic build.</p>
           </body>
         </html>
       `)}`);
@@ -4546,7 +4607,7 @@ app.whenReady().then(async () => {
      reader doubt everything under it. */
   const PLATFORM_NAME = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[process.platform]
     || process.platform;
-  console.log(`   Ghazal for ${PLATFORM_NAME}`);
+  console.log(`   Posnic for ${PLATFORM_NAME}`);
   console.log('='.repeat(55));
   console.log('');
 
@@ -4598,9 +4659,14 @@ app.whenReady().then(async () => {
     const ports = await resolveLocalPorts({
       appName: app.getName(),
       userDataPath: app.getPath('userData'),
+      ownsMongo: port => new MongoDBManager()._ownsRunningMongo(port),
     });
     process.env.SYNC_AGENT_PORT = String(await resolveSyncStatusPort(ports));
     process.env.POSNIC_MONGO_PORT = String(ports.mongoPort);
+    process.env.POSNIC_RESOLVED_MONGO_PORT = String(ports.mongoPort);
+    if (process.env.MONGODB_URI) {
+      process.env.MONGODB_URI = require('./cloud-local-mongo').resolvedLocalUri(process.env.MONGODB_URI);
+    }
     process.env.PORT = String(ports.apiPort);
     if (!process.env.MONGODB_URI) {
       /* mongod is deliberately bound to IPv4 loopback only. `localhost` may
@@ -4725,16 +4791,13 @@ app.whenReady().then(async () => {
       console.error('  Failed to start bundled MongoDB:', error.message);
       console.log('Checking for a system MongoDB service...\n');
       // Fail fast with an actionable screen instead of hanging on a dead DB.
-      const systemMongoAvailable = profiles.state.shops.length === 1 && !customUserData && await mongoDBManager.isPortOpen(2000);
+      const systemMongoAvailable = await mongoDBManager._ownsRunningMongo();
       if (!systemMongoAvailable) {
-        const mongoDetail =
-          error.code === 'MONGODB_PROFILE_MISMATCH' ? error.message :
-          (error.message && /Visual C\+\+ Runtime/i.test(error.message)) ? error.message :
-            'Automatic repair was attempted. Click Restart App; if this repeats, open the log file and contact Ghazal support.';
         updateStartupStatus(
           'error',
           'Database could not be started',
-          mongoDetail
+          error.code === 'MONGODB_PROFILE_MISMATCH' ? error.message :
+            error.message + ' Check available disk space and the database log before retrying. Your data has not been repaired or reset.'
         );
         return; // do not start the API against a dead database
       }
@@ -4742,30 +4805,23 @@ app.whenReady().then(async () => {
     }
     // If the database process dies mid-session (power event, OOM), restart it
     // once automatically instead of leaving the POS frozen.
-    mongoDBManager.onUnexpectedExit = async () => {
-      updateHealthStatus({ mongodb: 'crashed', mongodbCrashedAt: new Date().toISOString() });
-      try {
-        await mongoDBManager.start();
-        updateHealthStatus({ mongodb: 'ready', mongodbRestartedAt: new Date().toISOString() });
-        console.log('MongoDB restarted after unexpected exit');
-      } catch (restartError) {
-        console.error('MongoDB restart failed:', restartError.message);
-        updateHealthStatus({ status: 'error', mongodb: 'failed' });
-        dialog.showErrorBox(
-          'Ghazal - Database stopped',
-          'The local database stopped and could not be restarted automatically.\n' +
-          'Please close and reopen Ghazal. If the problem repeats, contact support.'
-        );
+    mongoDBManager.onUnexpectedExit = require('./database-restart')({
+      stopping: () => shutdownInProgress,
+      start: () => mongoDBManager.start({ allowRepair: false }),
+      status: state => updateHealthStatus({ mongodb: state, mongodbRecoveryAt: new Date().toISOString() }),
+      failed: error => {
+        console.error('MongoDB recovery stopped:', error.code || error.name);
+        dialog.showErrorBox('Ghazal - Database stopped', error.message + '\nYour data has not been reset or repaired.');
       }
-    };
+    });
   } else {
     console.log(' Bundled MongoDB not found');
-    const systemMongoAvailable = profiles.state.shops.length === 1 && !customUserData && await mongoDBManager.isPortOpen(2000);
+    const systemMongoAvailable = await mongoDBManager._ownsRunningMongo();
     if (!systemMongoAvailable) {
       updateStartupStatus(
         'error',
         'Database not found',
-        'This installation is missing its database component. Please reinstall Ghazal.'
+        'This installation is missing its database component. Please reinstall Posnic.'
       );
       return;
     }
@@ -4849,6 +4905,7 @@ app.whenReady().then(async () => {
    * served. This one runs inside the till, so it looks.
    */
   billManager = new BillManager(hardwareManager, {
+    observeCloudDenial,
     /*
      * WHETHER TO ASK THE CLOUD AT ALL, read fresh on every pass.
      *
@@ -4863,7 +4920,11 @@ app.whenReady().then(async () => {
      */
     findCloudPrint: async () => {
       try {
-        return require('./device-preferences').cloudPrintRelay();
+        const relay = require('./device-preferences').cloudPrintRelay();
+        if (relay.enabled && (relay.apiUrl || process.env.POSNIC_CLOUD_API) && await pairedCloudPaused()) {
+          return { ...relay, enabled: false };
+        }
+        return relay;
       } catch (e) {
         return { enabled: false, apiUrl: '', key: '' };
       }
@@ -5022,7 +5083,7 @@ app.whenReady().then(async () => {
    *
    * Owner: "desktop app system got logged out or screen lock, then also our app
    * should keep wake." A sleeping till stops printing while the screen still
-   * says Ghazal and nothing reports a fault - the waiter's phone says sent and
+   * says Posnic and nothing reports a fault - the waiter's phone says sent and
    * no paper comes out.
    *
    * The drain is registered rather than called on a timer: a till asleep for two
@@ -5088,7 +5149,7 @@ app.whenReady().then(async () => {
  *   while they are looking the other way.
  *
  *   SILENT UNLESS THE SHOP USES HANDSETS. module_captain_enable, read with the
- *   same absent-means-on rule the rest of the app uses.
+ *   explicit opt-in and restaurant settings.
  *
  *   SILENT UNLESS SOMETHING IS ACTUALLY WRONG. A machine that cannot be read
  *   produces no dialog at all; see verdict().
@@ -5124,7 +5185,7 @@ async function reportHandsetReachability() {
     title: 'Handsets cannot reach this till',
     message: 'Staff phones running the Captain app will not be able to send orders to this computer.',
     detail: `${handsets.explain(result)}\n\n`
-      + 'Ghazal itself is running normally. Allowing it through Windows Firewall needs an '
+      + 'Posnic itself is running normally. Allowing it through Windows Firewall needs an '
       + 'administrator, so Windows will ask for permission first.',
     buttons: ['Allow through Windows Firewall', 'Not now', 'We do not use handsets'],
     defaultId: 0,
@@ -5144,10 +5205,10 @@ async function reportHandsetReachability() {
     console.warn('[Handsets] the firewall rule was not created:', fixed.error);
     await dialog.showMessageBox(target, {
       type: 'info',
-      title: 'Nothing was changed',
-      message: 'Windows did not grant permission, so the firewall was left as it was.',
-      detail: 'Nothing on this computer has changed. You can try again from the Windows Firewall '
-        + 'settings, or the next time Ghazal starts.',
+      title: 'Firewall repair did not complete',
+      message: 'Windows did not complete the requested firewall repair.',
+      detail: 'Permission may have been declined, or Windows could not apply the rule. '
+        + 'The repair may be incomplete. Please share the support log if help is needed.',
       buttons: ['OK'],
       noLink: true,
     });
@@ -5159,14 +5220,13 @@ async function reportHandsetReachability() {
   console.log(`[Handsets] after repair: ${after.kind}`);
   await dialog.showMessageBox(target, {
     type: after.ok ? 'info' : 'warning',
-    title: after.ok ? 'Handsets can reach this till' : 'Still blocked',
-    message: after.ok
-      ? 'Windows Firewall now allows Ghazal to accept connections from the shop network.'
-      : 'The rule was added, but something is still refusing connections.',
-    detail: after.ok
-      ? 'Staff phones on the same Wi-Fi should find this till straight away. There is nothing '
-        + 'to restart.'
-      : `${handsets.explain(after)}\n\nThis is worth sending to support along with the log file.`,
+    title: after.kind === 'reachable' ? 'Firewall rule verified' : 'Firewall check incomplete',
+    message: after.kind === 'reachable'
+      ? 'A Windows Firewall allow rule was found for this network.'
+      : 'The repair finished, but access from staff phones has not been verified.',
+    detail: after.kind === 'reachable'
+      ? 'Try connecting the Captain app from a staff phone on the same shop network.'
+      : `${handsets.explain(after)}\n\nThis check is for Captain staff phones, not the weighing scale. Please share the support log if help is needed.`,
     buttons: ['OK'],
     noLink: true,
   });
@@ -5178,7 +5238,7 @@ async function reportHandsetReachability() {
  * refreshBrand() fetches branding from the cloud, but gives up immediately
  * when the till has not paired yet -- which is every fresh install. So a
  * customer who paid for white label, uploaded their logo and built their own
- * installer still met a Ghazal sign-in screen, the first thing their staff
+ * installer still met a Posnic sign-in screen, the first thing their staff
  * ever see. A branded build now carries the same three files the cloud would
  * have sent, and this copies them across on first launch.
  *
@@ -5273,13 +5333,16 @@ function getInstallCredentials() {
 }
 
 // The wizard runs in a renderer and has to send the same pair the API checks.
-ipcMain.handle('install:credentials', () => getInstallCredentials());
+ipcMain.handle('install:credentials', event => {
+  assertSetupPage(event);
+  return getInstallCredentials();
+});
 
 /*
  * Secrets this installation signs and encrypts with.
  *
  * These used to be constants in api/src/config/config.js, which meant every
- * Ghazal in the world signed its tokens with the same string and guarded its
+ * Posnic in the world signed its tokens with the same string and guarded its
  * kiosk endpoints with the same key. Anyone reading the source could mint a
  * valid session for any till. Publishing the repository turns that from a
  * latent problem into an open door.
@@ -5465,6 +5528,11 @@ function startServer() {
   // Server startup is now async due to MongoDB setup
   const startServerFn = require(serverPath);
   startServerFn({
+    maintenanceAccess: require('./maintenance-access').createMaintenanceAccess(
+      app.getPath('userData'), (action, input) => require('./maintenance-access').runMaintenanceAction(
+        { manager: getBackupManager(), updateService, version: app.getVersion() }, action, input
+      )
+    ),
     onProgress: ({ stage, text, details, progress }) => {
       if (stage === 'timing' && details) {
         if (details.name === 'apiModulesLoaded') {
@@ -5563,6 +5631,8 @@ function startServer() {
         setInterval(runAssetCheck, 24 * 60 * 60 * 1000);
       }
 
+      require('./user-data-path').clearUpgradeReview(app.getPath('userData'), result.needsWizard);
+
       // Start optional cloud sync agent (no-op unless installed + activated).
       // start() is async since the self-update apply step (U3.5); a rejection
       // must not become an unhandled one.
@@ -5585,10 +5655,14 @@ function startServer() {
         const { ConnectorSupervisor } = require('./connector-runtime');
         const resourcesRoot = app.isPackaged ? process.resourcesPath : __dirname;
         const connectorKeyFile = path.join(resourcesRoot, 'asset-signing-key.pub');
+        const dedicatedConnectorKeyFile = path.join(resourcesRoot, 'connector-signing-key.pub');
         connectorSupervisor = new ConnectorSupervisor({
           root: path.join(app.getPath('userData'), 'connector-runtime'),
           publicKey: fs.existsSync(connectorKeyFile)
             ? fs.readFileSync(connectorKeyFile, 'utf8')
+            : null,
+          connectorPublicKey: fs.existsSync(dedicatedConnectorKeyFile)
+            ? fs.readFileSync(dedicatedConnectorKeyFile, 'utf8')
             : null,
           apiPort: () => apiPort(),
           appVersion: app.getVersion(),
@@ -5601,7 +5675,19 @@ function startServer() {
         const adopt = fs.existsSync(sevenZip)
           ? { extract: (zip, dest) => extractZip(sevenZip, zip, dest), loadTree: (d) => loadTree(d, d) }
           : {};
-        if (!fs.existsSync(path.join(app.getPath('userData'), '.setup-review'))) Promise.resolve(connectorSupervisor.startAll(adopt)).catch((e) =>
+        if (!fs.existsSync(path.join(app.getPath('userData'), '.setup-review'))) Promise.resolve((async () => {
+          const hostRoot = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..');
+          const registry = require(path.join(hostRoot, 'api/src/services/extension-runtime'));
+          if (global.mongooseConnection?.db && fs.existsSync(dedicatedConnectorKeyFile)) {
+            const results = await require(path.join(hostRoot, 'src/extension-desktop-connector')).prepare({
+              profile: app.getPath('userData'), db: global.mongooseConnection.db, storage:safeStorage,
+              register:(name,grant)=>connectorSupervisor.registerDesktop(name,grant),
+              descriptors: registry.list(), publicKey: fs.readFileSync(dedicatedConnectorKeyFile,'utf8'),
+            });
+            for (const result of results) console.log('[extension desktop]', result.id, result.state, result.code || '');
+          }
+          await connectorSupervisor.startAll(adopt);
+        })()).catch((e) =>
           console.warn('[connectors] failed to start:', e.message)
         );
       } catch (connErr) {
@@ -5688,7 +5774,7 @@ function startServer() {
       if (mainWindow) {
         if (!mainWindow.isVisible()) mainWindow.show();
         mainWindow.loadFile(path.join(__dirname, 'loading.html'), {
-          query: { startupError: 'Ghazal could not start its local database', details: 'Ghazal includes its own database. Your data has not been removed. Open Log for details or restart Ghazal to try again.' }
+          query: { startupError: 'Posnic could not start its local database', details: 'Posnic includes its own database. Your data has not been removed. Open Log for details or restart Posnic to try again.' }
         }).catch(error => console.error('Could not display startup recovery:', error));
       }
     }
@@ -5711,7 +5797,7 @@ function startServer() {
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (!mainWindow.isVisible()) mainWindow.show();
       mainWindow.loadFile(path.join(__dirname, 'loading.html'), {
-        query: { startupError: 'Ghazal could not start', details: String(error.message || error) }
+        query: { startupError: 'Posnic could not start', details: String(error.message || error) }
       }).catch(loadError => console.error('Could not display startup recovery:', loadError));
     }
   });
@@ -5835,7 +5921,7 @@ app.on('before-quit', async event => {
     /* The note has to go even on the way out badly. findInProgress would
        eventually discard it anyway once it saw the pid was gone, but a pid the
        operating system has since reused would read as alive and make the next
-       launch wait forty-five seconds for a process that is not Ghazal. */
+       launch wait forty-five seconds for a process that is not Posnic. */
     try { shutdownState.clear(app.getPath('userData')); } catch (e) { /* best effort */ }
     app.exit(0);
   }, SHUTDOWN_TIMEOUTS.total);

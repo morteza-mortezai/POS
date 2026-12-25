@@ -68,7 +68,23 @@ router.get('/discovery', (_req, res) =>
     authorization: 'business-pkce-v1',
     audience: 'posnic-business',
     reporting: 'bounded-summary-v2',
+    ...(_req.query.owner === '1' && process.env.POSNIC_OWNER_V1 === '1'
+      ? { owner: 'owner-v1' }
+      : {}),
     ...(_req.query.wording === '1' ? { wordingProfiles: 'published-wording-v1' } : {}),
+    ...(_req.query.sales === '1' &&
+    _req.query.insights === '1' &&
+    process.env.POSNIC_BUSINESS_RECEIPTS === '1'
+      ? {
+          salesReporting: 'receipt-history-v1',
+          ...(_req.query.orders === '1' ? { onlineOrders: 'online-orders-v1' } : {}),
+        }
+      : {}),
+    ...(_req.query.insights === '1' &&
+    _req.query.customers === '1' &&
+    process.env.POSNIC_BUSINESS_CUSTOMER_SALES === '1'
+      ? { customerReporting: 'customer-sales-v1' }
+      : {}),
     ...(_req.query.insights === '1' ? { insightReporting: 'bounded-insights-v1' } : {}),
     ...(_req.query.items === '1' ? { itemReporting: 'bounded-items-v1' } : {}),
     ...(_req.query.stock === '1' ? { stockReporting: 'bounded-stock-v1' } : {}),
@@ -213,6 +229,55 @@ router.post(
 );
 router.use(protectBusiness);
 router.use(limiter('business-private', 120));
+router.use((req, res, next) => {
+  if (req.businessIdentity.session.ownerRead) {
+    if (req.method === 'DELETE' && req.path === '/session') return next();
+    if (
+      req.method !== 'GET' ||
+      !/^\/owner\/v1\/(summary|stock|movements|report|statement)$/.test(req.path)
+    )
+      return res.status(403).json({ error: { code: 'forbidden' } });
+  }
+  next();
+});
+{
+  const endpoint = (action) =>
+    wrap(async (req, res) => {
+      if (!req.businessIdentity.session.ownerRead && process.env.POSNIC_OWNER_V1 !== '1')
+        return res.status(404).json({ error: { code: 'unavailable' } });
+      const authenticate = () => req.businessAccess.authenticate(token(req));
+      const context = await req.businessAccess.contextFor(req.businessIdentity.user);
+      const data = req.method === 'GET' ? req.query : req.body;
+      const result = await require('../services/owner').owner(
+        req.db,
+        req.businessIdentity,
+        context,
+        action,
+        { ...data, ...req.params },
+        authenticate
+      );
+      const current = await authenticate();
+      if (!require('node:util').isDeepStrictEqual(current.user, req.businessIdentity.user))
+        return res.status(403).json({ error: { code: 'forbidden' } });
+      res.json(result);
+    });
+  router.get('/owner/v1/summary', endpoint('summary'));
+  router.get('/owner/v1/stock', endpoint('stock'));
+  router.get('/owner/v1/movements', endpoint('movements'));
+  router.get('/owner/v1/report', endpoint('report'));
+  router.get('/owner/v1/statement', endpoint('statement'));
+  router.get('/owner/v1/transfers', endpoint('list'));
+  router.get('/owner/v1/transfers/:id/history', endpoint('history'));
+  router.get('/owner/v1/transfers/:id', endpoint('detail'));
+  router.get('/owner/v1/operations/:operationId', endpoint('operation'));
+  router.post('/owner/v1/transfers', endpoint('request'));
+  router.post('/owner/v1/transfers/:id/approve', endpoint('approve'));
+  router.post('/owner/v1/transfers/:id/dispatch', endpoint('dispatch'));
+  router.post('/owner/v1/transfers/:id/receive', endpoint('receive'));
+  router.post('/owner/v1/transfers/:id/cancel', endpoint('cancel'));
+  router.post('/owner/v1/transfers/:id/hold', endpoint('hold'));
+  router.post('/owner/v1/transfers/:id/writeoff', endpoint('writeoff'));
+}
 router.get(
   '/decisions',
   wrap(async (req, res) =>
@@ -427,13 +492,28 @@ router.get(
     )
   )
 );
+const listBusinessReceipts = wrap(async (req, res) =>
+  res.json(
+    await require('../services/business-receipts').readReceipts(
+      req.db,
+      await req.businessAccess.contextFor(req.businessIdentity.user, { reporting: true }),
+      req.query,
+      req.params.id
+    )
+  )
+);
+router.get('/sales', listBusinessReceipts);
+router.get('/sales/:id', listBusinessReceipts);
 router.get(
   '/insights',
   wrap(async (req, res) =>
     res.json(
       await require('../services/business-insights').readBusinessInsights(
         req.db,
-        await req.businessAccess.contextFor(req.businessIdentity.user, { reporting: true }),
+        await req.businessAccess.contextFor(req.businessIdentity.user, {
+          reporting: true,
+          customers: req.query.customers === '1',
+        }),
         req.query
       )
     )

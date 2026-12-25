@@ -1,4 +1,4 @@
-const { searchPattern } = require('../utils/safe-search');
+const { searchPattern, emailMatch } = require('../utils/safe-search');
 const BaseModel = require('./base.model');
 const { ObjectId } = require('mongodb');
 const fs = require('fs');
@@ -7,6 +7,8 @@ const { secretUpdate } = require('../services/settings-groups');
 const { recordAudit } = require('../utils/audit-trail');
 const { publicPageUrl } = require('../utils/public-url');
 const onlineOrdering = require('../utils/online-ordering');
+
+const assistSwitch = require('../utils/ai-assist-switch');
 
 class SettingModel extends BaseModel {
   constructor() {
@@ -132,8 +134,30 @@ class SettingModel extends BaseModel {
    * PHP: getDefaultCustomerModel()
    * Get default customer details by ID
    */
-  async getDefaultCustomer(customerId) {
+  async getDefaultCustomer(customerId, { checkout = false } = {}) {
     try {
+      const licenseFilter = this.licenseId ? { license: this.normalizeId(this.licenseId) } : {};
+      const branches = this.branchId ? await this.getCollection('branches') : null;
+      const fieldSettings = branches
+        ? await branches.findOne(
+            { _id: this.normalizeId(this.branchId), ...licenseFilter },
+            { projection: { sales_customer_fields: 1, default_customer: 1 } }
+          )
+        : null;
+      let configured;
+      if (checkout) {
+        if (!this.licenseId || !fieldSettings) {
+          return { status: false, data: null, message: 'Branch not found' };
+        }
+        if (fieldSettings.default_customer) {
+          const customers = await this.getCollection('customers');
+          configured = await customers.findOne({
+            _id: this.normalizeId(fieldSettings.default_customer),
+            ...licenseFilter,
+          });
+        }
+        customerId = configured?._id;
+      }
       /*
        * Self-heal (owner ask): a branch without a configured default
        * customer sells to Walk-In. Asked with no id, find - or create -
@@ -146,7 +170,7 @@ class SettingModel extends BaseModel {
         const branchIdNorm = this.normalizeId(this.branchId);
         let walkin = await customersHeal.findOne({
           branch_id: branchIdNorm,
-          name: { $regex: /walk[- ]?in/i },
+          name: { $regex: /^walk[- ]?in(?: customer)?$/i },
           ...healLicense,
         });
         if (!walkin) {
@@ -173,11 +197,16 @@ class SettingModel extends BaseModel {
           walkin = { ...seed, _id: ins.insertedId };
         }
         try {
-          const branches = await this.getCollection('branch');
-          await branches.updateOne(
-            { _id: branchIdNorm },
-            { $set: { default_customer: walkin._id } }
-          );
+          // Never overwrite a concurrent default change in Settings.
+          if (fieldSettings && this.licenseId)
+            await branches.updateOne(
+              {
+                _id: branchIdNorm,
+                ...healLicense,
+                default_customer: fieldSettings.default_customer ?? null,
+              },
+              { $set: { default_customer: walkin._id, updated_date: new Date() } }
+            );
         } catch (e) {
           /* pointer update is best-effort - the lookup below still answers */
         }
@@ -192,13 +221,19 @@ class SettingModel extends BaseModel {
         };
       }
 
-      const customersCollection = await this.getCollection('customers');
-      const licenseFilter = this.licenseId ? { license: this.normalizeId(this.licenseId) } : {};
-
-      const customer = await customersCollection.findOne({
-        _id: this.normalizeId(customerId),
-        ...licenseFilter,
-      });
+      let customer = configured;
+      if (!customer) {
+        // Only a scalar identifier may reach the database, including explicit settings lookups.
+        if (typeof customerId !== 'string' && !(customerId instanceof ObjectId)) {
+          return { status: false, data: null, message: 'Customer not found' };
+        }
+        const id = String(customerId);
+        const customersCollection = await this.getCollection('customers');
+        customer = await customersCollection.findOne({
+          _id: this.normalizeId(id),
+          ...licenseFilter,
+        });
+      }
 
       if (!customer) {
         return {
@@ -228,6 +263,7 @@ class SettingModel extends BaseModel {
           customer_id: customer._id?.toString?.() || customer._id,
           customer_name: customer.name || '',
           customer: defaultCustomer,
+          sales_customer_fields: fieldSettings?.sales_customer_fields ?? null,
         },
         message: 'success',
       };
@@ -711,10 +747,17 @@ class SettingModel extends BaseModel {
   async editGeneralSetting(data) {
     try {
       const collection = await this.getCollection();
+      const region = require('../utils/branch-country')({ country: data.setting_country });
+      const unit = require('../json/currency.json').currency.find((entry) =>
+        data.currency_setting
+          ? entry.value === data.currency_setting
+          : entry.text === require('../json/country_currency.json')[region]
+      );
+      const symbol = data.currencyText?.trim() || unit?.symbol || data.currency_type?.trim() || '';
       const currency_type = [
         {
-          currency_text: data.currencyTextname?.trim() || '',
-          currency_sign: data.currencyText?.trim() || '₹',
+          currency_text: data.currencyTextname?.trim() || unit?.text || '',
+          currency_sign: symbol,
         },
       ];
 
@@ -801,6 +844,8 @@ class SettingModel extends BaseModel {
       // Tips at clock-out: hospitality-only, so OFF unless the shop turns it
       // on. The roster is generally useful, so it follows the shifts pattern:
       // on unless explicitly disabled.
+      const sales_team_enable =
+        data.sales_team_enable === true || data.sales_team_enable === 'true';
       const staff_tips_enable =
         data.staff_tips_enable === 'true' || data.staff_tips_enable === true;
       const staff_roster_enable = !(
@@ -832,7 +877,7 @@ class SettingModel extends BaseModel {
       const module_channels_enable = offOnly(data.module_channels_enable);
       const module_online_ordering_enable = offOnly(data.module_online_ordering_enable);
       const module_kiosk_enable = offOnly(data.module_kiosk_enable);
-      const module_ai_assist_enable = offOnly(data.module_ai_assist_enable);
+      const module_ai_assist_enable = assistSwitch(data.module_ai_assist_enable);
       const module_captain_enable = offOnly(data.module_captain_enable);
       const module_delivery_partners_enable = offOnly(data.module_delivery_partners_enable);
       const module_webshop_enable = offOnly(data.module_webshop_enable);
@@ -891,13 +936,21 @@ class SettingModel extends BaseModel {
       }
 
       // Strip GMT offset from timezone (e.g., "Pacific/Niue (GMT-11:00)" -> "Pacific/Niue")
-      let cleanTimezone = data.time_zone?.trim() || 'Asia/Kolkata';
+      let cleanTimezone = data.time_zone?.trim() || (region === 'IN' ? 'Asia/Kolkata' : 'UTC');
       const gmtOffsetMatch = cleanTimezone.match(/^([^(]+)\s*\(GMT[^)]+\)$/);
       if (gmtOffsetMatch) {
         cleanTimezone = gmtOffsetMatch[1].trim();
       }
 
+      const numberFormat = {};
+      if (data.number_format !== undefined) {
+        if (!['auto', 'international', 'indian'].includes(data.number_format)) {
+          return { status: false, message: 'Choose a valid number format.' };
+        }
+        numberFormat.number_format = data.number_format;
+      }
       const updateData = {
+        ...numberFormat,
         ...require('../utils/branch-upi').update(data),
         branch_name: data.store_name?.trim() || '',
         store_address: data.store_address?.trim() || '',
@@ -915,9 +968,9 @@ class SettingModel extends BaseModel {
         country: data.setting_country?.trim() || '',
         country_id: data.country_id?.trim() || '',
         state: data.setting_state?.trim() || '',
-        currency: data.currencyText?.trim() || '₹',
-        currency_text: data.currency_setting?.trim() || 'India Rupee / INR or ₹',
-        currency_type: data.currency_type?.trim() || '₹',
+        currency: symbol,
+        currency_text: data.currency_setting?.trim() || unit?.value || symbol,
+        currency_type: data.currency_type?.trim() || symbol,
         currency_value: currency_type,
         time_zone: cleanTimezone,
         printing_address: data.printing_address?.trim() || '',
@@ -927,6 +980,7 @@ class SettingModel extends BaseModel {
         ...ifSent('till_lock_idle_minutes', till_lock_idle_minutes),
         ...ifSent('table_order_limit', table_order_limit),
         ...ifSent('staff_shifts_enable', staff_shifts_enable),
+        ...ifSent('sales_team_enable', sales_team_enable),
         ...ifSent('staff_tips_enable', staff_tips_enable),
         ...ifSent('staff_roster_enable', staff_roster_enable),
         ...ifSent('cash_register_enable', cash_register_enable),
@@ -989,6 +1043,7 @@ class SettingModel extends BaseModel {
       }
 
       const country_state = {
+        ...numberFormat,
         country: data.setting_country || '',
         state: data.setting_state || '',
         serverdate: data.serverdate || 'Y/m/d',
@@ -1009,6 +1064,7 @@ class SettingModel extends BaseModel {
         till_lock_idle_minutes: till_lock_idle_minutes,
         table_order_limit: table_order_limit,
         staff_shifts_enable: staff_shifts_enable,
+        sales_team_enable: sales_team_enable,
         staff_tips_enable: staff_tips_enable,
         staff_roster_enable: staff_roster_enable,
         cash_register_enable: cash_register_enable,
@@ -1075,7 +1131,10 @@ class SettingModel extends BaseModel {
 
       const collection = await this.getCollection();
       const text = (value) => (value === undefined || value === null ? '' : String(value).trim());
-      const currencySymbol = text(data.currencyText || data.currency_type) || '₹';
+      if (!text(data.setting_country) || !text(data.currency_setting)) {
+        return { status: false, data: null, message: 'Choose your country and currency' };
+      }
+      const currencySymbol = text(data.currencyText || data.currency_type || data.currency_setting);
       const currencyName = text(data.currencyTextname || data.currency_setting) || currencySymbol;
       const currencyValue = [
         {
@@ -1110,7 +1169,7 @@ class SettingModel extends BaseModel {
         );
       }
 
-      let cleanTimezone = text(data.time_zone) || 'Asia/Kolkata';
+      let cleanTimezone = text(data.time_zone) || (sortname === 'IN' ? 'Asia/Kolkata' : 'UTC');
       const gmtOffsetMatch = cleanTimezone.match(/^([^(]+)\s*\(GMT[^)]+\)$/);
       if (gmtOffsetMatch) {
         cleanTimezone = gmtOffsetMatch[1].trim();
@@ -1211,15 +1270,29 @@ class SettingModel extends BaseModel {
 
   async updateCommonSettings(data = {}) {
     try {
+      const correctionPolicy = require('../utils/correction-window');
+      const correctionValues = {};
+      for (const key of correctionPolicy.keys) {
+        if (data[key] !== undefined) correctionValues[key] = correctionPolicy.normalize(data[key]);
+      }
       if (
         data.sales_exact_numeric_codes !== undefined &&
         typeof data.sales_exact_numeric_codes !== 'boolean'
       ) {
         return { status: false, data: null, message: 'Exact numeric search must be on or off' };
       }
+      if (data.sales_ask_quantity !== undefined && typeof data.sales_ask_quantity !== 'boolean') {
+        return { status: false, data: null, message: 'Quantity prompt must be on or off' };
+      }
+      if (
+        data.sales_save_quick_items !== undefined &&
+        typeof data.sales_save_quick_items !== 'boolean'
+      ) {
+        return { status: false, data: null, message: 'Saving quick items must be on or off' };
+      }
       if (
         data.allow_sale_hard_delete !== undefined &&
-        String(this.user?.usertype || this.user?.role || '').toLowerCase() !== 'super_admin'
+        !require('../utils/account-authority').installationOwner(this.user)
       ) {
         return {
           status: false,
@@ -1320,6 +1393,7 @@ class SettingModel extends BaseModel {
             },
             {
               $set: {
+                updated_date: new Date(),
                 'printing_design.$.printing_design': data.print_type,
                 ...(data.print_character !== undefined
                   ? { 'printing_design.$.printing_max_char': data.print_character }
@@ -1441,7 +1515,7 @@ class SettingModel extends BaseModel {
             }
           : {}),
         ...Object.fromEntries(
-          ['sales_search_fields', 'sales_search_display_fields']
+          ['sales_search_fields', 'sales_search_display_fields', 'sales_customer_fields']
             .filter((key) => data[key] !== undefined)
             .map((key) => [key, require('../helpers/sales-search-fields').validate(key, data[key])])
         ),
@@ -1577,6 +1651,9 @@ class SettingModel extends BaseModel {
         printall: printall,
         sales_mail: salesMail,
         customer_print: customerPrint,
+        ...(data.print_savings != null
+          ? { print_savings: this.toBoolean(data.print_savings) }
+          : {}),
         print_url: printUrl,
         print_logoimg: printLogoImg,
         print_sale_notes: printSaleNotes,
@@ -1648,6 +1725,7 @@ class SettingModel extends BaseModel {
       const onOnly = (v) => v === 'true' || v === true;
       const TOGGLES = {
         staff_shifts_enable: offOnly,
+        sales_team_enable: onOnly,
         staff_tips_enable: onOnly,
         staff_roster_enable: offOnly,
         cash_register_enable: offOnly,
@@ -1659,7 +1737,7 @@ class SettingModel extends BaseModel {
         module_channels_enable: offOnly,
         module_online_ordering_enable: offOnly,
         module_kiosk_enable: offOnly,
-        module_ai_assist_enable: offOnly,
+        module_ai_assist_enable: assistSwitch,
         module_captain_enable: offOnly,
         module_mobile_pos_enable: onOnly,
         module_billing_outlets_enable: onOnly,
@@ -1719,6 +1797,7 @@ class SettingModel extends BaseModel {
         discount_percentage: 'discount_percentage',
         discount_amount: 'discount_amount',
         sales_prefix: 'sales_prefix',
+        sales_customer_fields: 'sales_customer_fields',
         sales_search_fields: 'sales_search_fields',
         sales_search_display_fields: 'sales_search_display_fields',
         bill_number_reset: 'bill_number_reset',
@@ -1733,6 +1812,7 @@ class SettingModel extends BaseModel {
         printall: 'printall',
         sales_mail: 'sales_mail',
         customer_print: 'customer_print',
+        print_savings: 'print_savings',
         print_url: 'print_url',
         print_logoimg: 'print_logoimg',
         print_sale_notes: 'print_sale_notes',
@@ -1802,15 +1882,25 @@ class SettingModel extends BaseModel {
       }
       updateFields.updated_date = new Date();
 
+      // Branch is authoritative: its existing sync lane distributes these policies.
+      Object.assign(updateFields, correctionValues);
+
       // Core Settings uses this legacy endpoint. Keep the grouped preference
       // used by Sales and its synchronized branch mirror in agreement.
-      if (data.sales_exact_numeric_codes !== undefined) {
+      const salesPreferences = {};
+      for (const key of [
+        'sales_exact_numeric_codes',
+        'sales_ask_quantity',
+        'sales_save_quick_items',
+      ]) {
+        if (data[key] !== undefined) salesPreferences[key] = data[key];
+      }
+      if (Object.keys(salesPreferences).length) {
         const SettingsRepository = require('../repositories/settings.repository');
-        const saved = await new SettingsRepository().saveGroup(
-          'preferences',
-          { sales_exact_numeric_codes: data.sales_exact_numeric_codes },
-          { branchId: this.branchId, licenseId: this.licenseId }
-        );
+        const saved = await new SettingsRepository().saveGroup('preferences', salesPreferences, {
+          branchId: this.branchId,
+          licenseId: this.licenseId,
+        });
         if (!saved.status) return saved;
       }
 
@@ -1868,6 +1958,7 @@ class SettingModel extends BaseModel {
       hardware_weight_machine_enable: { parse: onOnly, dflt: false },
       ai_enabled: { parse: offOnly, dflt: true },
       ask_posnic_enabled: { parse: onOnly, dflt: false },
+      sales_team_enable: { parse: onOnly, dflt: false },
       staff_tips_enable: { parse: onOnly, dflt: false },
       staff_roster_enable: { parse: offOnly, dflt: true },
       cash_register_enable: { parse: offOnly, dflt: true },
@@ -1879,7 +1970,7 @@ class SettingModel extends BaseModel {
       module_channels_enable: { parse: offOnly, dflt: true },
       module_online_ordering_enable: { parse: offOnly, dflt: true },
       module_kiosk_enable: { parse: offOnly, dflt: true },
-      module_ai_assist_enable: { parse: offOnly, dflt: true },
+      module_ai_assist_enable: { parse: assistSwitch, dflt: true },
       module_captain_enable: { parse: offOnly, dflt: true },
       module_mobile_pos_enable: { parse: onOnly, dflt: false },
       module_billing_outlets_enable: { parse: onOnly, dflt: false },
@@ -2783,12 +2874,18 @@ class SettingModel extends BaseModel {
 
   async saveWhatsAppReceiptModel(data) {
     try {
-      const whatsappReceipt = this.toBoolean(data.whatsapp_receipt);
+      const changes = {};
+      for (const key of ['whatsapp_receipt', 'whatsapp_auto_receipt']) {
+        if (Object.prototype.hasOwnProperty.call(data, key))
+          changes[key] = this.toBoolean(data[key]);
+      }
+      if (!Object.keys(changes).length)
+        return { status: false, message: 'Missing receipt setting' };
 
       console.log('[WHATSAPP RECEIPT] Saving with context:', {
         branchId: this.branchId,
         licenseId: this.licenseId,
-        whatsappReceipt,
+        changes,
       });
 
       // Update branch settings
@@ -2796,9 +2893,7 @@ class SettingModel extends BaseModel {
       const result = await Branch.findByIdAndUpdate(
         this.branchId,
         {
-          $set: {
-            whatsapp_receipt: whatsappReceipt,
-          },
+          $set: changes,
         },
         {
           new: true,
@@ -2818,7 +2913,7 @@ class SettingModel extends BaseModel {
 
       return {
         status: true,
-        data: { whatsapp_receipt: whatsappReceipt },
+        data: changes,
         message: 'WhatsApp receipt setting saved successfully',
       };
     } catch (error) {
@@ -2834,7 +2929,11 @@ class SettingModel extends BaseModel {
   async getWhatsAppReceiptModel() {
     try {
       const Branch = require('./branch.model');
-      const branch = await Branch.findById(this.branchId, { whatsapp_receipt: 1 }, { lean: true });
+      const branch = await Branch.findById(
+        this.branchId,
+        { whatsapp_receipt: 1, whatsapp_auto_receipt: 1 },
+        { lean: true }
+      );
 
       if (!branch) {
         return {
@@ -2848,6 +2947,7 @@ class SettingModel extends BaseModel {
         status: true,
         data: {
           whatsapp_receipt: branch.whatsapp_receipt || false,
+          whatsapp_auto_receipt: branch.whatsapp_auto_receipt === true,
         },
         message: 'WhatsApp receipt setting retrieved successfully',
       };
@@ -3413,13 +3513,13 @@ class SettingModel extends BaseModel {
       const collection = await this.getCollection(this.denomCollection);
 
       // Denom collection stores branch_id as string, license as ObjectId
-      const filter = {};
-      if (this.branchId) {
-        filter.branch_id = this.branchId.toString();
+      if (!this.branchId || !this.licenseId) {
+        return { status: false, data: [], message: 'Branch context is required' };
       }
-      if (this.licenseId) {
-        filter.license = this.normalizeId(this.licenseId);
-      }
+      const filter = {
+        branch_id: this.branchId.toString(),
+        license: this.normalizeId(this.licenseId),
+      };
 
       // PHP just retrieves existing denominations without auto-creation
       const pipeline = [
@@ -3439,7 +3539,6 @@ class SettingModel extends BaseModel {
           },
         },
         { $sort: { '_id.denom_value': 1 } },
-        { $limit: 10 },
       ];
 
       const raw = await collection.aggregate(pipeline).toArray();
@@ -3826,7 +3925,11 @@ class SettingModel extends BaseModel {
    */
   static normalizePriceList(data = {}) {
     const categoryId = String(data.customer_category_id || '').trim();
-    if (!categoryId) return { error: 'Pick the customer category this list prices for.' };
+    const customerId = String(data.customer_id || '').trim();
+    if (customerId && (categoryId || !/^[a-f0-9]{24}$/.test(customerId)))
+      return { error: 'Choose one customer or one category.' };
+    if (!categoryId && !customerId)
+      return { error: 'Pick the customer category this list prices for.' };
     let percent = Number(data.percent_off);
     if (!Number.isFinite(percent)) percent = 0;
     if (percent <= -1000 || percent >= 100) {
@@ -3852,8 +3955,12 @@ class SettingModel extends BaseModel {
     }
     return {
       value: {
-        customer_category_id: categoryId,
-        customer_category_name: String(data.customer_category_name || '').trim(),
+        ...(customerId
+          ? { customer_id: customerId }
+          : {
+              customer_category_id: categoryId,
+              customer_category_name: String(data.customer_category_name || '').trim(),
+            }),
         percent_off: percent,
         item_overrides: overrides,
       },
@@ -3861,6 +3968,8 @@ class SettingModel extends BaseModel {
   }
 
   async getPriceListsModel() {
+    if (!this.licenseId || !this.branchId)
+      return { status: false, data: null, message: 'Choose an outlet.' };
     try {
       const collection = await this.getCollection('price_lists');
       const list = await collection
@@ -3871,6 +3980,9 @@ class SettingModel extends BaseModel {
         status: true,
         data: list.map((doc) => ({
           id: doc._id.toString(),
+          ...(doc.customer_id
+            ? { customer_id: doc.customer_id, customer_name: doc.customer_name }
+            : {}),
           customer_category_id: String(doc.customer_category_id || ''),
           customer_category_name: doc.customer_category_name || '',
           percent_off: doc.percent_off || 0,
@@ -3888,16 +4000,66 @@ class SettingModel extends BaseModel {
     }
   }
 
-  async savePriceListModel(data) {
+  async savePriceListModel(data, { createOnly = false } = {}) {
+    if (!this.licenseId || !this.branchId)
+      return { status: false, data: null, message: 'Choose an outlet.' };
     try {
       const norm = SettingModel.normalizePriceList(data);
       if (norm.error) return { status: false, data: null, message: norm.error };
       const collection = await this.getCollection('price_lists');
       const now = new Date();
+      const individual = norm.value.customer_id;
+      if (individual) {
+        const scope = this.buildFilter();
+        if (!scope.license || !scope.branch_id)
+          return { status: false, message: 'Choose an outlet.' };
+        const customer = await (
+          await this.getCollection('customers')
+        ).findOne({
+          ...scope,
+          _id: new ObjectId(individual),
+          is_deleted: { $ne: true },
+          del_status: { $nin: [true, 1, '1'] },
+          status: { $nin: ['inactive', 'disabled', 'deleted'] },
+          is_active: { $ne: false },
+        });
+        if (!customer || (createOnly && customer.name !== data.customer_name))
+          return { status: false, message: 'Check the selected customer.' };
+        norm.value.customer_name = customer.name;
+        await collection.createIndex(
+          { license: 1, branch_id: 1, customer_id: 1 },
+          { unique: true, partialFilterExpression: { customer_id: { $type: 'string' } } }
+        );
+      }
+      if (createOnly) {
+        const scope = this.buildFilter();
+        if (!scope.license || !scope.branch_id) return { status: false };
+        // Include the normal settings editor in the same uniqueness constraint.
+        if (!individual)
+          await collection.createIndex(
+            { license: 1, branch_id: 1, customer_category_id: 1 },
+            { unique: true, partialFilterExpression: { customer_category_id: { $type: 'string' } } }
+          );
+        const by = this.user?.username || 'system';
+        const result = await collection.insertOne({
+          ...scope,
+          ...norm.value,
+          created_date: now,
+          updated_date: now,
+          created_by: by,
+          updated_by: by,
+        });
+        return { status: result.acknowledged, data: result.insertedId };
+      }
       /* One list per category per branch - saving again replaces it, which
          is what a shopkeeper editing "Wholesale prices" means. */
       await collection.updateOne(
-        { ...this.buildFilter(), customer_category_id: norm.value.customer_category_id },
+        {
+          ...this.buildFilter(),
+          ...(individual
+            ? { customer_id: individual }
+            : { customer_category_id: norm.value.customer_category_id }),
+        },
         {
           $set: {
             ...norm.value,
@@ -3918,17 +4080,19 @@ class SettingModel extends BaseModel {
   }
 
   async deletePriceListModel(id) {
+    if (!this.licenseId || !this.branchId)
+      return { status: false, data: null, message: 'Choose an outlet.' };
     try {
       if (!id) return { status: false, data: null, message: 'List id required' };
       const collection = await this.getCollection('price_lists');
       const removed = await collection.findOne({
         _id: new ObjectId(String(id)),
-        license: this.normalizeId(this.licenseId),
+        ...this.buildFilter(),
       });
       if (removed) await BaseModel.deletedDocumentBackup('price_lists', removed);
       const r = await collection.deleteOne({
         _id: new ObjectId(String(id)),
-        license: this.normalizeId(this.licenseId),
+        ...this.buildFilter(),
       });
       if (!r.deletedCount) return { status: false, data: null, message: 'No such price list' };
       return { status: true, data: null, message: 'Price list deleted' };
@@ -4557,24 +4721,19 @@ class SettingModel extends BaseModel {
         };
       }
       const usersCollection = await this.getCollection('users');
-      /*
-       * String(), because this value came from a request body and Mongo reads
-       * an object as operators. `{"email": {"$ne": null}}` posted to
-       * forgot-password would otherwise match the FIRST user in the shop and
-       * send a reset link for somebody else's account.
-       *
-       * The controller's regex happens to reject an object today - test()
-       * stringifies it to "[object Object]" - but that is the caller being
-       * careful, and this method is what actually touches the database.
-       */
-      const user = await usersCollection.findOne({ email: String(email) });
+      // Older shops may contain two addresses differing only by case.
+      const matches = await usersCollection
+        .find({ email: emailMatch(email) })
+        .limit(2)
+        .toArray();
+      const user = matches.length === 1 ? matches[0] : null;
 
       if (!user) {
         return {
           status: true,
           data: null,
           message:
-            'Thank you for your forgotten password request. If that email address exists in our database, you will receive an email to that address shortly. If you do not receive the password reset message within a few moments, please check your spam folder.',
+            'If an account uses this email address, we will send a password reset link. Check your inbox and spam folder.',
         };
       }
 
@@ -4624,7 +4783,7 @@ class SettingModel extends BaseModel {
             status: true,
             data: null,
             message:
-              'Thank you for your forgotten password request. If that email address exists in our database, you will receive an email to that address shortly. If you do not receive the password reset message within a few moments, please check your spam folder.',
+              'If an account uses this email address, we will send a password reset link. Check your inbox and spam folder.',
           };
         }
 
@@ -4636,14 +4795,18 @@ class SettingModel extends BaseModel {
         const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
         const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
 
-        sendSmtpEmail.to = [{ email: email, name: user.username }];
-        sendSmtpEmail.templateId = 5; // Brevo template ID (matching PHP)
-        sendSmtpEmail.params = {
-          bodyMessage: `${user.firstname || ''} ${user.lastname || ''}`.trim(),
-          mailpath: basePath,
-        };
-        sendSmtpEmail.headers = {
-          'X-Mailin-custom': 'custom_header_1:custom_value_1|custom_header_2:custom_value_2',
+        sendSmtpEmail.to = [{ email: user.email, name: user.username }];
+        // Keep recovery mail versioned with the API instead of the legacy provider template.
+        Object.assign(
+          sendSmtpEmail,
+          require('../utils/password-reset-email')({
+            name: [user.firstname, user.lastname].filter(Boolean).join(' '),
+            url: basePath,
+          })
+        );
+        sendSmtpEmail.sender = {
+          name: process.env.WHITE_LABEL_NAME || 'Posnic',
+          email: process.env.BREVO_SENDER_EMAIL || 'info@posnic.com',
         };
 
         await apiInstance.sendTransacEmail(sendSmtpEmail);
@@ -4652,7 +4815,7 @@ class SettingModel extends BaseModel {
           status: true,
           data: null,
           message:
-            'Thank you for your forgotten password request. If that email address exists in our database, you will receive an email to that address shortly. If you do not receive the password reset message within a few moments, please check your spam folder.',
+            'If an account uses this email address, we will send a password reset link. Check your inbox and spam folder.',
         };
       } catch (emailError) {
         console.error('Error sending email via Brevo:', emailError);
@@ -4664,7 +4827,7 @@ class SettingModel extends BaseModel {
           status: true,
           data: null,
           message:
-            'Thank you for your forgotten password request. If that email address exists in our database, you will receive an email to that address shortly. If you do not receive the password reset message within a few moments, please check your spam folder.',
+            'If an account uses this email address, we will send a password reset link. Check your inbox and spam folder.',
         };
       }
     } catch (error) {

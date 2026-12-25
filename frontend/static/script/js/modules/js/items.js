@@ -2,9 +2,6 @@ function itemHsnAvailable() {
     return ['india', 'in', 'ind'].includes(String(PosnicPro.local.get('country_setting') || '').trim().toLowerCase());
 }
 PosnicPro.items = {
-    displayMoney: function (n) {
-        return PosnicPro.formatMoney(Number(n) || 0);
-    },
     itemStatus: '',
     imageParams: [],
     form_data: new FormData(),
@@ -74,7 +71,7 @@ PosnicPro.items = {
                 var p = response.data;
                 var unit = service ? ($('#item_service_unit').val() || 'fixed') : 'fixed';
                 var label = unit === 'hour' ? t('lang_item_pays_hour', 'Customer pays per hour: ') : unit === 'day' ? t('lang_item_pays_day', 'Customer pays per day: ') : t('lang_item_pays_one', 'Customer pays for one: ');
-                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + PosnicPro.formatMoneyAmount(Number(p.total)) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + PosnicPro.formatMoneyAmount(Number(p.base)) + ' − ' + PosnicPro.formatMoneyAmount(Number(p.discount)) + ' + ' + Number(p.tax).toFixed(2));
+                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + Number(p.total).toFixed(2) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + Number(p.base).toFixed(2) + ' − ' + Number(p.discount).toFixed(2) + ' + ' + Number(p.tax).toFixed(2));
                 target.attr('title', t('lang_item_price_basis', 'Base price − item discount + tax. Before sale-level offers, charges and rounding.'));
             }, function () { if (seq === self._previewSequence) target.text(t('lang_item_price_unavailable', 'Price preview unavailable. Check the price and tax before saving.')); });
         }, 300);
@@ -145,7 +142,7 @@ PosnicPro.items = {
             $btn.show();
             return;
         }
-        PosnicPro.get('items/aiAvailability', {}, function (r) {
+        PosnicPro.get('items/aiAvailability', function (r) {
             var ok = !!(r && r.data && r.data.available);
             PosnicPro.items._aiAvailable = ok ? true : null;
             $btn.toggle(ok);
@@ -648,14 +645,9 @@ PosnicPro.items = {
             var list = data.list || [];
             var stats = data.summary;
             var summary = $('#items_stock_summary').empty();
-            if (stats) {
-                var t = PosnicPro.i18n.t;
-                [[t('lang_items', 'Items'), stats.total], [t('lang_inactive_2', 'Inactive'), stats.inactive],
-                    [t('lang_no_stock', 'No stock'), stats.out], [t('lang_low_stock', 'Low stock'), stats.low]]
-                    .forEach(function (entry) {
-                        $('<span>').text(entry[0] + ' ').append($('<strong>').text(entry[1])).appendTo(summary);
-                    });
-            }
+            if (stats) [['Items',stats.total],['Inactive',stats.inactive],['No stock',stats.out],['Low stock',stats.low]].forEach(function (entry) {
+                $('<span>').text(entry[0]+' ').append($('<strong>').text(entry[1])).appendTo(summary);
+            });
             self._lastRows = list;
             if (!list.length) {
                 var filtered = PosnicPro.listFilter.activeCount('items') > 0;
@@ -710,8 +702,8 @@ PosnicPro.items = {
                     + '<td class="i-col-category">' + esc(r.category_name || '-') + '</td>'
                     + '<td class="i-col-supplier">' + esc(r.supplier_name || '-') + '</td>'
                     + '<td class="text-right">' + stockCell + '</td>'
-                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? PosnicPro.items.displayMoney(cost) : '-') + '</td>'
-                    + '<td class="text-right i-col-price">' + PosnicPro.items.displayMoney(sell) + '</td>'
+                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? cur + '&nbsp;' + cost.toFixed(2) : '-') + '</td>'
+                    + '<td class="text-right i-col-price">' + cur + '&nbsp;' + sell.toFixed(2) + '</td>'
                     + '<td class="text-right i-col-margin">' + marginCell + '</td>'
                     + '<td class="text-right i-col-tax q-muted">' + taxCell + '</td>'
 
@@ -803,34 +795,6 @@ PosnicPro.items = {
             $('#items_doc').html('<div class="text-danger p-4"><lang class="lang_could_not_open_this_item">Could not open this item.</lang></div>');
         });
     },
-    formatStockProcess: function (process) {
-        var known = {
-            'Bulk Stock': ['lang_stock_process_bulk_stock', 'Bulk Stock'],
-            'Add Sale': ['lang_add_sale', 'Add Sale'],
-            'Edit Sale': ['lang_edit_sale', 'Edit Sale'],
-            'Return Sale': ['lang_return_sale', 'Return Sale'],
-            'Delete Sale': ['lang_delete_sale', 'Delete sale'],
-            'Add Receiving': ['lang_add_receiving', 'Add Receiving'],
-            'Edit Receiving': ['lang_edit_receiving', 'Edit Receiving']
-        };
-        var pair = known[process];
-        return pair ? PosnicPro.i18n.t(pair[0], pair[1]) : process;
-    },
-    formatTaxType: function (type) {
-        if (!type) { return ''; }
-        var key = String(type).toLowerCase();
-        if (key === 'exclusive') { return PosnicPro.i18n.t('lang_tax_type_exclusive', 'exclusive'); }
-        if (key === 'inclusive') { return PosnicPro.i18n.t('lang_tax_type_inclusive', 'inclusive'); }
-        return type;
-    },
-    creationOperationLabel: function (operation) {
-        var known = {
-            add_item: PosnicPro.i18n.t('lang_add_item', 'Add item'),
-            quick_item: PosnicPro.i18n.t('lang_quick_item', 'Quick item'),
-            item_import: PosnicPro.i18n.t('lang_item_creation_file_import', 'File import')
-        };
-        return known[operation] || operation;
-    },
     closeDoc: function () {
         PosnicPro.items._openDocId = null;
         $('#items_detail_card').hide();
@@ -855,14 +819,14 @@ PosnicPro.items = {
             + '<span class="p-doc-title">' + esc(d.name) + '</span>'
             + (low ? '<span class="rs-pill unpaid"><lang class="lang_low_stock">Low stock</lang></span>' : '')
             + '<span class="ml-auto"></span>'
-            + '<button type="button" class="btn btn-sm btn-light" data-module="item" data-access="write" onclick="hasher.setHash(\'items/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i><lang class="lang_edit_title">Edit</lang></button>'
+            + '<button type="button" class="btn btn-sm btn-light" data-module="item" data-access="write" onclick="hasher.setHash(\'items/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i>Edit</button>'
             + '<div class="btn-group">'
             + '<button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><lang class="lang_tab_more">More</lang></button>'
             + '<div class="dropdown-menu dropdown-menu-right">'
-            + '<a class="dropdown-item" data-module="item" data-access="write" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/clone\');"><i class="feather icon-copy mr-2"></i><lang class="lang_clone">Clone</lang></a>'
-            + (real(d.barcode_id) ? '<a class="dropdown-item" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/barcode\');"><i class="feather icon-align-justify mr-2"></i><lang class="lang_barcode_labels">Barcode labels</lang></a>' : '')
+            + '<a class="dropdown-item" data-module="item" data-access="write" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/clone\');"><i class="feather icon-copy mr-2"></i>Clone</a>'
+            + (real(d.barcode_id) ? '<a class="dropdown-item" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/barcode\');"><i class="feather icon-align-justify mr-2"></i>Barcode labels</a>' : '')
             + '<div class="dropdown-divider"></div>'
-            + '<a class="dropdown-item text-danger" data-module="item" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.items.deleteAsk();"><i class="feather icon-trash mr-2"></i><lang class="lang_delete_item">Delete Item</lang></a>'
+            + '<a class="dropdown-item text-danger" data-module="item" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.items.deleteAsk();"><i class="feather icon-trash mr-2"></i>Delete</a>'
             + '</div></div>'
             + '<button type="button" class="btn btn-sm btn-light" title="Close and show the full list" data-t-title="lang_close_and_show_the_full_list" aria-label="Close" data-t-aria-label="lang_close_title" onclick="PosnicPro.items.closeDoc();"><i class="feather icon-x"></i></button>'
             + '</div>';
@@ -875,13 +839,11 @@ PosnicPro.items = {
         var stats = '<div class="s-doc-stats">'
             + '<div class="s-stat"><div class="s-stat-value"' + (low ? ' style="color: var(--theme-danger-color, #c0392b);"' : '') + '>'
             + (tracked ? esc(d.available_quantity) + ' ' + esc(d.unit || 'qty') : '\u2014') + '</div>'
-            + '<div class="s-stat-label">' + (tracked
-                ? '<lang class="lang_in_stock">In Stock</lang>' + (low ? ' \u00b7 <lang class="lang_low_stock">Low stock</lang>' : '')
-                : '<lang class="lang_not_tracked">Not tracked</lang>') + '</div></div>'
-            + '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.items.displayMoney(sell) + '</div>'
+            + '<div class="s-stat-label">' + (tracked ? 'In stock' + (low ? ' \u00b7 low' : '') : 'Not tracked') + '</div></div>'
+            + '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + sell.toFixed(2) + '</div>'
             + '<div class="s-stat-label"><lang class="lang_selling_price_2">Selling price</lang></div></div>'
             + (cost > 0
-                ? '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.items.displayMoney(cost) + '</div>'
+                ? '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + cost.toFixed(2) + '</div>'
                     + '<div class="s-stat-label"><lang class="lang_companyamount_title">Cost</lang></div></div>'
                 : '')
             + (margin !== null
@@ -890,39 +852,33 @@ PosnicPro.items = {
                 : '')
             + '</div>';
         var identity = '<div class="q-block"><div class="q-label"><lang class="lang_identity">Identity</lang></div>'
-            + (real(d.itemid) ? '<div><lang class="lang_sku_title">SKU</lang>: ' + esc(d.itemid) + '</div>' : '')
-            + (real(d.barcode_id) ? '<div class="q-muted"><lang class="lang_barcode_title">Barcode</lang>: ' + esc(d.barcode_id) + '</div>' : '')
+            + (real(d.itemid) ? '<div>SKU: ' + esc(d.itemid) + '</div>' : '')
+            + (real(d.barcode_id) ? '<div class="q-muted">Barcode: ' + esc(d.barcode_id) + '</div>' : '')
             + (real(d.category_name) ? '<div class="q-muted">' + esc(d.category_name) + '</div>' : '')
-            + '<div class="q-muted"><lang class="lang_unit_title">Unit</lang>: ' + esc(d.unit || PosnicPro.i18n.t('lang_unit', 'unit')) + '</div>'
+            + '<div class="q-muted">Unit: ' + esc(d.unit || 'qty') + '</div>'
             + '</div>';
         var pricingBits = '';
         if (real(d.tax_name) || Number(d.tax) > 0) {
-            var taxType = d.tax_type ? ' (' + esc(PosnicPro.items.formatTaxType(d.tax_type)) + ')' : '';
-            pricingBits += '<div class="q-muted"><lang class="lang_module_tax">Tax</lang>: ' + esc(d.tax_name || (d.tax + '%')) + taxType + '</div>';
+            pricingBits += '<div class="q-muted">Tax: ' + esc(d.tax_name || (d.tax + '%')) + (d.tax_type ? ' (' + esc(d.tax_type) + ')' : '') + '</div>';
         }
-        if (real(d.supplier_name)) {
-            pricingBits += '<div class="q-muted"><lang class="lang_supplier">Supplier</lang>: ' + esc(d.supplier_name) + '</div>';
-        }
+        if (real(d.supplier_name)) { pricingBits += '<div class="q-muted">Supplier: ' + esc(d.supplier_name) + '</div>'; }
         var pricing = '<div class="q-block"><div class="q-label"><lang class="lang_pricing_supply">Pricing &amp; supply</lang></div>'
-            + '<div><lang class="lang_mrp">MRP</lang> ' + PosnicPro.items.displayMoney(d.mrp_price || d.selling_price) + '</div>'
+            + '<div>MRP ' + cur + '&nbsp;' + (Number(d.mrp_price || d.selling_price) || 0).toFixed(2) + '</div>'
             + pricingBits
             + '</div>';
         var record = '<div class="q-block"><div class="q-label"><lang class="lang_on_record">On record</lang></div>'
-            + (d.creation_origin
-                ? '<div class="q-muted"><lang class="lang_created_by_label">Created by:</lang> ' + esc(d.creation_origin.actor_name) + '</div>'
-                + '<div class="q-muted"><lang class="lang_creation_method_label">Creation method:</lang> ' + esc(PosnicPro.items.creationOperationLabel(d.creation_origin.operation)) + '</div>'
-                + '<div class="q-muted"><lang class="lang_access">Access</lang>: ' + esc(d.creation_origin.authentication) + '</div>'
-                + '<div class="q-muted"><lang class="lang_source">Source</lang>: ' + esc(d.creation_origin.source) + '</div>'
-                + '<div class="q-muted"><lang class="lang_client_reported">Client (reported):</lang> ' + esc(d.creation_origin.client) + '</div>'
-                + '<div class="q-muted"><lang class="lang_creation_time_utc">Creation time (UTC):</lang> ' + esc(d.creation_origin.recorded_at) + '</div>'
-                + '<div class="q-muted"><lang class="lang_request_label">Request:</lang> ' + esc(d.creation_origin.request_id) + '</div>'
-                : '<div class="q-muted"><lang class="lang_created_by_label">Created by:</lang> ' + esc(d.created_by || PosnicPro.i18n.t('lang_not_recorded', 'Not recorded')) + '</div>'
+            + (d.creation_origin ? '<div class="q-muted">Created by: ' + esc(d.creation_origin.actor_name) + '</div>'
+                + '<div class="q-muted">Creation method: ' + esc(({ add_item: 'Add item', quick_item: 'Quick item', item_import: 'File import' })[d.creation_origin.operation] || d.creation_origin.operation) + '</div>'
+                + '<div class="q-muted">Access: ' + esc(d.creation_origin.authentication) + '</div>'
+                + '<div class="q-muted">Source: ' + esc(d.creation_origin.source) + '</div>'
+                + '<div class="q-muted">Client (reported): ' + esc(d.creation_origin.client) + '</div>'
+                + '<div class="q-muted">Creation time (UTC): ' + esc(d.creation_origin.recorded_at) + '</div>'
+                + '<div class="q-muted">Request: ' + esc(d.creation_origin.request_id) + '</div>'
+                : '<div class="q-muted">Created by: ' + esc(d.created_by || 'Not recorded') + '</div>'
                     + '<div class="q-muted"><lang class="lang_creation_method_not_recorded">Creation method: Not recorded</lang></div>')
-            + (d.created_date ? '<div class="q-muted"><lang class="lang_added">Added</lang> ' + esc(PosnicPro.convertDate(d.created_date)) + '</div>' : '')
-            + (d.updated_date ? '<div class="q-muted"><lang class="lang_updated_on">Updated</lang> ' + esc(PosnicPro.convertDate(d.updated_date)) + '</div>' : '')
-            + (tracked && Number(d.low_stock) > 0
-                ? '<div class="q-muted">' + PosnicPro.i18n.t('lang_low_stock_alert_at', 'Low-stock alert at {0}').replace('{0}', esc(d.low_stock)) + '</div>'
-                : '')
+            + (d.created_date ? '<div class="q-muted">Added ' + esc(PosnicPro.convertDate(d.created_date)) + '</div>' : '')
+            + (d.updated_date ? '<div class="q-muted">Updated ' + esc(PosnicPro.convertDate(d.updated_date)) + '</div>' : '')
+            + (tracked && Number(d.low_stock) > 0 ? '<div class="q-muted">Low-stock alert at ' + esc(d.low_stock) + '</div>' : '')
             + '</div>';
         var photo = img
             ? '<div class="i-doc-photo"><img loading="lazy" decoding="async" src="' + esc(img) + '" alt="' + esc(d.name) + '" onerror="this.style.display=\'none\';"></div>'
@@ -961,8 +917,8 @@ PosnicPro.items = {
             list.forEach(function (r) {
                 var n = Number(r.count) || 0;
                 html += '<tr>'
-                    + '<td>' + esc(PosnicPro.items.formatStockProcess(r.process)) + '</td>'
-                    + '<td class="q-muted">' + esc(r.reference || '-') + '</td>'
+                    + '<td>' + esc(r.process) + '</td>'
+                    + '<td class="q-muted" style="white-space:normal;overflow-wrap:anywhere">' + esc(r.reference || '-') + '</td>'
                     + '<td class="text-right" style="color:' + (n < 0 ? 'var(--theme-danger-color, #c0392b)' : 'var(--theme-success-color, #1a7f37)') + ';">'
                     + (n > 0 ? '+' : '') + n + '</td>'
                     + '<td class="text-right q-muted">' + esc(r.opening_balance) + ' \u2192 ' + esc(r.closing_balance) + '</td>'
@@ -974,7 +930,7 @@ PosnicPro.items = {
                to the item (owner: "let him search in inventory logs"). */
             html += '<div style="margin-top:8px; font-size:13px;">'
                 + '<a href="javascript:void(0)" onclick="PosnicPro.stocklogs.openForItem(' + JSON.stringify(String(d.name || '')).replace(/"/g, '&quot;') + ');">'
-                + '<lang class="lang_all_movements_for_this_item">All movements for this item &rarr;</lang></a></div>';
+                + 'All movements for this item &rarr;</a></div>';
             $('#i_doc_moves').html(html);
         }, function () {
             $('#i_doc_moves').html('<div class="text-muted"><lang class="lang_stock_history_unavailable">Stock history unavailable.</lang></div>');
@@ -1014,9 +970,9 @@ PosnicPro.items = {
         PosnicPro.items.closeDoc();
         PosnicPro.items.loadList(1);
     },
-    triggerAddNew: function () {
+    triggerAddNew: function (module, source) {
         var itemname = $('#sales_new_item_name').val() || $('#receiving_add_item_name').val() || '';
-        PosnicPro.items_v2.showAdd(itemname);
+        PosnicPro.items_v2.showAdd(itemname, source);
     },
     /*
      * Modifier groups on the item form (V2): Restaurant-mode only. The
@@ -1095,6 +1051,7 @@ PosnicPro.items = {
                item saved without one threw here. */
             category_name: PosnicPro.items.selectAttr('#items_category', 'data-category-name'),
             cover_image: $('#item_logo').val(),
+            parcel_charge: Number($('#items_parcel_charge').val() || 0),
             inventory: $('#item_track_inventory').is(':checked'),
             ecommerce: $('#item_ecommerce').is(':checked'),
             show_on_menu: $('#item_show_on_menu').is(':checked'),
@@ -1391,6 +1348,7 @@ PosnicPro.items = {
                     category_id: PosnicPro.items.selectAttr('#items_category', 'data-category-id'),
                     category_name: PosnicPro.items.selectAttr('#items_category', 'data-category-name'),
                     cover_image: $('#item_logo').val(),
+                    parcel_charge: Number($('#items_parcel_charge').val() || 0),
                     inventory: $('#item_track_inventory').is(':checked'),
                     ecommerce: $('#item_ecommerce').is(':checked'),
                     show_on_menu: $('#item_show_on_menu').is(':checked'),
@@ -1718,10 +1676,9 @@ PosnicPro.items = {
             $('#stock-access-item').html(PosnicPro.i18n.t('lang_off_2', 'OFF'));
         }
 
-        var moneyDigits = PosnicPro.moneyDigits();
-        $('#item_view_mrpprice').number(data.mrp_price, moneyDigits);
-        $('#item_view_companyprice').number(data.company_price, moneyDigits);
-        $('#item_view_sellingprice').number(data.selling_price, moneyDigits);
+        $('#item_view_mrpprice').number(data.mrp_price, 2);
+        $('#item_view_companyprice').number(data.company_price, 2);
+        $('#item_view_sellingprice').number(data.selling_price, 2);
         var image_path = (data.image && data.image !== "item.svg") ? data.image : 'static/images/default/item.svg';
         $('.itemimageview').attr('src', image_path);
         $('.itemimageview').attr('onerror', "this.onerror=null;this.src='static/images/default/item.svg';");
@@ -1955,6 +1912,7 @@ PosnicPro.items = {
                         $('<div>').html(data.description).text() || data.description
                     );
                 }
+                $('#items_parcel_charge').val(data.parcel_charge || 0);
                 (data.track_inventory === true) ? $('#item_track_inventory').prop('checked', true) : $('#item_track_inventory').prop("checked", false);
                 (data.ecommerce === true) ? $('#item_ecommerce').prop('checked', true) : $('#item_ecommerce').prop("checked", false);
                 /* Absent means shown: an item saved before this field existed
@@ -2211,8 +2169,8 @@ PosnicPro.items = {
             var line = function (rows, label, limitLabel) {
                 if (!rows || !rows.length) return '';
                 var sample = rows.slice(0, 5).map(function (r) {
-                    return '<li>' + esc(r.name) + ': ' + currency + PosnicPro.formatMoneyAmount(Number(r.new_value)) +
-                        ' <span class="dim">(' + limitLabel + ' ' + currency + PosnicPro.formatMoneyAmount(Number(r.limit)) + ')</span></li>';
+                    return '<li>' + esc(r.name) + ': ' + currency + Number(r.new_value).toFixed(2) +
+                        ' <span class="dim">(' + limitLabel + ' ' + currency + Number(r.limit).toFixed(2) + ')</span></li>';
                 }).join('');
                 var more = rows.length > 5 ? '<li class="dim">and ' + (rows.length - 5) + ' more</li>' : '';
                 return '<div style="margin-top:6px;"><b>' + label + '</b><ul style="margin:4px 0 0; padding-left:18px;">' + sample + more + '</ul></div>';
@@ -2906,6 +2864,7 @@ PosnicPro.items = {
                     $('#hsn_tax').hide();
                     $('#default_tax').show();
                 }
+                $('#items_parcel_charge').val(data.parcel_charge || 0);
                 (data.track_inventory === true) ? $('#item_track_inventory').prop('checked', true) : $('#item_track_inventory').prop("checked", false);
                 (data.ecommerce === true) ? $('#item_ecommerce').prop('checked', true) : $('#item_ecommerce').prop("checked", false);
                 /* Absent means shown: an item saved before this field existed
@@ -4259,7 +4218,7 @@ PosnicPro.itemdetails = {
                         let updateDate = rawDate ? PosnicPro.convertDate(rawDate) : '';
                         let trow = '<tr> <td scope="row" data-label="#">' + row_no + '</td> <td data-label="Sale">' + row.sales_id + '</td> <td class="export-date" data-label="Date">' + updateDate + '</td> <td class="text-center" data-label="Process"><span class="' + process_class + '">' + (row.sale_process || 'Add') + '</span></td> <td class="text-center text-danger" data-label="Return qty">' + returnQty + '</td> <td class="text-right text-danger" data-label="Return total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowReturnTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td><td class="text-center text-success" data-label="Qty">' + salesQty + '</td><td class="text-right text-success" data-label="Total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowSaleTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td></tr>';
                         $('#view_itemdetails').children('tbody').append(trow);
-                        $('span.number').number(true, PosnicPro.moneyDigits());
+                        $('span.number').number(true, 2);
                     }
                     let total = 0;
                     $('.item_details_totalsale').html('0');
@@ -4288,8 +4247,8 @@ PosnicPro.itemdetails = {
                         response.data.return_amount !== undefined && response.data.return_amount !== null
                             ? Number(response.data.return_amount)
                             : returnTotalValue;
-                    $('.item_details_saletotalvalue').html(PosnicPro.formatMoneyAmount(itemSaleValue));
-                    $('.item_details_returntotalvalue').html(PosnicPro.formatMoneyAmount(itemReturnValue));
+                    $('.item_details_saletotalvalue').html(itemSaleValue.toFixed(2));
+                    $('.item_details_returntotalvalue').html(itemReturnValue.toFixed(2));
                     // Complete totals grouped by saved bill currency.
                     if (Array.isArray(response.data.currency_totals)) {
                         const formatTotals = field => response.data.currency_totals.map(group => {
@@ -4415,7 +4374,7 @@ PosnicPro.itemdetails = {
                 .replace(/"/g, '&quot;');
         };
         var show = function (v, type) {
-            if (type === 'money') return PosnicPro.items.displayMoney(v);
+            if (type === 'money') return currency + '&nbsp;' + (Number(v) || 0).toFixed(2);
             if (type === 'percent') return (Number(v) || 0) + '%';
             var t = esc(v);
             return t === '' ? '<span class="text-muted">-</span>' : t;
@@ -4436,11 +4395,9 @@ PosnicPro.itemdetails = {
             if (type === 'money' || type === 'percent') {
                 var oldN = Number(r.old_value) || 0;
                 var newN = Number(r.new_value) || 0;
-                var delta = Math.abs(newN - oldN);
-                var deltaText = type === 'money' ? PosnicPro.formatMoneyAmount(delta) : delta.toFixed(2);
                 change = (newN >= oldN)
-                    ? '<span class="text-success"><i class="feather icon-arrow-up"></i> ' + deltaText + '</span>'
-                    : '<span class="text-danger"><i class="feather icon-arrow-down"></i> ' + deltaText + '</span>';
+                    ? '<span class="text-success"><i class="feather icon-arrow-up"></i> ' + (newN - oldN).toFixed(2) + '</span>'
+                    : '<span class="text-danger"><i class="feather icon-arrow-down"></i> ' + (oldN - newN).toFixed(2) + '</span>';
             }
 
             var rawDate = r.date || r.created_date || r.updated_date;
@@ -6202,7 +6159,7 @@ PosnicPro.itemPlate = {
 
         if (PosnicPro.items._aiAvailable === true) { $btn.show(); return; }
 
-        PosnicPro.get('items/aiAvailability', {}, function (r) {
+        PosnicPro.get('items/aiAvailability', function (r) {
             var ok = !!(r && r.data && r.data.available);
             PosnicPro.items._aiAvailable = ok ? true : null;
             $btn.toggle(ok);

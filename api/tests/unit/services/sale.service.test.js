@@ -1,3 +1,6 @@
+/** @jest-environment ./tests/native-mongo-environment.cjs */
+jest.mock('mongodb', () => global.nativeMongoDriver);
+
 jest.mock('../../../src/services/desktop-submission', () => ({
   prepare: jest.fn(async () => null),
   lookup: jest.fn(async () => null),
@@ -19,6 +22,8 @@ jest.mock('../../../src/repositories/customer.repository', () =>
 );
 
 const mockRegisterRepositoryInstance = {
+  reserveCheckout: jest.fn(),
+  checkParkedAttempt: jest.fn(),
   addSaleRegisterEntry: jest.fn(),
   updateSaleRegisterEntry: jest.fn(),
   validateSessionOwner: jest.fn(),
@@ -199,7 +204,7 @@ describe('SalesService', () => {
     });
     salesRepository.createSaleUnique.mockImplementation((data) => salesRepository.create(data));
     salesRepository.save.mockResolvedValue({ _id: 'savedId' });
-    mockCustomerRepositoryInstance.findById.mockResolvedValue(null);
+    mockCustomerRepositoryInstance.findById.mockResolvedValue({ balance: 0 });
     mockItemRepositoryInstance.updateStock.mockResolvedValue({});
     mockItemRepositoryInstance.deductStockIfAvailable.mockImplementation(
       async (itemId, quantity) => ({
@@ -208,6 +213,10 @@ describe('SalesService', () => {
       })
     );
     mockStockLogsRepositoryInstance.createStockLog.mockResolvedValue({ status: true });
+    mockRegisterRepositoryInstance.reserveCheckout.mockResolvedValue({
+      finish: jest.fn(),
+      cancel: jest.fn(),
+    });
     mockRegisterRepositoryInstance.addSaleRegisterEntry.mockResolvedValue({});
     mockRegisterRepositoryInstance.validateSessionOwner.mockResolvedValue({ status: true });
   });
@@ -755,7 +764,11 @@ describe('SalesService', () => {
         makeContext()
       );
       expect(result.status).toBe(true);
-      expect(salesRepository.create.mock.calls[0][0].payment_status).toBe('Unpaid');
+      expect(salesRepository.create.mock.calls[0][0]).toMatchObject({
+        payment_status: 'Unpaid',
+        partial_balance: 0,
+        payment_pending: 262.5,
+      });
     });
   });
 
@@ -913,6 +926,25 @@ describe('SalesService', () => {
     });
   });
   describe('Additional charges in ordinary checkout', () => {
+    test('counter preview and final payment use the menu parcel rate and quantity', async () => {
+      mockItemRepositoryInstance.findItemById.mockResolvedValue(makeItemDoc({ parcel_charge: 5 }));
+      mockCustomerRepositoryInstance.findById.mockResolvedValue({ balance: 0 });
+      const data = makeSaleData({
+        dine_type: 'Take away',
+        sales_total: '210',
+        multi_payment: { Cash: 210 },
+        charges: [{ source: 'parcel', name: 'Parcel Charge', amount: 100 }],
+      });
+      const preview = await salesService.previewSale(data, makeContext());
+      expect(preview.data.header.salesTotalForDoc).toBe(210);
+      await salesService.processSale(data, '', 'Add', makeContext());
+      const saved = salesRepository.create.mock.calls[0][0];
+      expect(saved.charges).toEqual([
+        expect.objectContaining({ name: 'Parcel Charge', amount: 10 }),
+      ]);
+      expect(saved.items).toHaveLength(1);
+      expect(saved.items[0].parcel_charge).toBe(5);
+    });
     test.each([
       [0, 'price', [{ name: 'Parcel', amount: 20, taxed: false }], 220],
       [10, 'price', [{ name: 'Parcel', amount: 20, taxed: false }], 210],
@@ -1056,7 +1088,11 @@ describe('SalesService', () => {
         data.register_id,
         makeContext().userId,
         makeContext().deviceId,
-        { acquire: false }
+        expect.objectContaining({
+          acquire: false,
+          branchId: expect.anything(),
+          licenseId: expect.anything(),
+        })
       );
       expect(salesRepository.generateSalesIdForBranch).not.toHaveBeenCalled();
       expect(salesRepository.create).not.toHaveBeenCalled();
@@ -1284,6 +1320,26 @@ describe('SalesService', () => {
       expect(result.message).toBe(ERROR_MESSAGES.ITEM_REMOVED);
     });
 
+    test.each([false, true])(
+      'releases missing items before writes (second read: %s)',
+      async (second) => {
+        if (second) mockItemRepositoryInstance.findItemById.mockResolvedValueOnce(makeItemDoc());
+        mockItemRepositoryInstance.findItemById.mockResolvedValueOnce(null);
+        const result = await salesService.processSale(
+          makeSaleData({ idempotencyKey: 'missing-item' }),
+          '',
+          'Add',
+          makeContext()
+        );
+        expect(result.message).toBe(ERROR_MESSAGES.ITEM_REMOVED);
+        expect(result.data).toEqual({
+          submission_outcome: 'not_saved',
+          request_id: 'missing-item',
+        });
+        if (second) expect(result.stockRejected).toBe(true);
+      }
+    );
+
     test('returns INVALID_ITEM_ID when document._id does not match item_id', async () => {
       mockItemRepositoryInstance.findItemById.mockResolvedValue({
         ...makeItemDoc(),
@@ -1409,6 +1465,36 @@ describe('SalesService', () => {
         expect(mockItemRepositoryInstance.deductStockIfAvailable).not.toHaveBeenCalled();
       } finally {
         spy.mockRestore();
+      }
+    });
+
+    test('one paid checkout starts one automatic receipt without waiting for the sender', async () => {
+      const receipts = require('../../../src/services/automatic-receipt');
+      const deliver = jest.spyOn(receipts, 'deliver').mockRejectedValue(new Error('offline'));
+      try {
+        const phone = '+447700900123';
+        mockCustomerRepositoryInstance.findById.mockResolvedValue({ phone, balance: 0 });
+        const context = makeContext({ branchSettings: { whatsapp_auto_receipt: true } });
+        const data = makeSaleData({ customer_phone: phone });
+        const result = await salesService.processSale(data, '', 'Add', context);
+        expect(result.status).toBe(true);
+        expect(deliver).toHaveBeenCalledTimes(1);
+        expect(deliver.mock.calls[0][3]).toBe('447700900123');
+        expect(String(deliver.mock.calls[0][1])).toBe(String(result.data._id));
+        require('../../../src/services/desktop-submission').lookup.mockResolvedValueOnce({
+          _id: result.data._id,
+          sales_id: result.data.sale_number,
+        });
+        const retry = await salesService.processSale(
+          { ...data, idempotencyKey: 'resumed' },
+          '',
+          'Add',
+          context
+        );
+        expect(retry.data.duplicate).toBe(true);
+        expect(deliver).toHaveBeenCalledTimes(1);
+      } finally {
+        deliver.mockRestore();
       }
     });
 
@@ -1538,6 +1624,28 @@ describe('SalesService', () => {
       );
     });
 
+    test('reads once each for pricing, stock planning and the post-sale movement', async () => {
+      const result = await salesService.processSale(makeSaleData(), '', 'Add', makeContext());
+      expect(result.status).toBe(true);
+      expect(mockItemRepositoryInstance.findItemById).toHaveBeenCalledTimes(3);
+      expect(mockItemRepositoryInstance.deductStockIfAvailable).toHaveBeenCalledTimes(1);
+      expect(mockStockLogsRepositoryInstance.createStockLog).toHaveBeenCalledTimes(1);
+    });
+
+    test('a product removed after pricing cannot reach reservation or insertion', async () => {
+      mockItemRepositoryInstance.findItemById
+        .mockResolvedValueOnce(makeItemDoc())
+        .mockResolvedValueOnce(null);
+      const result = await salesService.processSale(makeSaleData(), '', 'Add', makeContext());
+      expect(result.status).toBe(false);
+      expect(result.message).toBe(ERROR_MESSAGES.ITEM_REMOVED);
+      expect(result.stockRejected).toBe(true);
+      expect(salesRepository.createSaleUnique).not.toHaveBeenCalled();
+      expect(mockItemRepositoryInstance.deductStockIfAvailable).not.toHaveBeenCalled();
+      expect(salesRepository.create).not.toHaveBeenCalled();
+      expect(mockStockLogsRepositoryInstance.createStockLog).not.toHaveBeenCalled();
+    });
+
     test('rejects a concurrent stock conflict before creating the sale', async () => {
       mockItemRepositoryInstance.deductStockIfAvailable.mockResolvedValue(null);
       mockItemRepositoryInstance.findItemById
@@ -1582,6 +1690,12 @@ describe('SalesService', () => {
       expect(mockStockLogsRepositoryInstance.createStockLog).not.toHaveBeenCalled();
     });
 
+    test('a fresh paid checkout authorizes a drawer action without printing', async () => {
+      const result = await salesService.processSale(makeSaleData(), '', 'Add', makeContext());
+      expect(result.data.print).toBe(false);
+      expect(result.data.drawerSale).toBe(String(result.data.sales_id));
+    });
+
     test('adds register entry when register_id provided', async () => {
       await salesService.processSale(
         makeSaleData({ register_id: 'reg001' }),
@@ -1589,11 +1703,92 @@ describe('SalesService', () => {
         'Add',
         makeContext()
       );
-      expect(mockRegisterRepositoryInstance.addSaleRegisterEntry).toHaveBeenCalledWith(
+      expect(mockRegisterRepositoryInstance.reserveCheckout).toHaveBeenCalledWith(
         expect.objectContaining({ registerId: 'reg001' })
       );
+      const reservation =
+        await mockRegisterRepositoryInstance.reserveCheckout.mock.results[0].value;
+      expect(reservation.finish).toHaveBeenCalledTimes(1);
     });
 
+    test('a close winning before insert refuses checkout and never creates an invoice', async () => {
+      mockRegisterRepositoryInstance.reserveCheckout.mockResolvedValueOnce(null);
+      const result = await salesService.processSale(
+        makeSaleData({ register_id: 'reg001' }),
+        '',
+        'Add',
+        makeContext()
+      );
+      expect(result.status).toBe(false);
+      expect(salesRepository.createSaleUnique).not.toHaveBeenCalled();
+    });
+
+    test('an unpaid table order with a default cash method posts no cash', async () => {
+      await salesService.processSale(
+        makeSaleData({ register_id: 'reg001', sale_method: 'Table-Order', payment_mode: 'Cash' }),
+        '',
+        'Add',
+        makeContext()
+      );
+      expect(
+        mockRegisterRepositoryInstance.reserveCheckout.mock.calls[0][0].entry.register_paymentmode
+      ).toBe('Pending');
+    });
+
+    test.each([{}, { Cash: 200 }])(
+      'saves cash handed over and change separately from the net posting %j',
+      async (multi_payment) => {
+        const result = await salesService.processSale(
+          makeSaleData({
+            register_id: 'reg001',
+            payment_mode: 'Cash',
+            cash_received: '250',
+            multi_payment,
+          }),
+          '',
+          'Add',
+          makeContext({
+            counterCheckout: true,
+            branchSettings: { register: [{ register_id: 'reg001' }] },
+          })
+        );
+        expect(result.status).toBe(true);
+        expect(salesRepository.create.mock.calls[0][0]).toMatchObject({
+          cash_received: 250,
+          change_due: 50,
+        });
+        expect(
+          mockRegisterRepositoryInstance.reserveCheckout.mock.calls[0][0].entry.register_amount
+        ).toBe(200);
+      }
+    );
+    test('refuses payment without a session when a counter is configured', async () => {
+      const result = await salesService.processSale(
+        makeSaleData({ register_id: '' }),
+        '',
+        'Add',
+        makeContext({
+          counterCheckout: true,
+          branchSettings: { register: [{ register_id: 'reg001' }] },
+        })
+      );
+      expect(result).toMatchObject({ status: false, data: { code: 'register_unavailable' } });
+      expect(mockRegisterRepositoryInstance.reserveCheckout).not.toHaveBeenCalled();
+    });
+    test('a disabled outlet ignores stale cached sessions on new sales', async () => {
+      const result = await salesService.processSale(
+        makeSaleData({ register_id: 'stale' }),
+        '',
+        'Add',
+        makeContext({
+          counterCheckout: true,
+          branchSettings: { cash_register_enable: false, register: [{ register_id: 'reg001' }] },
+        })
+      );
+      expect(result.status).toBe(true);
+      expect(mockRegisterRepositoryInstance.validateSessionOwner).not.toHaveBeenCalled();
+      expect(mockRegisterRepositoryInstance.reserveCheckout).not.toHaveBeenCalled();
+    });
     test('skips register update when register_id not provided', async () => {
       await salesService.processSale(
         makeSaleData({ register_id: undefined }),
@@ -1644,6 +1839,27 @@ describe('SalesService', () => {
 
   describe('processSale – Edit mode', () => {
     const SALE_ID = '64f8f2f4c2b9c0a1e4b55555';
+
+    it('keeps an unpaid counter hold unchanged while checkout is in progress', async () => {
+      salesRepository.getById.mockResolvedValueOnce({
+        sale_process: 'Hold',
+        payment_status: 'Unpaid',
+      });
+      const message = 'Checkout is in progress. Do not collect again.';
+      mockRegisterRepositoryInstance.checkParkedAttempt.mockResolvedValueOnce(message);
+      const result = await salesService.processSale(
+        makeSaleData({ sale_process: 'KOT', payment_mode: '' }),
+        SALE_ID,
+        'Edit',
+        makeContext()
+      );
+      expect(result).toEqual({ status: false, message });
+      expect(mockRegisterRepositoryInstance.checkParkedAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: SALE_ID })
+      );
+      expect(salesRepository.save).not.toHaveBeenCalled();
+      expect(mockItemRepositoryInstance.updateStock).not.toHaveBeenCalled();
+    });
 
     describe('a payment changed while the edit was repriced', () => {
       let server, connection, Model;
@@ -2082,6 +2298,34 @@ describe('SalesService', () => {
       });
     });
 
+    test('desktop billing a staff order retains its agreed price despite a stale inline quote', async () => {
+      const pricing = require('../../../src/services/pricing-authority');
+      const doc = {
+        channel: 'tableside',
+        items: [
+          {
+            item_id: ITEM_ID,
+            line_id: 'phone-line-1',
+            item_quantity: 1,
+            item_price: 100,
+            pricing: pricing.resolve({ product: makeItemDoc(), submitted: 100 }),
+          },
+        ],
+        changes: [],
+        set: jest.fn(),
+        sales_id: 'INV-STAFF',
+      };
+      salesRepository.getById.mockResolvedValue(doc);
+      mockItemRepositoryInstance.findItemById.mockResolvedValue(
+        makeItemDoc({ selling_price: 150 })
+      );
+      const data = makeSaleData();
+      data.items[0].sale_inline_item_price = 999;
+      const result = await salesService.processSale(data, SALE_ID, 'Edit', makeContext());
+      expect(result.status).toBe(true);
+      expect(doc.set.mock.calls[0][0].items[0].pricing.selling_price).toBe(100);
+    });
+
     test('desktop edit cannot bypass the seating move protocol', async () => {
       const doc = {
         _id: SALE_ID,
@@ -2478,6 +2722,26 @@ describe('SalesService', () => {
   // ── getLatestSales ────────────────────────────────────────────────────────
 
   describe('getLatestSales', () => {
+    test('parked search keeps branch and license scope and treats punctuation literally', async () => {
+      salesRepository.aggregate.mockResolvedValue([]);
+      const options = {
+        branchId: BRANCH_ID,
+        licenseId: LICENSE_ID,
+        holdOnly: true,
+        holdSearch: ' A+B. ',
+      };
+      await salesService.getLatestSales(options);
+      const [first] = salesRepository.aggregate.mock.calls[0][0];
+      expect(first.$match.license).toBe(LICENSE_ID);
+      expect(first.$match.$or).toHaveLength(2);
+      expect(first.$match.$and[0].$or).toContainEqual({
+        customer_name: { $regex: 'A\\+B\\.', $options: 'i' },
+      });
+      await salesService.getLatestSales({ ...options, holdOnly: false });
+      expect(salesRepository.aggregate.mock.calls[1][0][0].$match.$and).toBeUndefined();
+      expect(await salesService.getLatestSales({ ...options, branchId: null })).toEqual([]);
+      expect(salesRepository.aggregate).toHaveBeenCalledTimes(2);
+    });
     test.each([true, false])(
       'cleared holds are filtered before the page limit (%s)',
       async (holdOnly) => {
@@ -2754,6 +3018,20 @@ describe('SalesService', () => {
   });
 
   // ── pass-through delegations ──────────────────────────────────────────────
+  test('checkout authority defaults off and can only come from server options', async () => {
+    const payload = { trustedCheckout: true, payment_status: 'paid' };
+    salesRepository.createOnlineOrder = jest.fn().mockResolvedValue({ status: true });
+    await salesService.createOnlineOrder(payload);
+    expect(salesRepository.createOnlineOrder).toHaveBeenLastCalledWith(
+      payload,
+      expect.objectContaining({ trustedCheckout: false })
+    );
+    await salesService.createOnlineOrder(payload, { trustedCheckout: true });
+    expect(salesRepository.createOnlineOrder).toHaveBeenLastCalledWith(
+      payload,
+      expect.objectContaining({ trustedCheckout: true })
+    );
+  });
 
   describe('createSale', () => {
     test('delegates to repository.create', async () => {

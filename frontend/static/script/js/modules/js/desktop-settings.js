@@ -6,7 +6,7 @@
     var revision = {}, states = {}, kitchenRunning = false;
     var sections = {
         hardware: ['Devices & Printing', 'Printer connections and accessories on this computer.'],
-        app: ['App Settings', 'Choose how Ghazal starts on this computer.'],
+        app: ['App Settings', 'Choose how Posnic starts on this computer.'],
         updates: ['Software Updates', 'Update preferences for this installation.'],
         backups: ['Backup & Recovery', 'Protect the local shop database with scheduled backups.'],
         cloudsync: ['Cloud Sync', 'Connection and synchronization for this computer.'],
@@ -25,6 +25,7 @@
         case "cash_drawer": return PosnicPro.i18n.t('lang_desktop_cash_drawer', 'Cash drawer');
         case "printer": return PosnicPro.i18n.t('lang_printer', 'Printer');
         case "drawer_pin": return PosnicPro.i18n.t('lang_desktop_drawer_pin', 'Drawer connector pin');
+        case "drawer_manual": return PosnicPro.i18n.t('lang_desktop_drawer_manual', 'Allow manual opening from Sales');
         case "drawer_auto": return PosnicPro.i18n.t('lang_desktop_drawer_auto', 'Open the cash drawer after a sale');
         case "save": return PosnicPro.i18n.t('lang_desktop_save', 'Save settings');
         case "drawer_test": return PosnicPro.i18n.t('lang_desktop_drawer_test', 'Test cash drawer');
@@ -34,17 +35,17 @@
         case "scanner": return PosnicPro.i18n.t('lang_desktop_scanner', 'Barcode scanner');
         case "mobile": return PosnicPro.i18n.t('lang_desktop_mobile', 'Mobile devices');
         case "startup": return PosnicPro.i18n.t('lang_desktop_startup', 'Startup');
-        case "start_login": return PosnicPro.i18n.t('lang_desktop_start_login', 'Start Ghazal when I sign in to this computer');
+        case "start_login": return PosnicPro.i18n.t('lang_desktop_start_login', 'Start Posnic when I sign in to this computer');
         case "start_background": return PosnicPro.i18n.t('lang_desktop_start_background', 'Starts in the background, ready to open from the system tray.');
         case "os_startup": return PosnicPro.i18n.t('lang_desktop_os_startup', 'Manage startup applications in your operating system settings.');
         case "background": return PosnicPro.i18n.t('lang_desktop_background', 'Working in the background');
-        case "background_help": return PosnicPro.i18n.t('lang_desktop_background_help', 'Closing the main window keeps Ghazal running in the system tray. Kitchen printing and synchronization continue. Use Quit Ghazal to stop the app.');
+        case "background_help": return PosnicPro.i18n.t('lang_desktop_background_help', 'Closing the main window keeps Posnic running in the system tray. Kitchen printing and synchronization continue. Use Quit Posnic to stop the app.');
         case "update_preferences": return PosnicPro.i18n.t('lang_desktop_update_preferences', 'Update preferences');
         case "auto_check": return PosnicPro.i18n.t('lang_desktop_auto_check', 'Check for updates automatically');
         case "check_frequency": return PosnicPro.i18n.t('lang_desktop_check_frequency', 'How often');
         case "daily": return PosnicPro.i18n.t('lang_daily', 'Daily');
         case "weekly": return PosnicPro.i18n.t('lang_weekly', 'Weekly');
-        case "install_quit": return PosnicPro.i18n.t('lang_desktop_install_quit', 'Install updates when I close Ghazal');
+        case "install_quit": return PosnicPro.i18n.t('lang_desktop_install_quit', 'Install updates when I close Posnic');
         case "update_channel": return PosnicPro.i18n.t('lang_desktop_update_channel', 'Release channel');
         case "stable": return PosnicPro.i18n.t('lang_desktop_stable', 'Stable releases');
         case "beta": return PosnicPro.i18n.t('lang_desktop_beta', 'Test builds');
@@ -91,7 +92,7 @@
         case "edition": return PosnicPro.i18n.t('lang_desktop_edition', 'Installation');
         case "view_logs": return PosnicPro.i18n.t('lang_desktop_view_logs', 'View application logs');
         case "hardware_diagnostics": return PosnicPro.i18n.t('lang_hardware_manager', 'Hardware Manager');
-        case "about": return PosnicPro.i18n.t('lang_about_posnic', 'About Ghazal');
+        case "about": return PosnicPro.i18n.t('lang_about_posnic', 'About Posnic');
         case "kitchen_running": return PosnicPro.i18n.t('lang_desktop_kitchen_running', 'Running - tickets print as orders arrive');
         case "kitchen_paused": return PosnicPro.i18n.t('lang_desktop_kitchen_paused', 'Paused - automatic kitchen printing is stopped');
         case "branch": return PosnicPro.i18n.t('lang_branch_title', 'Branch');
@@ -105,7 +106,7 @@
         case "kitchen_devices": return PosnicPro.i18n.t('lang_desktop_kitchen_devices', 'Kitchen devices');
         case "kitchen_screen": return PosnicPro.i18n.t('lang_desktop_kitchen_screen', 'Kitchen screen');
         case "kitchen_sound": return PosnicPro.i18n.t('lang_desktop_kitchen_sound', 'Kitchen sound');
-        case "desktop_only": return PosnicPro.i18n.t('lang_desktop_desktop_only', 'Open Ghazal on this computer to manage connected devices and desktop settings.');
+        case "desktop_only": return PosnicPro.i18n.t('lang_desktop_desktop_only', 'Open Posnic on this computer to manage connected devices and desktop settings.');
         case "permission": return PosnicPro.i18n.t('lang_desktop_permission', 'An administrator must open these settings.');
         case "loading": return PosnicPro.i18n.t('lang_desktop_loading', 'Loading settings…');
         case "this_computer": return PosnicPro.i18n.t('lang_desktop_this_computer', 'This computer');
@@ -122,7 +123,7 @@
         case "hardware": return PosnicPro.i18n.t('lang_desktop_devices', 'Devices & Printing');
         case "hardware_help": return PosnicPro.i18n.t('lang_desktop_devices_help', 'Printer connections and accessories on this computer.');
         case "app": return PosnicPro.i18n.t('lang_desktop_app', 'App Settings');
-        case "app_help": return PosnicPro.i18n.t('lang_desktop_app_help', 'Choose how Ghazal starts on this computer.');
+        case "app_help": return PosnicPro.i18n.t('lang_desktop_app_help', 'Choose how Posnic starts on this computer.');
         case "updates": return PosnicPro.i18n.t('lang_desktop_updates', 'Software Updates');
         case "updates_help": return PosnicPro.i18n.t('lang_desktop_updates_help', 'Update preferences for this installation.');
         case "backups": return PosnicPro.i18n.t('lang_desktop_backups', 'Backup & Recovery');
@@ -157,22 +158,60 @@
         if (saved && !choices[saved]) choices[saved] = saved + ' (' + t('unavailable', 'Unavailable') + ')';
         return choices;
     }
+    var maintenanceOwner = false;
+    function maintenanceUrl(suffix) {
+        var base = new URL(typeof API_URL === 'string' ? API_URL : '/api/', location.href);
+        return new URL('/api/maintenance/' + suffix, base).href;
+    }
+    async function ownerRequest(command, body) {
+        var headers = {}, options = { cache: 'no-store', credentials: 'include', headers: headers };
+        var token = localStorage.getItem('posnic_jwt_token');
+        if (token) headers.Authorization = 'Bearer ' + token;
+        if (body) {
+            headers['Content-Type'] = 'application/json';
+            if (PosnicPro.csrfToken) headers['X-XSRF-TOKEN'] = PosnicPro.csrfToken;
+            options.method = 'POST';
+            options.body = JSON.stringify(body);
+        }
+        var response = await fetch(maintenanceUrl('owner' + (command ? '/' + command : '')), options);
+        var result = await response.json();
+        if (!response.ok) throw new Error(result.error || result.message || 'Owner confirmation required.');
+        return result;
+    }
+    function maintenanceCard() {
+        return card('Maintenance access', '<p>One technician credential for this desktop profile. Issuing a new credential replaces the previous one.</p>' +
+            '<p>Technician panel: <code>' + esc(maintenanceUrl('panel')) + '</code></p>' +
+            field('supportEmail', 'Technician email', input('supportEmail', '', 'email')) +
+            field('ownerPassword', 'Confirm owner password', input('ownerPassword', '', 'password', 'autocomplete="current-password"')) +
+            field('approvalMinutes', 'Approve update installation for 0 to 60 minutes', input('approvalMinutes', 15, 'number', 'min="0" max="60"')) +
+            '<div id="desktop-maintenance-access" tabindex="-1">' + button('maintenance-status', 'Check access') + ' ' +
+            button('maintenance-issue', 'Issue or replace credential') + ' ' + button('maintenance-elevate', 'Set approval') + ' ' +
+            button('maintenance-revoke', 'Revoke maintenance access') + '</div>');
+    }
+    async function checkMaintenanceOwner() {
+        maintenanceOwner = false;
+        if (!api || !api.desktop || !PosnicPro.local || !PosnicPro.authority.installationOwner(PosnicPro.local.get('usertype'))) return false;
+        try {
+            maintenanceOwner = (await ownerRequest('')).available === true;
+        } catch (_) { /* Hosted APIs may have no local desktop service. */ }
+        return maintenanceOwner;
+    }
     async function content(key) {
         var data, html, printers;
         if (key === 'hardware') {
             var loaded = await Promise.all([api.cashDrawer.loadConfig(), api.printer.list()]);
             data = loaded[0] || {}; printers = loaded[1] || []; states[key] = data;
             return card(t('receipts', 'Receipts and documents'), '<p>' + esc(t('print_location', 'Choose printers, paper and copies in Core Settings → Print → Printer Settings.')) + '</p>' + button('print-settings', t('printer_settings', 'Printer Settings')) + ' ' + open('hardware:receipt', t('test_printers', 'Test printers & view print history'))) +
-                card(t('cash_drawer', 'Cash drawer'), '<div class="desktop-settings-grid">' + field('drawerPrinter', t('printer', 'Printer'), select('drawerPrinter', printerChoices(printers, data.printerName), data.printerName || '')) + field('drawerPin', t('drawer_pin', 'Drawer connector pin'), select('drawerPin', { '0': 'Pin 2', '1': 'Pin 5' }, data.pin || 0)) + '</div>' + check('drawerAuto', t('drawer_auto', 'Open the cash drawer after a sale'), !!data.autoOpenOnSale) + button('save-devices', t('save', 'Save settings'), true) + ' ' + open('hardware:cash', t('drawer_test', 'Test cash drawer'))) +
+                card(t('cash_drawer', 'Cash drawer'), '<div class="desktop-settings-grid">' + field('drawerPrinter', t('printer', 'Printer'), select('drawerPrinter', printerChoices(printers, data.printerName), data.printerName || '')) + field('drawerPin', t('drawer_pin', 'Drawer connector pin'), select('drawerPin', { '0': 'Pin 2', '1': 'Pin 5' }, data.pin || 0)) + '</div>' + check('drawerManual', t('drawer_manual', 'Allow manual opening from Sales'), data.manualOpen !== false) + check('drawerAuto', t('drawer_auto', 'Open the cash drawer after a sale'), !!data.autoOpenOnSale) + button('save-devices', t('save', 'Save settings'), true) + ' ' + open('hardware:cash', t('drawer_test', 'Test cash drawer'))) +
                 card(t('other_devices', 'Other devices'), '<p>' + esc(t('device_tools_help', 'Open the device panel to connect, calibrate or test hardware. These tools also remain available from the desktop menu.')) + '</p><div class="desktop-actions">' + open('hardware:weight', t('scales', 'Weighing scale')) + open('hardware:scanner', t('scanner', 'Barcode scanner')) + open('hardware:mobile', t('mobile', 'Mobile devices')) + '</div>');
         }
         if (key === 'app') {
             data = api.desktop.getBehaviour ? await api.desktop.getBehaviour() : { supported: false }; states[key] = data;
-            return card(t('startup', 'Startup'), (data.supported ? check('openAtLogin', t('start_login', 'Start Ghazal when I sign in to this computer'), data.openAtLogin, t('start_background', 'Starts in the background, ready to open from the system tray.')) + button('save-app', t('save', 'Save settings'), true) : '<p>' + esc(t('os_startup', 'Manage startup applications in your operating system settings.')) + '</p>')) + card(t('background', 'Working in the background'), '<p>' + esc(t('background_help', 'Closing the main window keeps Ghazal running in the system tray. Kitchen printing and synchronization continue. Use Quit Ghazal to stop the app.')) + '</p>');
+            return card(t('startup', 'Startup'), (data.supported ? check('openAtLogin', t('start_login', 'Start Posnic when I sign in to this computer'), data.openAtLogin, t('start_background', 'Starts in the background, ready to open from the system tray.')) + button('save-app', t('save', 'Save settings'), true) : '<p>' + esc(t('os_startup', 'Manage startup applications in your operating system settings.')) + '</p>')) + card(t('background', 'Working in the background'), '<p>' + esc(t('background_help', 'Closing the main window keeps Posnic running in the system tray. Kitchen printing and synchronization continue. Use Quit Posnic to stop the app.')) + '</p>');
         }
         if (key === 'updates') {
             var result = success(await window.electron.update.getConfig()); data = result.config || {}; states[key] = data;
-            return card(t('update_preferences', 'Update preferences'), check('autoCheck', t('auto_check', 'Check for updates automatically'), data.autoCheck !== false) + field('checkFrequency', t('check_frequency', 'How often'), select('checkFrequency', { daily: t('daily', 'Every day'), weekly: t('weekly', 'Every week') }, data.checkFrequency || 'daily')) + check('installOnQuit', t('install_quit', 'Install updates when I close Ghazal'), data.installOnQuit !== false) + field('updateChannel', t('update_channel', 'Release channel'), select('updateChannel', { stable: t('stable', 'Stable releases'), beta: t('beta', 'Test builds') }, data.channel || 'stable'), t('channel_help', 'Use stable releases on a working till. Switching back does not undo a test build already installed; it waits for a newer stable release.')) + button('save-updates', t('save', 'Save settings'), true)) + card(t('update_recovery', 'Updates & recovery'), '<p>' + esc(t('update_recovery_help', 'Check, download or revert an update in the independent update window. You can open it from the desktop menu even when this screen is unavailable.')) + '</p>' + open('update', t('open_updates', 'Open Updates & Recovery')));
+            return card(t('update_preferences', 'Update preferences'), check('autoCheck', t('auto_check', 'Check for updates automatically'), data.autoCheck !== false) + field('checkFrequency', t('check_frequency', 'How often'), select('checkFrequency', { daily: t('daily', 'Every day'), weekly: t('weekly', 'Every week') }, data.checkFrequency || 'daily')) + check('installOnQuit', t('install_quit', 'Install updates when I close Posnic'), data.installOnQuit !== false) + field('updateChannel', t('update_channel', 'Release channel'), select('updateChannel', { stable: t('stable', 'Stable releases'), beta: t('beta', 'Test builds') }, data.channel || 'stable'), t('channel_help', 'Use stable releases on a working till. Switching back does not undo a test build already installed; it waits for a newer stable release.')) + button('save-updates', t('save', 'Save settings'), true)) + card(t('update_recovery', 'Updates & recovery'), '<p>' + esc(t('update_recovery_help', 'Check, download or revert an update in the independent update window. You can open it from the desktop menu even when this screen is unavailable.')) + '</p>' + open('update', t('open_updates', 'Open Updates & Recovery')));
         }
         if (key === 'backups') {
             var capabilities = await api.desktop.capabilities();
@@ -182,11 +221,15 @@
         }
         if (key === 'cloudsync') {
             data = await api.cloud.status(); var sync = data.sync || {};
-            return card(t('sync_status', 'Sync status'), rows([[t('connection', 'Connection'), data.connected ? t('connected', 'Connected') : t('not_connected', 'Not connected')], [t('sync', 'Sync'), !data.connected ? '—' : sync.cloudPaused ? PosnicPro.i18n.t('lang_paused', 'Paused') : sync.online ? t('online', 'Online') : t('offline_retry', 'Offline / retrying')], [t('last_sync', 'Last successful sync'), sync.lastSuccessAt ? new Date(sync.lastSuccessAt).toLocaleString() : '—'], [t('pending', 'Waiting to upload'), sync.pending]]) + (sync.lastError ? '<p class="text-danger">' + esc(sync.lastError) + '</p>' : '') + '<div class="desktop-actions">' + button('refresh', t('refresh', 'Refresh status')) + open('cloud', t('manage_cloud', 'Manage cloud connection')) + '</div>');
+            return card(t('sync_status', 'Sync status'), rows([[t('connection', 'Connection'), data.connected ? t('connected', 'Connected') : t('not_connected', 'Not connected')], [t('sync', 'Sync'), !data.connected ? '—' : sync.cloudPaused ? PosnicPro.i18n.t('lang_paused', 'Paused') : sync.online ? t('online', 'Online') : t('offline_retry', 'Offline / retrying')], [t('last_sync', 'Last successful sync'), sync.lastSuccessAt ? new Date(sync.lastSuccessAt).toLocaleString() : '—'], [t('pending', 'Waiting to upload'), sync.pending]]) + (sync.pauseReason === 'TRIAL_EXPIRED' ? '<p>Your cloud trial has ended. You can continue using Posnic Community offline. Cloud sync is paused.</p>' : '') + (sync.lastError && !sync.cloudPaused ? '<p class="text-danger">' + esc(sync.lastError) + '</p>' : '') + '<div class="desktop-actions">' + button('refresh', t('refresh', 'Refresh status')) + open('cloud', sync.cloudPaused && sync.canCheckAccess ? 'Check cloud access' : t('manage_cloud', 'Manage cloud connection')) + '</div>');
         }
         if (key === 'systemstatus') {
             data = await api.desktop.capabilities();
-            return card(t('installation', 'This installation'), rows([[t('version', 'Installed version'), data.version], [t('platform', 'Operating system'), { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[api.platform] || api.platform], [t('edition', 'Installation'), data.cloudConnected ? PosnicPro.i18n.t('lang_cloud', 'Cloud') : PosnicPro.i18n.t('lang_community', 'Community')]]) + '<div class="desktop-actions">' + open('log', t('view_logs', 'View application logs')) + open('hardware', t('hardware_diagnostics', 'Hardware diagnostics')) + open('about', t('about', 'About Ghazal')) + '</div>');
+            var supportControls = '';
+            if (await checkMaintenanceOwner()) {
+                supportControls = maintenanceCard();
+            }
+            return card(t('installation', 'This installation'), rows([[t('version', 'Installed version'), data.version], [t('platform', 'Operating system'), { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[api.platform] || api.platform], [t('edition', 'Installation'), data.cloudConnected ? PosnicPro.i18n.t('lang_cloud', 'Cloud') : PosnicPro.i18n.t('lang_community', 'Community')]]) + '<div class="desktop-actions">' + open('log', t('view_logs', 'View application logs')) + open('hardware', t('hardware_diagnostics', 'Hardware diagnostics')) + open('about', t('about', 'About Posnic')) + '</div>') + supportControls;
         }
         if (key === 'kitchen') {
             var loadedKitchen = await Promise.all([api.kot.getConfig(), api.kot.getStatus(), api.printer.list()]);
@@ -209,7 +252,7 @@
     async function load(key) {
         if (!sections[key] || !host(key).length) return;
         var stamp = revision[key] = (revision[key] || 0) + 1;
-        if (!api || !api.desktop) { host(key).html('<p class="text-muted">' + esc(t('desktop_only', 'Open Ghazal on this computer to manage connected devices and desktop settings.')) + '</p>'); return; }
+        if (!api || !api.desktop) { host(key).html('<p class="text-muted">' + esc(t('desktop_only', 'Open Posnic on this computer to manage connected devices and desktop settings.')) + '</p>'); return; }
         if (!allowed()) { host(key).html('<p>' + esc(t('permission', 'An administrator must open these settings.')) + '</p>'); return; }
         host(key).html('<p role="status">' + esc(t('loading', 'Loading settings…')) + '</p>');
         try {
@@ -229,6 +272,16 @@
     }
     async function action(key, name) {
         if (!allowed()) throw new Error(t('permission', 'An administrator must open these settings.'));
+        if (name.startsWith('maintenance-')) {
+            var ownerBody = { password: value(key, 'ownerPassword'), email: value(key, 'supportEmail'), minutes: Number(value(key, 'approvalMinutes')) };
+            host(key).find('[data-field="ownerPassword"]').val('');
+            var grant = await ownerRequest(name.slice('maintenance-'.length), ownerBody);
+            var message = grant.credential ? 'Copy this credential now: ' + grant.credential :
+                grant.enabled === false ? 'Maintenance access is disabled.' :
+                (grant.email || 'Maintenance access') + (grant.elevatedUntil > Date.now() ? '. Installation approved until ' + new Date(grant.elevatedUntil).toLocaleString() : '. Installation approval is off.');
+            note(key, message);
+            return;
+        }
         if (name === 'refresh') return load(key);
         if (name === 'print-settings') { PosnicPro.settings.openSection('general'); $('#core_settings_tabs a[href="#core-tab-print"]').tab('show'); $('#print-printers-tab').tab('show'); return; }
         if (name === 'browse-backup') { var folder = await backup.browseBackupFolder(); if (folder) host(key).find('[data-field="backupPath"]').val(folder); return; }
@@ -236,8 +289,9 @@
         if (name === 'save-devices') {
             var previous = states[key], printerName = value(key, 'drawerPrinter');
             var method = printerName === (previous.printerName || '') ? (previous.method || 'printer') : 'printer';
-            var drawer = Object.assign({}, previous, { printerName: printerName, pin: Number(value(key, 'drawerPin')), autoOpenOnSale: checked(key, 'drawerAuto'), method: method });
+            var drawer = Object.assign({}, previous, { printerName: printerName, pin: Number(value(key, 'drawerPin')), manualOpen: checked(key, 'drawerManual'), autoOpenOnSale: checked(key, 'drawerAuto'), method: method });
             success(await api.cashDrawer.saveConfig(drawer)); states[key] = drawer;
+            PosnicPro.sales?.refreshDrawer?.();
         }
         if (name === 'save-updates') success(await window.electron.update.saveConfig({ autoCheck: checked(key, 'autoCheck'), checkFrequency: value(key, 'checkFrequency'), installOnQuit: checked(key, 'installOnQuit'), channel: value(key, 'updateChannel') }));
         if (name === 'save-backups') {
@@ -281,6 +335,7 @@
         var key = $(this).closest('[data-desktop-page]').attr('data-desktop-page'); frequency(key); note(key, t('unsaved', 'Unsaved changes'));
     }).on('shown.bs.tab.desktopSettings', '#restaurantprinting-tab-line', function () { load('kitchen'); });
     $(function () {
+        checkMaintenanceOwner();
         $('[data-desktop-only]').toggle(!!(api && api.desktop));
         if (api && api.desktop && api.desktop.onNavigate) api.desktop.onNavigate(function (section) {
             if (['shop:print', 'shop:captainapp', 'shop:devices', 'shop:tableorder'].indexOf(section) !== -1) {
@@ -290,5 +345,7 @@
             if (sections[section] && section !== 'kitchen') hasher.setHash('settings/' + section);
         });
     });
-    PosnicPro.desktopSettings = { load: load };
+    PosnicPro.desktopSettings = { load: load, canManageMaintenance: function () {
+        return maintenanceOwner && PosnicPro.authority.installationOwner(PosnicPro.local.get('usertype'));
+    } };
 }());

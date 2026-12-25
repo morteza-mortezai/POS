@@ -211,6 +211,18 @@
         if (schema.textTypes.indexOf(b.type) !== -1) {
             html += '<label for="rd-block-size">' + esc(t('Block text size')) + '</label><select id="rd-block-size" data-prop="fontSize"><option value="">' + esc(t('Use default')) + '</option>' + [8,9,10,11,12,13,14,16,18,20,24,28,32].map(function (n) { return '<option value="' + n + '"' + (b.fontSize === n ? ' selected' : '') + '>' + n + ' px</option>'; }).join('') + '</select><label class="rd-inline"><input type="checkbox" data-prop="bold" ' + (b.bold ? 'checked' : '') + '> ' + esc(t('Bold text')) + '</label>';
         }
+        if (b.type === 'totals') {
+            [['subtotal', t('Subtotal')], ['grandTotal', t('Grand total')]].forEach(function (row) {
+                var key = row[0], size = b[key + 'Size'], weight = b[key + 'Weight'];
+                html += '<fieldset style="margin:10px 0;padding:8px"><legend>' + esc(row[1]) + '</legend>' +
+                    '<label>' + esc(t('Text weight')) + '<select data-prop="' + key + 'Weight">' +
+                    [['',t('Use block setting')],['normal',t('Normal')],['medium',t('Medium')],['bold',t('Bold')],['black',t('Black (extra bold)')]].map(function (opt) {
+                        return '<option value="' + opt[0] + '"' + (weight === opt[0] ? ' selected' : '') + '>' + esc(opt[1]) + '</option>';
+                    }).join('') + '</select></label><label>' + esc(t('Text size (px)')) +
+                    '<input class="form-control" type="number" min="8" max="32" step="1" data-prop="' + key + 'Size" placeholder="' + esc(t('Use block setting')) + '" value="' + esc(String(size || '')) + '"></label></fieldset>';
+            });
+            html += '<p class="rd-help">' + esc(t('Black is the heaviest text. Native text printers use normal or bold at the printer’s standard size. Print a sample before billing.')) + '</p>';
+        }
         if (b.type === 'divider') {
             html += '<label for="rd-line-style">' + esc(t('Line style')) + '</label><select id="rd-line-style" data-prop="lineStyle">' + ['solid', 'dashed', 'dotted'].map(function (s) { return '<option value="' + s + '"' + ((b.lineStyle || 'dashed') === s ? ' selected' : '') + '>' + esc(t(s.charAt(0).toUpperCase() + s.slice(1))) + '</option>'; }).join('') + '</select>';
             html += '<label for="rd-line-thickness">' + esc(t('Line thickness')) + '</label><select id="rd-line-thickness" data-prop="thickness">' + [1,2,3,4].map(function (n) { return '<option value="' + n + '"' + ((b.thickness || 1) === n ? ' selected' : '') + '>' + n + ' px</option>'; }).join('') + '</select>';
@@ -319,8 +331,19 @@
             status(xhr && xhr.responseJSON && xhr.responseJSON.message || t('Could not save designs. Your changes are still here.'), true);
         });
     }
+    function behaviourChanged() {
+        if (!savedOptions || !$('#receipt-print-behaviour #printall').length) return false;
+        var original=JSON.parse(savedOptions), current=printOptions();
+        return original.printall!==current.printall || original.bill_print_copies!==current.bill_print_copies;
+    }
+    function resetBehaviour() {
+        if (!savedOptions) return;
+        var original=JSON.parse(savedOptions);
+        $('#printall').prop('checked',original.printall==='true');
+        $('#bill_print_copies').val(original.bill_print_copies);
+    }
     async function saveBehaviour() {
-        var button = $('#save-print-behaviour'), note = $('#print-behaviour-status');
+        var button = $('#save-print-behaviour, [data-print-save]'), note = $('#print-behaviour-status, [data-print-status]');
         if (button.prop('disabled')) return;
         var values = printOptions(), payload = { printall: values.printall, bill_print_copies: values.bill_print_copies };
         button.prop('disabled', true);
@@ -328,6 +351,8 @@
             button.prop('disabled', false);
             return;
         }
+        button.prop('disabled', true);
+        note.text(t('Saving…'));
         PosnicPro.put({ url: 'setting/updateCommonSettings', data: JSON.stringify(payload) }, function (res) {
             button.prop('disabled', false);
             if (res.type !== 'success') { note.text(res.message || PosnicPro.i18n.t('lang_print_save_failed', 'Could not save print settings.')); return; }
@@ -451,7 +476,7 @@
         }).on('input.receiptDesigner change.receiptDesigner', '[data-prop]', function (event) {
             if (event.type === 'change' && this.tagName === 'TEXTAREA') return;
             var b = layout().blocks.find(function (v) { return v.id === selected; }); if (!b) return;
-            var key = this.getAttribute('data-prop'); var value = this.type === 'checkbox' ? this.checked : ['width', 'thickness', 'fontSize', 'nameMaxChars'].indexOf(key) !== -1 ? (this.value === '' ? undefined : Number(this.value)) : this.value;
+            var key = this.getAttribute('data-prop'); var value = this.type === 'checkbox' ? this.checked : ['width', 'thickness', 'fontSize', 'subtotalSize', 'grandTotalSize', 'nameMaxChars'].indexOf(key) !== -1 ? (this.value === '' ? undefined : Number(this.value)) : this.value;
             if (b[key] === value) return;
             checkpoint(); b[key] = value;
             if (key === 'labelText' && !value.trim()) delete b.labelText;
@@ -491,5 +516,5 @@
         });
         renderEditor();
     }
-    PosnicPro.receiptDesignerEditor = { load: load, save: save, printSample: printSample };
+    PosnicPro.receiptDesignerEditor = { behaviourChanged, resetBehaviour, saveBehaviour, load: load, save: save, printSample: printSample };
 }());

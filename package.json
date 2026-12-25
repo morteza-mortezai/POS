@@ -1,6 +1,6 @@
 {
   "name": "posnic",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "description": "Ghazal POS — free, offline-first point-of-sale software for retail and restaurants. Based on AGPL-3.0-only Posnic upstream; packages contain separately licensed components.",
   "main": "src/main.js",
   "desktopName": "com.posnic.app.desktop",
@@ -15,10 +15,9 @@
     "prepare:api-runtime": "node scripts/prepare-api-runtime.js",
     "prepare:api-runtime:force": "node scripts/prepare-api-runtime.js --force",
     "prepare:sync-agent": "node scripts/prepare-sync-agent.js",
-    "prepare:bundle": "node scripts/enable-installer-extraction-details.js && npm run prepare:vc-runtime && npm run prepare:frontend && npm run prepare:api-runtime && npm run prepare:sync-agent",
+    "prepare:bundle": "node scripts/fix-snap-template.cjs && node scripts/enable-installer-extraction-details.js && npm run prepare:vc-runtime && npm run prepare:frontend && npm run prepare:api-runtime && npm run prepare:sync-agent",
     "prebuild": "npm run clear:brand-seed && npm run check:mongodb && npm run prepare:bundle",
     "build": "electron-builder --win --x64",
-    "postbuild": "node scripts/check-installed-receipt-stack.js dist/win-unpacked",
     "prebuild:fast": "npm run clear:brand-seed && npm run check:mongodb && npm run prepare:bundle",
     "build:fast": "electron-builder --win --x64 --dir",
     "prebuild:quick": "npm run clear:brand-seed && npm run check:mongodb && npm run prepare:bundle",
@@ -61,6 +60,8 @@
     "check:advisories": "node scripts/check-advisories.js",
     "release:sbom": "node scripts/generate-release-sboms.js",
     "art": "node scripts/make-installer-art.js",
+    "setup": "node scripts/setup-server.js",
+    "setup:shop": "node scripts/setup-shop.js",
     "recover": "node scripts/recover-access.js"
   },
   "lint-staged": {
@@ -69,10 +70,10 @@
   },
   "build": {
     "appId": "com.posnic.app",
-    "productName": "Ghazal",
+    "productName": "Posnic",
     "protocols": [
       {
-        "name": "Ghazal",
+        "name": "Posnic",
         "schemes": [
           "posnic"
         ]
@@ -89,6 +90,7 @@
     "files": [
       "src/main.js",
       "src/assist-dictation-ipc.js",
+      "src/assist-download.js",
       "src/ai-assist-dictation.html",
       "src/ai-assist-dictation.js",
       "frontend/static/script/js/core/ai-assist-capture.js",
@@ -130,11 +132,12 @@
       "api/src/kitchen-board/locales/*.json",
       "src/handset-reachability.js",
       "src/sync-agent-manager.js",
-      "src/require-shared-resource.js",
+      "src/asset-updater.js",
       "src/asset-channel.js",
       "src/agent-update-apply.js",
       "src/agent-bootstrap.js",
       "src/cloud-activation.js",
+      "src/cloud-login-recovery.js",
       "src/browser-cloud-auth.js",
       "src/cloud-shop-identity.js",
       "src/shop-profiles.js",
@@ -155,7 +158,6 @@
       "frontend/static/fonts/dmsans/*.woff2",
       "frontend/static/fonts/lexend/*.woff2",
       "src/cloud-setup.html",
-      "builds/512-ghazal.png",
       "builds/512-posnic.png",
       "builds/icon-256.png",
       "src/loading.html",
@@ -164,12 +166,18 @@
       "src/download-mongodb.bat",
       "src/start-bundled-mongodb.bat",
       "src/mongodb-manager.js",
+      "src/local-mongo-ownership.js",
+      "src/database-restart.js",
       "src/local-ports.js",
       "src/backup-manager.html",
       "src/backup-manager.js",
+      "src/maintenance-access.js",
       "src/update-integration.js",
       "src/update-service.js",
       "src/extension-update-policy.js",
+      "src/extension-file.js",
+      "src/extension-update-feed.js",
+      "src/extension-update-channel.json",
       "src/update-manager.html",
       "src/log-viewer.html",
       "src/support-request.html",
@@ -177,14 +185,15 @@
       "src/hardware-manager.html",
       "src/hardware-manager.js",
       "src/hardware-ipc.js",
+      "src/cash-drawer-actions.js",
       "src/kot-manager.js",
       "src/bill-manager.js",
       "src/print-window-guard.js",
       "src/receipt-page-layout.js",
+      "src/receipt-media.js",
       "src/print-pdf.js",
       "src/windows-spooler.js",
       "src/print-temp-files.js",
-      "src/require-api-module.js",
       "src/escpos-receipt.js",
       "src/escpos-unicode.js",
       "src/bill-design.js",
@@ -216,6 +225,7 @@
       "src/escpos-kot.js",
       "src/printer-targets.js",
       "src/device-preferences.js",
+      "src/document-print-profile.js",
       "src/raw-print-service.js",
       "src/windows-print-queue.js",
       "src/windows-printer-transport.js",
@@ -261,7 +271,9 @@
       "src/setup-region.js",
       "src/setup-region-data.js",
       "src/setup-recovery.js",
-      "src/setup-hardware-files.json"
+      "src/setup-hardware-files.json",
+      "src/extension-desktop-connector.js",
+      "src/extension-access-policy.js"
     ],
     "extraResources": [
       {
@@ -304,6 +316,10 @@
         "to": "server.js"
       },
       {
+        "from": "src/listen-local-api.js",
+        "to": "listen-local-api.js"
+      },
+      {
         "from": "src/uploads-migration.js",
         "to": "uploads-migration.js"
       },
@@ -320,18 +336,6 @@
         "to": "src/extension-worker.js"
       },
       {
-        "from": "src/extension-file.js",
-        "to": "src/extension-file.js"
-      },
-      {
-        "from": "src/asset-updater.js",
-        "to": "src/asset-updater.js"
-      },
-      {
-        "from": "src/handset-slots.js",
-        "to": "handset-slots.js"
-      },
-      {
         "from": "src/database-health.js",
         "to": "database-health.js"
       },
@@ -342,6 +346,14 @@
       {
         "from": "src/credentials-store.js",
         "to": "credentials-store.js"
+      },
+      {
+        "from": "src/windows-database-key.js",
+        "to": "windows-database-key.js"
+      },
+      {
+        "from": "src/windows-database-key.ps1",
+        "to": "windows-database-key.ps1"
       },
       {
         "from": "src/print-document-store.js",
@@ -499,6 +511,10 @@
       {
         "from": "src/setup-hardware-files.json",
         "to": "setup-hardware-files.json"
+      },
+      {
+        "from": "src/connector-signing-key.pub",
+        "to": "connector-signing-key.pub"
       }
     ],
     "win": {
@@ -562,7 +578,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Ghazal",
+      "shortcutName": "Posnic",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true,
       "include": "builds/installer.nsh",
@@ -581,7 +597,7 @@
       "license": "builds/installer-license.txt"
     },
     "mac": {
-      "icon": "builds/512-ghazal.png",
+      "icon": "builds/512-posnic.png",
       "category": "public.app-category.business",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
@@ -619,7 +635,7 @@
       ]
     },
     "linux": {
-      "icon": "builds/512-ghazal.png",
+      "icon": "builds/512-posnic.png",
       "syncDesktopName": true,
       "category": "Office",
       "maintainer": "info@posnic.com",
@@ -644,7 +660,7 @@
         }
       ],
       "synopsis": "Free open-source point of sale",
-      "description": "Ghazal POS: billing, inventory, restaurant mode and reports. Offline-first, free and open source.",
+      "description": "Posnic POS: billing, inventory, restaurant mode and reports. Offline-first, free and open source.",
       "extraResources": [
         {
           "from": "mongodb",
@@ -677,6 +693,7 @@
     },
     "afterPack": "scripts/after-pack.js",
     "snap": {
+      "base": "core22",
       "confinement": "strict",
       "grade": "stable",
       "summary": "Free open-source point of sale",
@@ -692,6 +709,7 @@
   "devDependencies": {
     "@electron/asar": "^4.3.1",
     "7zip-bin": "^5.2.0",
+    "app-builder-lib": "26.15.3",
     "electron": "^43.7.8",
     "electron-builder": "^26.15.3",
     "husky": "^9.1.7",
@@ -710,12 +728,20 @@
     "electron-updater": "^6.8.9",
     "mongodb": "7.10.0",
     "pdf-to-printer": "^5.8.1",
+    "semver": "7.8.6",
     "serialport": "^13.0.0",
     "unzipper": "0.12.5"
   },
   "overrides": {
     "sharp": "$sharp",
-    "js-yaml": "^4.3.2"
+    "tar": "^8.0.2",
+    "js-yaml": "^4.3.2",
+    "electron-updater": {
+      "semver": "7.8.6"
+    },
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    }
   },
   "repository": {
     "type": "git",
@@ -724,7 +750,7 @@
   "bugs": {
     "url": "https://github.com/Posnic/POS/issues"
   },
-  "homepage": "https://github.com/morteza-mortezai/POS",
+  "homepage": "https://www.posnic.com/",
   "keywords": [
     "pos",
     "open-source-pos",

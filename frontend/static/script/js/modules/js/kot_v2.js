@@ -62,14 +62,14 @@
         error.details = response?.data || response?.error?.details || {};
         return error;
     }
-    function api(method, url, data) {
+    function api(method, url, data, timeout = 0) {
         if (activeScope && activeScope !== scopeKey())
             return Promise.reject(
                 new Error('Branch or user changed. Reopen Table orders before continuing.'),
             );
         return new Promise((resolve, reject) =>
             P[method](
-                { url, data: method === 'get' ? data : JSON.stringify(data), processData: method === 'get' },
+                { url, timeout, data: method === 'get' ? data : JSON.stringify(data), processData: method === 'get' },
                 (r) => {
                     if (activeScope && activeScope !== scopeKey()) {
                         reject(new Error('Branch or user changed. Reopen Table orders before continuing.'));
@@ -549,25 +549,36 @@
     function categoriesHTML() {
         return button(PosnicPro.i18n.t('lang_all_items', 'All items'), 'category', 'data-category="" class="' + (!state.category ? 'selected' : '') + '"') + state.categories.map(c => button(c.name, 'category', 'data-category="' + esc(c.id) + '" class="' + (state.category === String(c.id) ? 'selected' : '') + '"')).join('');
     }
-    async function loadCatalogue() {
+    function refreshOpenMenu() {
+        if (document.hidden || !state.draft || !root()?.offsetParent || !root().querySelector('.kv2-menu')) return;
+        loadCatalogue(true);
+    }
+    setInterval(refreshOpenMenu, 15000);
+    window.addEventListener('online', refreshOpenMenu);
+    document.addEventListener('visibilitychange', refreshOpenMenu);
+    async function loadCatalogue(background = false) {
         if (state.loadingMenu) return;
         state.loadingMenu = true;
         const scope = scopeKey(), category = state.category;
         try {
-            const r = await api('get', 'items/getOnlineItemsAjaxList', {query: '', limit: 50, ...(category ? {categoryId: category} : {})});
+            const r = await api('get', 'items/getOnlineItemsAjaxList', {query: '', limit: 50, ...(category ? {categoryId: category} : {})}, 12000);
             if (scope !== scopeKey() || category !== state.category) return;
-            state.catalogue = (r.suggestions || []).map(v => v.data || v).filter(v => !window.PosnicBillingSearch?.expired(v.items_expiry_date));
+            if (!Array.isArray(r.suggestions)) return;
+            const catalogue = r.suggestions.map(v => v.data || v).filter(v => !window.PosnicBillingSearch?.expired(v.items_expiry_date));
+            const changed = JSON.stringify(catalogue) !== JSON.stringify(state.catalogue);
+            state.catalogue = catalogue;
             state.catalogueLoaded = true;
             const menu = root()?.querySelector('.kv2-menu');
-            if (menu) menu.innerHTML = catalogueHTML();
-            if (!state.categories.length) {
-                const cats = await api('get', 'categories/getCategoryAjaxList', {query: ''});
+            if (menu && (!background || changed)) menu.innerHTML = catalogueHTML();
+            if (!state.categories.length || background) {
+                const cats = await api('get', 'categories/getCategoryAjaxList', {query: ''}, 12000);
                 if (scope !== scopeKey()) return;
-                state.categories = cats.suggestions || [];
+                if (!Array.isArray(cats.suggestions) || JSON.stringify(state.categories) === JSON.stringify(cats.suggestions)) return;
+                state.categories = cats.suggestions;
                 const chips = root()?.querySelector('.kv2-category-chips');
                 if (chips) chips.innerHTML = categoriesHTML();
             }
-        } catch (e) { P.alert('error', e.message); }
+        } catch (e) { if (!background) P.alert('error', e.message); }
         finally { state.loadingMenu = false; if (scope === scopeKey() && category !== state.category) loadCatalogue(); }
     }
     function chooseProduct(data, quantity = 1) {
@@ -949,12 +960,23 @@ case "{0}: {1}% of food after discounts, before tax.": return P.i18n.t("lang_roo
 case "Included on the final bill.": return P.i18n.t("lang_room_charge_final", "Included on the final bill.");
 case "Enable staff room orders in Settings \u2192 Restaurant \u2192 Hotels and other venues.": return P.i18n.t("lang_room_orders_enable_help", "Enable staff room orders in Settings → Restaurant → Hotels and other venues.");
 default: return text; } };
+    function roomVenuePicker(venues) {
+        const displayName = v => esc(v.name && v.name.toLowerCase() === v.code.toLowerCase() ? v.name.toUpperCase() : v.name);
+        if (venues.length === 1) return `<p class="kv2-room-venue" translate="no">${displayName(venues[0])}</p><input type="hidden" name="venue" value="${esc(venues[0].code)}">`;
+        if (venues.length > 4) return `<label>${esc(roomText('Venue'))}<select name="venue">${venues.map(v => `<option value="${esc(v.code)}">${displayName(v)}</option>`).join('')}</select></label>`;
+        return `<fieldset class="kv2-venues"><legend>${esc(roomText('Venue'))}</legend>
+            <div>${venues.map((v, index) => `<label>
+                <input type="radio" name="venue" value="${esc(v.code)}" ${index === 0 ? 'checked' : ''}>
+                ${icon('room')}<strong translate="no">${displayName(v)}</strong>
+            </label>`).join('')}</div></fieldset>`;
+    }
+
     async function newRoomOrder() {
         if (resolveDraftBeforeSwitch(() => newRoomOrder())) return;
         const floor = await api('get', 'captain/v1/tables', { branchId: branch() });
         const venues = floor.roomVenues || [];
         if (!venues.length) throw new Error(roomText('Enable staff room orders in Settings → Restaurant → Hotels and other venues.'));
-        const modal = dialog(roomText('Room order'), `${venues.length === 1 ? `<p class="kv2-room-venue" translate="no">${esc(venues[0].name)}</p><input type="hidden" name="venue" value="${esc(venues[0].code)}">` : `<label>${esc(roomText('Venue'))}<select name="venue">${venues.map(v => `<option value="${esc(v.code)}">${esc(v.name)}</option>`).join('')}</select></label>`}<label>${esc(roomText("Room number"))}<input name="unit" maxlength="40" required autocomplete="off"></label><p data-room-rate></p><label data-room-agreement><input name="acceptCharge" type="checkbox"> ${esc(roomText("Guest agreed to this additional charge"))}</label><div class="kv2-guest-section"><div class="kv2-choices kv2-guest-grid">${[1,2,3,4,5,6,8,10].map(n => `<button type="button" data-guests="${n}" aria-pressed="false">${icon("guests")}<strong>${n}</strong></button>`).join("")}</div><label>${esc(P.i18n.t("lang_guests_optional", "Guests (optional)"))}<input name="guests" inputmode="numeric" type="number" min="0" max="1000" step="1" value=""></label></div>`, async form => {
+        const modal = dialog(roomText('Room order'), `${roomVenuePicker(venues)}<label>${esc(roomText("Room number"))}<input name="unit" maxlength="40" required autocomplete="off"></label><p data-room-rate></p><label data-room-agreement><input name="acceptCharge" type="checkbox"> ${esc(roomText("Guest agreed to this additional charge"))}</label><div class="kv2-guest-section"><div class="kv2-choices kv2-guest-grid">${[1,2,3,4,5,6,8,10].map(n => `<button type="button" data-guests="${n}" aria-pressed="false">${icon("guests")}<strong>${n}</strong></button>`).join("")}</div><label>${esc(P.i18n.t("lang_guests_optional", "Guests (optional)"))}<input name="guests" inputmode="numeric" type="number" min="0" max="1000" step="1" value=""></label></div>`, async form => {
             const venue = venues.find(v => v.code === form.get('venue'));
             const unit = String(form.get('unit') || '').trim();
             if (!venue || !unit) throw new Error(roomText('Choose a venue and enter the room number.'));
@@ -964,14 +986,21 @@ default: return text; } };
                 venue: venue.code, unit, roomChargeAccepted: form.get('acceptCharge') === 'on', roomCharge: venue.room_charge });
         }, P.i18n.t('lang_next', 'Next'));
         const showRate = () => {
-            const v = venues.find(v => v.code === modal.querySelector('[name=venue]').value);
+            const code = modal.querySelector('form').elements.namedItem('venue').value;
+            const v = venues.find(v => v.code === code);
             const rule = v?.room_charge;
             modal.querySelector('[data-room-rate]').textContent = rule?.enabled && rule.percent > 0
                 ? (roomText('{0}: {1}% of food after discounts, before tax.').replace('{0}', rule.name).replace('{1}', rule.percent) + (rule.taxed ? ' + ' + P.i18n.t('lang_tax', 'Tax:') + ' ' + (rule.tax_rate ?? '') + '%' : '')) : '';
             modal.querySelector('[data-room-agreement]').hidden = !(rule?.enabled && rule.percent > 0);
             modal.querySelector('[name=acceptCharge]').checked = !!(rule?.enabled && rule.percent > 0);
         };
-        modal.querySelector('[name=venue]').onchange = () => { showRate(); modal.querySelector('[name=unit]').focus(); }; showRate();
+        modal.classList.add('kv2-room-dialog');
+        modal.addEventListener('change', e => {
+            if (e.target.name !== 'venue') return;
+            showRate();
+            if (e.target.tagName === 'SELECT') modal.querySelector('[name=unit]').focus();
+        });
+        showRate();
         modal.addEventListener('click', e => {
             const b = e.target.closest('[data-guests]');
             if (!b) return;
@@ -1512,11 +1541,14 @@ default: return text; } };
         }
     });
     window.addEventListener('hashchange', () => {
-        state.generation++;
+        // The router can start this page's first refresh before the native
+        // hashchange is delivered. A subsequent refresh has its own generation.
+        if (!/^#\/kot(?:_v2)?(?:\/|$)/.test(location.hash)) state.generation++;
     });
     document.addEventListener('keydown', (e) => {
-        if (!root()?.offsetParent || document.querySelector('dialog[open]')) return;
-        if (e.key === 'F2') {
+        if (e.defaultPrevented || e.repeat || e.isComposing || e.altKey || e.metaKey || e.shiftKey ||
+            !root()?.offsetParent || document.querySelector('dialog[open],.modal.show,.sidebarview,.sidebarshow,.swal2-show,#posnic-lock.is-open,.select2-container--open')) return;
+        if (!e.ctrlKey && e.key === 'F2') {
             e.preventDefault();
             if (!state.draft) startDraft();
             $('#kv2-search').trigger('focus');
