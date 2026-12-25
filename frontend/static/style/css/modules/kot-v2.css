@@ -49,6 +49,7 @@
 #kot_v2 .kv2-floor nav button{border:0;background:transparent;color:var(--theme-text-muted, #75879c);font-weight:600}
 #kot_v2 .kv2-floor nav button.selected{background:var(--theme-card-bg, white);color:var(--theme-text-primary, #183047);box-shadow:0 1px 4px #18304712}
 #kot_v2 h1,#kot_v2 h2,.kv2-seating-dialog h3{font-weight:700;letter-spacing:-.35px}
+[dir=rtl] #kot_v2 h1,[dir=rtl] #kot_v2 h2,[dir=rtl] .kv2-seating-dialog h3{letter-spacing:0}
 #kot_v2 .kv2-welcome{min-height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;background:radial-gradient(ellipse at 50% 30%,var(--theme-table-header-bg, #f7f9fc),var(--theme-card-bg, white) 65%)}
 #kot_v2 .kv2-welcome h2{font-size:23px;margin:12px 0}
 #kot_v2 .kv2-welcome p{max-width:310px;color:var(--theme-text-muted, #75879c);line-height:1.65;margin:0 0 22px}
@@ -77,7 +78,8 @@
 .kv2-seating-dialog .kv2-guest-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 20px}
 .kv2-seating-dialog .kv2-guest-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:76px;padding:10px 4px;border-radius:22px;background:var(--theme-table-header-bg, #f7f9fc);color:var(--theme-success-color, #287c64)}
 .kv2-seating-dialog .kv2-guest-grid button.primary{background:color-mix(in srgb, var(--theme-success-color, #287c64) 10%, var(--theme-card-bg, white));border-color:var(--theme-success-color, #287c64);color:var(--theme-success-color, #287c64)}
-.kv2-guest-grid strong{font-size:17px}.kv2-seating-dialog label{font-size:12px;color:var(--theme-text-muted, #75879c)}.kv2-seating-dialog label>input{margin-top:7px}
+.kv2-guest-grid strong{font-size:17px}.kv2-seating-dialog .kv2-field-label{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:start;font-size:12px;color:var(--theme-text-muted, #75879c)}.kv2-seating-dialog .kv2-seat{font-size:inherit;color:inherit}.kv2-seating-dialog .kv2-field-label>input{margin-top:0}
+.kv2-seating-dialog .kv2-seat small{display:block;text-align:center}
 .kv2-seating-dialog .kv2-guest-section:only-child{border:0;padding:0;grid-column:1/-1}
 /* Give table selection room on larger tills while keeping takeaway compact. */
 @media(min-width:1000px){

@@ -45,6 +45,11 @@
         const fallback = { active: 'Active', available: 'Available', all: 'All' };
         return P.i18n.t(floorFilterKeys[filter], fallback[filter]);
     }
+    function tableStatusLabel(status) {
+        if (status === 'available') return floorFilterLabel('available');
+        if (status === 'occupied') return P.i18n.t('lang_occupied', 'Occupied');
+        return status;
+    }
     function takeawayLabel(sale) {
         const num = sale.takeaway_number || sale.token_id || '';
         return P.i18n.t('lang_takeaway', 'Takeaway') + (num !== '' ? ' ' + num : '');
@@ -476,7 +481,7 @@
                     const guestCount = t.sales.reduce((n, s) => n + Number(s.person_count || 0), 0);
                     const cardMeta = t.sales.length
                         ? tableCardMeta(itemCount, guestCount)
-                        : esc(t.status === 'available' ? floorFilterLabel('available') : t.status);
+                        : esc(tableStatusLabel(t.status));
                     const cardTotal = t.sales.length ? money(t.sales.reduce((n, s) => n + Number(s.sales_total || 0), 0)) : '';
                     return `<button class="kv2-table ${room ? 'kv2-room' : ''} ${t.sales.some((s) => String(s._id) === state.selected) ? 'selected' : ''}" data-action="table" data-table="${esc(t.id)}" data-sale="${esc(t.sales[0]?._id || '')}" data-opened="${t.sales.length ? Math.min(...t.sales.map((s) => Date.parse(s.created_date) || Date.now())) : ''}" data-age="${!t.sales.length ? '' : minutes >= 30 ? 'late' : minutes >= 15 ? 'waiting' : 'fresh'}"><strong>${room ? `${icon('room')} <span>${esc(P.i18n.t('lang_room', 'Room'))} ${esc(room.venue?.unit || room.table_number)}${room.venue?.venue_name ? `<small>${esc(room.venue.venue_name)}</small>` : ''}</span>` : `${icon(t.id.startsWith('takeaway-') ? 'takeaway' : 'table')} ${esc(t.tableorder_value)}`}</strong><small>${cardMeta}</small>${t.sales.length ? `<b class="kv2-table-total">${esc(cardTotal)}</b><small data-elapsed>${esc(elapsedLabel(minutes))}</small>` : ''}</button>`;
                 })
@@ -536,7 +541,24 @@
                 : s.dine_type === 'Room'
                   ? s.venue?.label || s.table_number
                   : P.i18n.t('lang_table', 'Table') + ' ' + s.table_number;
-        return `<section class="kv2-order"><header><div><h2>${esc(orderTitle)}</h2>${takeawayStatus(s)}<small>${esc(s.person_count || 0)} guests · ${esc(details.taken_by)} · ${esc(time(s.created_date))}</small></div><div>${iconButton('move', 'Move table')}${iconButton('merge', 'Merge tables')}${iconButton('split', 'Split payment')}${button('Actions', 'actions', 'aria-haspopup="true" aria-expanded="false" aria-controls="kv2-actions-menu"')}</div></header><div class="kv2-customer">Customer <strong>${esc(s.customer_name || 'Walk-in customer')}</strong> ${esc(s.customer_phone || '')}${button(P.i18n.t('lang_choose_customer_2', 'Choose customer'), 'customer')}</div><nav>${button('Order', 'tab', `data-value="order" class="kv2-tab ${state.tab === 'order' ? 'active' : ''}"`)}${button('Activity', 'tab', `data-value="activity" class="kv2-tab ${state.tab === 'activity' ? 'active' : ''}"`)}${button(state.pending ? 'Pending only ✓' : 'Pending only', 'pending')}${button(isTakeaway(s) ? P.i18n.t('lang_takeaway_given', 'Given to customer') : 'Serve all', 'serveAll')}${s.payment_status === 'Paid' ? '' : button('＋ Add items', 'add', 'class="primary"')}</nav><div class="kv2-lines">${state.tab === 'activity' ? (details.events || []).map((e) => `<article><strong>${esc(e.kind)}</strong> · ${esc(time(e.at))} · ${esc(e.actor)}<p>${esc((e.items || []).map((l) => l.quantity + ' × ' + l.name).join(', '))}</p></article>`).join('') : roundHTML(s)}</div><details class="kv2-breakdown"><summary>Bill breakdown & kitchen note</summary><div class="kv2-bill-content"><div class="kv2-bill-summary"><p>Subtotal <b>${esc(money(s.sales_sub_total || s.subtotal || 0))}</b></p><p>Tax <b>${esc(money(s.tax || 0))}</b></p>${taxBreakdown(s)}${(s.charges || []).map(c => `<p><span>${esc(c.name + (c.source === 'room' && Number(c.percent) > 0 ? ' (' + Number(c.percent) + '%)' : ''))}</span><b>${esc(money(c.amount))}</b></p>`).join('')}<p>Discount <b>${esc(money(Number(s.discount || 0) + Number(s.sale_extra_discount || 0)))}</b></p>${Number(s.round_off || s.sales_round_off) ? `<p>Rounding <b>${esc(money(s.round_off || s.sales_round_off))}</b></p>` : ''}</div><div class="kv2-bill-notes"><p>${esc(details.preparation_note || 'No kitchen note')}</p><div class="kv2-bill-actions">${s.payment_status === 'Paid' ? '' : button('Additional charges', 'charges') + button('Edit details', 'notes')}</div></div></div></details><footer><div><small><lang class="lang_total_title">Total</lang></small><strong>${esc(money(s.sales_total))}</strong></div>${s.payment_status === 'Paid' ? '' : button('Discount', 'discount')}${button('Print bill', 'printBill')}${button('Print KOT', 'printKOT')}${s.payment_status === 'Paid' ? '<strong>' + esc(P.i18n.t('lang_paid', 'Paid')) + '</strong>' : button('Take payment', 'pay', 'class="primary"')}</footer></section>`;
+        const orderMeta = P.i18n
+            .t('lang_kot_v2_order_meta', '{0} guests · {1} · {2}')
+            .replace('{0}', s.person_count || 0)
+            .replace('{1}', details.taken_by || '')
+            .replace('{2}', time(s.created_date));
+        const pendingLabel = state.pending
+            ? P.i18n.t('lang_kot_v2_pending_only_active', 'Pending only ✓')
+            : P.i18n.t('lang_kot_v2_pending_only', 'Pending only');
+        const serveAllLabel = isTakeaway(s)
+            ? P.i18n.t('lang_takeaway_given', 'Given to customer')
+            : P.i18n.t('lang_serve_all', 'Serve all');
+        const walkIn = P.i18n.t('lang_walk_in_customer', 'Walk-in customer');
+        const billSummaryTitle = P.i18n.t(
+            'lang_kot_v2_bill_breakdown_summary',
+            'Bill breakdown & kitchen note',
+        );
+        const noKitchenNote = P.i18n.t('lang_kot_v2_no_kitchen_note', 'No kitchen note');
+        return `<section class="kv2-order"><header><div><h2>${esc(orderTitle)}</h2>${takeawayStatus(s)}<small>${esc(orderMeta)}</small></div><div>${iconButton('move', P.i18n.t('lang_kot_workspace_move', 'Move table'))}${iconButton('merge', P.i18n.t('lang_kot_workspace_merge', 'Merge tables'))}${iconButton('split', P.i18n.t('lang_split_payment', 'Split payment'))}${button(P.i18n.t('lang_action_title', 'Actions'), 'actions', 'aria-haspopup="true" aria-expanded="false" aria-controls="kv2-actions-menu"')}</div></header><div class="kv2-customer">${esc(P.i18n.t('lang_customer', 'Customer'))} <strong>${esc(s.customer_name || walkIn)}</strong> ${esc(s.customer_phone || '')}${button(P.i18n.t('lang_choose_customer_2', 'Choose customer'), 'customer')}</div><nav>${button(P.i18n.t('lang_order', 'Order'), 'tab', `data-value="order" class="kv2-tab ${state.tab === 'order' ? 'active' : ''}"`)}${button(P.i18n.t('lang_activity_2', 'Activity'), 'tab', `data-value="activity" class="kv2-tab ${state.tab === 'activity' ? 'active' : ''}"`)}${button(pendingLabel, 'pending')}${button(serveAllLabel, 'serveAll')}${s.payment_status === 'Paid' ? '' : button('＋ ' + P.i18n.t('lang_add_items', 'Add items'), 'add', 'class="primary"')}</nav><div class="kv2-lines">${state.tab === 'activity' ? (details.events || []).map((e) => `<article><strong>${esc(e.kind)}</strong> · ${esc(time(e.at))} · ${esc(e.actor)}<p>${esc((e.items || []).map((l) => l.quantity + ' × ' + l.name).join(', '))}</p></article>`).join('') : roundHTML(s)}</div><details class="kv2-breakdown"><summary>${esc(billSummaryTitle)}</summary><div class="kv2-bill-content"><div class="kv2-bill-summary"><p>${esc(P.i18n.t('lang_subtotal', 'Subtotal'))} <b>${esc(money(s.sales_sub_total || s.subtotal || 0))}</b></p><p>${esc(P.i18n.t('lang_module_tax', 'Tax'))} <b>${esc(money(s.tax || 0))}</b></p>${taxBreakdown(s)}${(s.charges || []).map(c => `<p><span>${esc(c.name + (c.source === 'room' && Number(c.percent) > 0 ? ' (' + Number(c.percent) + '%)' : ''))}</span><b>${esc(money(c.amount))}</b></p>`).join('')}<p>${esc(P.i18n.t('lang_discount_title', 'Discount'))} <b>${esc(money(Number(s.discount || 0) + Number(s.sale_extra_discount || 0)))}</b></p>${Number(s.round_off || s.sales_round_off) ? `<p>${esc(P.i18n.t('lang_rounding', 'Rounding'))} <b>${esc(money(s.round_off || s.sales_round_off))}</b></p>` : ''}</div><div class="kv2-bill-notes"><p>${esc(details.preparation_note || noKitchenNote)}</p><div class="kv2-bill-actions">${s.payment_status === 'Paid' ? '' : button(P.i18n.t('lang_additional_charges', 'Additional charges'), 'charges') + button(P.i18n.t('lang_kot_v2_edit_details', 'Edit details'), 'notes')}</div></div></div></details><footer><div><small>${esc(P.i18n.t('lang_total_title', 'Total'))}</small><strong>${esc(money(s.sales_total))}</strong></div>${s.payment_status === 'Paid' ? '' : button(P.i18n.t('lang_discount_title', 'Discount'), 'discount')}${button(P.i18n.t('lang_print_bill', 'Print bill'), 'printBill')}${button(P.i18n.t('lang_kot_print_button', 'Print KOT'), 'printKOT')}${s.payment_status === 'Paid' ? '<strong>' + esc(P.i18n.t('lang_paid', 'Paid')) + '</strong>' : button(P.i18n.t('lang_settlement', 'Take payment'), 'pay', 'class="primary"')}</footer></section>`;
     }
     function catalogueHTML() {
         return state.catalogue.map((item, i) => {
@@ -742,7 +764,7 @@
         let mode = !c.id && !walkIn ? 'new' : 'find';
         const modal = dialog(
             P.i18n.t('lang_choose_customer_2', 'Choose customer'),
-            `<div class="kv2-customer-modes" role="group" aria-label="Customer options" data-t-aria-label="lang_customer_options"><button type="button" data-customer-mode="find">${icon('search')}Find customer</button><button type="button" data-customer-mode="new">${icon('guests')}＋ Add new customer</button><button type="button" data-customer-mode="walkin"><lang class="lang_walk_in_customer">Walk-in customer</lang></button></div><div data-customer-panel="find"><label for="kv2-customer-search"><lang class="lang_find_an_existing_customer">Find an existing customer</lang></label><div class="kv2-customer-search">${icon('search')}<input type="search" id="kv2-customer-search" placeholder="Name or mobile number" data-t-placeholder="lang_name_or_mobile_number" autocomplete="off"></div><p class="kv2-customer-help" data-search-status role="status"><lang class="lang_search_by_name_or_mobile_then_select_a_res">Search by name or mobile, then select a result.</lang></p><div class="kv2-customer-results" data-customer-results></div><div class="kv2-customer-selected" data-selected-customer></div></div><div data-customer-panel="new"><h4><lang class="lang_new_customer_details">New customer details</lang></h4><p class="kv2-customer-help"><lang class="lang_add_customer_details_for_this_order">Add customer details for this order.</lang></p><label>Name<input name="name" maxlength="80" value="${esc(walkIn ? '' : c.name)}" autocomplete="name"></label><label>Mobile number <small>(optional)</small><input name="phone" type="tel" maxlength="40" value="${esc(c.phone)}" autocomplete="tel"></label></div><div data-customer-panel="walkin"><h4><lang class="lang_walk_in_customer">Walk-in customer</lang></h4><p><lang class="lang_no_customer_details_needed_for_this_order">No customer details needed for this order.</lang></p></div>`,
+            `<div class="kv2-customer-modes" role="group" aria-label="Customer options" data-t-aria-label="lang_customer_options"><button type="button" data-customer-mode="find">${icon('search')}<lang class="lang_find_customer">Find customer</lang></button><button type="button" data-customer-mode="new">${icon('guests')}＋ <lang class="lang_add_new_customer">Add new customer</lang></button><button type="button" data-customer-mode="walkin"><lang class="lang_walk_in_customer">Walk-in customer</lang></button></div><div data-customer-panel="find"><label for="kv2-customer-search"><lang class="lang_find_an_existing_customer">Find an existing customer</lang></label><div class="kv2-customer-search">${icon('search')}<input type="search" id="kv2-customer-search" placeholder="Name or mobile number" data-t-placeholder="lang_name_or_mobile_number" autocomplete="off"></div><p class="kv2-customer-help" data-search-status role="status"><lang class="lang_search_by_name_or_mobile_then_select_a_res">Search by name or mobile, then select a result.</lang></p><div class="kv2-customer-results" data-customer-results></div><div class="kv2-customer-selected" data-selected-customer></div></div><div data-customer-panel="new"><h4><lang class="lang_new_customer_details">New customer details</lang></h4><p class="kv2-customer-help"><lang class="lang_add_customer_details_for_this_order">Add customer details for this order.</lang></p><label><lang class="lang_name_title">Name</lang><input name="name" maxlength="80" value="${esc(walkIn ? '' : c.name)}" autocomplete="name"></label><label><lang class="lang_mobile">Mobile number</lang> <small><lang class="lang_optional">(optional)</lang></small><input name="phone" type="tel" maxlength="40" value="${esc(c.phone)}" autocomplete="tel"></label></div><div data-customer-panel="walkin"><h4><lang class="lang_walk_in_customer">Walk-in customer</lang></h4><p><lang class="lang_no_customer_details_needed_for_this_order">No customer details needed for this order.</lang></p></div>`,
             async (f) => {
                 if (mode === 'find' && !selected) throw new Error('Select a customer from the search results.');
                 const value = mode === 'walkin' ? { name: '', phone: '' } : mode === 'find'
@@ -772,12 +794,12 @@
             },
         );
         modal.classList.add('kv2-customer-dialog');
-        modal.querySelector('footer [data-close]').textContent = 'Close';
+        modal.querySelector('footer [data-close]').textContent = P.i18n.t('lang_close_title', 'Close');
         const paintMode = () => {
             modal.querySelectorAll('[data-customer-panel]').forEach(panel => { panel.hidden = panel.dataset.customerPanel !== mode; });
             modal.querySelectorAll('[data-customer-mode]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.customerMode === mode)));
             const submit = modal.querySelector('[type=submit]');
-            submit.textContent = mode === 'walkin' ? 'Use walk-in customer' : mode === 'new' ? PosnicPro.i18n.t('lang_add_to_order', 'Add to order') : PosnicPro.i18n.t('lang_use_this_customer', 'Use this customer');
+            submit.textContent = mode === 'walkin' ? PosnicPro.i18n.t('lang_use_walk_in_customer', 'Use walk-in customer') : mode === 'new' ? PosnicPro.i18n.t('lang_add_to_order', 'Add to order') : PosnicPro.i18n.t('lang_use_this_customer', 'Use this customer');
             submit.disabled = mode === 'find' && !selected;
             modal.querySelector('[data-selected-customer]').textContent = selected ? selected.name + (selected.phone ? ' · ' + selected.phone : '') : '';
             modal.querySelector('[data-selected-customer]').hidden = !selected;
@@ -1023,7 +1045,7 @@ default: return text; } };
         const free = state.floor.filter((t) => t.status === 'available');
         const modal = dialog(
             takeaway ? PosnicPro.i18n.t('lang_new_takeaway', 'New takeaway') : PosnicPro.i18n.t('lang_start_a_table_order', 'Start a table order'),
-            `<div class="kv2-seating-layout">${takeaway ? '' : `<div class="kv2-table-section"><h4>${icon('table')} <lang class="lang_choose_a_table">Choose a table</lang></h4><div class="kv2-choices kv2-seat-grid">${[...state.floor].sort((a, b) => Number(b.status === 'available') - Number(a.status === 'available')).map((t) => `<label class="kv2-seat ${t.status !== 'available' ? 'occupied' : ''}"><input type="radio" name="table" value="${esc(t.id)}" ${tableId === t.id && t.status === 'available' ? 'checked' : ''} ${t.status !== 'available' ? 'disabled' : ''}>${icon('table')}<strong>${esc(t.tableorder_value)}</strong><small>${esc(t.status)}</small></label>`).join('')}</div><label>Other table number<input name="custom" maxlength="30" placeholder="For example, Garden 2" data-t-placeholder="lang_for_example_garden_2"></label></div>`}<div class="kv2-guest-section"><h4>${icon('guests')} <lang class="lang_kot_workspace_covers">Number of guests</lang></h4>${takeaway ? '' : `<div class="kv2-choices kv2-guest-grid">${[1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<button type="button" data-guests="${n}" aria-pressed="false">${icon('guests')}<strong>${n}</strong></button>`).join('')}</div>`}<label>${guestsRequired ? PosnicPro.i18n.t('lang_kot_workspace_covers', 'Number of guests') : PosnicPro.i18n.t('lang_guests_optional', 'Guests (optional)')}<input name="guests" inputmode="numeric" type="number" value="" min="${guestsRequired ? 1 : 0}" max="1000" ${guestsRequired ? 'required' : ''}></label></div></div>`,
+            `<div class="kv2-seating-layout">${takeaway ? '' : `<div class="kv2-table-section"><h4>${icon('table')} <lang class="lang_choose_a_table">Choose a table</lang></h4><div class="kv2-choices kv2-seat-grid">${[...state.floor].sort((a, b) => Number(b.status === 'available') - Number(a.status === 'available')).map((t) => { const statusLabel = tableStatusLabel(t.status); return `<label class="kv2-seat ${t.status !== 'available' ? 'occupied' : ''}" aria-label="${esc(t.tableorder_value + ', ' + statusLabel)}"><input type="radio" name="table" value="${esc(t.id)}" ${tableId === t.id && t.status === 'available' ? 'checked' : ''} ${t.status !== 'available' ? 'disabled' : ''}>${icon('table')}<strong dir="auto">${esc(t.tableorder_value)}</strong><small>${esc(statusLabel)}</small></label>`; }).join('')}</div><label class="kv2-field-label"><lang class="lang_other_table_number">Other table number</lang><input name="custom" maxlength="30" placeholder="For example, Garden 2" data-t-placeholder="lang_for_example_garden_2"></label></div>`}<div class="kv2-guest-section"><h4>${icon('guests')} <lang class="lang_kot_workspace_covers">Number of guests</lang></h4>${takeaway ? '' : `<div class="kv2-choices kv2-guest-grid">${[1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<button type="button" data-guests="${n}" aria-pressed="false">${icon('guests')}<strong>${n}</strong></button>`).join('')}</div>`}<label class="kv2-field-label">${guestsRequired ? PosnicPro.i18n.t('lang_kot_workspace_covers', 'Number of guests') : PosnicPro.i18n.t('lang_guests_optional', 'Guests (optional)')}<input name="guests" inputmode="numeric" type="number" value="" min="${guestsRequired ? 1 : 0}" max="1000" ${guestsRequired ? 'required' : ''}></label></div></div>`,
 
             async (form) => {
                 let t = free.find((t) => t.id === form.get('table'));
@@ -1075,7 +1097,10 @@ default: return text; } };
         );
         modal.classList.add('kv2-seating-dialog');
         if (movingDraft) {
-            modal.querySelector('h3').textContent = 'Change table';
+            const heading = modal.querySelector('h3');
+            const caption = heading.querySelector('.kv2-action-context');
+            heading.textContent = PosnicPro.i18n.t('lang_change_table', 'Change table');
+            if (caption) heading.append(caption);
             modal.querySelector('[name=guests]').value = movingDraft.guests || 0;
         }
         modal.addEventListener('click', (e) => {
@@ -1156,6 +1181,7 @@ default: return text; } };
         );
     }
     function taxBreakdown(sale) {
+        const taxLabel = P.i18n.t('lang_module_tax', 'Tax');
         const groups = new Map();
         for (const line of sale.items || []) {
             const amount = Number(line.tax_amount ?? line.item_tax ?? 0);
@@ -1173,12 +1199,12 @@ default: return text; } };
                 });
                 continue;
             }
-            const name = String(line.tax_name || 'Tax') + (Number.isFinite(rate) && rate > 0 ? ' (' + rate + '%)' : '');
+            const name = String(line.tax_name || taxLabel) + (Number.isFinite(rate) && rate > 0 ? ' (' + rate + '%)' : '');
             groups.set(name, (groups.get(name) || 0) + amount);
         }
         for (const charge of sale.charges || []) {
             if (Number(charge.tax_amount) > 0) {
-                const name = String(charge.tax_name || 'Tax') + ' · ' + charge.name;
+                const name = String(charge.tax_name || taxLabel) + ' · ' + charge.name;
                 groups.set(name, (groups.get(name) || 0) + Number(charge.tax_amount));
             }
         }
@@ -1540,6 +1566,11 @@ default: return text; } };
             run(refresh);
         }
     });
+    if (P.i18n?.ready) {
+        P.i18n.ready.then(() => {
+            if (root()?.offsetParent) render();
+        });
+    }
     window.addEventListener('hashchange', () => {
         // The router can start this page's first refresh before the native
         // hashchange is delivered. A subsequent refresh has its own generation.
