@@ -123,9 +123,22 @@
     }
 }
 
+[dir="rtl"] .vertical-menu > li > a {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+[dir="rtl"] .vertical-menu > li > a > lang {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 [dir="rtl"] .vertical-menu>li>a>img {
     margin-right: 0;
-    margin-left: 8px;
+    margin-left: 0;
+    flex-shrink: 0;
 }
 
 [dir="rtl"] .vertical-menu .vertical-submenu {
@@ -209,6 +222,12 @@
   padding-inline-start: 16px;
 }
 
+/* Features guide: back goes forward in reading direction; mirror the arrow glyph. */
+[dir="rtl"] #fp_back lang.lang_text_3 {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
 [dir="rtl"] .mr-1 { margin-right: 0 !important; margin-left: .25rem !important; }
 [dir="rtl"] .mr-2 { margin-right: 0 !important; margin-left: .5rem !important; }
 [dir="rtl"] .mr-3 { margin-right: 0 !important; margin-left: 1rem !important; }
@@ -264,12 +283,40 @@
 [dir="rtl"] .input-group>.input-group-prepend>.btn,
 [dir="rtl"] .input-group>.input-group-prepend>.input-group-text { border-radius: 0 .25rem .25rem 0; }
 
-[dir="rtl"] #receiving_add .add_circle .input-group,
-[dir="rtl"] #receiving_print .add_circle .input-group {
-    flex-direction: row-reverse;
-}
 [dir="rtl"] .receive_qty_check {
     padding: 11px 5px 0 8px !important;
+}
+
+/* New purchase / receive stock: chat-search and supplier fields reuse LTR
+   physical radii from style.css and theme-variables; mirror joins and padding. */
+[dir="rtl"] #receivings_new .chat-list .chat-search input[type="search"] {
+    padding-left: 12px;
+    padding-right: 20px;
+    border-radius: 0 3px 3px 0;
+}
+[dir="rtl"] #receivings_new .chat-list .chat-search .btn {
+    border-radius: 3px 0 0 3px;
+    padding: 5px 5px 3px 15px;
+}
+[dir="rtl"] #receivings_new .chat-search .input-group input[type="search"],
+[dir="rtl"] #receivings_new .p-form-top .input-group > .form-control:not(:last-child) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+[dir="rtl"] #receivings_new .chat-search .input-group-append > .btn,
+[dir="rtl"] #receivings_new .p-form-top .input-group > .input-group-append > .btn {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+[dir="rtl"] #receivings_new #receiving_autofill_row {
+    text-align: right;
+}
+[dir="rtl"] #receiving_print td.text-center,
+[dir="rtl"] #receiving_print th.text-center {
+    text-align: center !important;
+}
+[dir="rtl"] #receiving_print td.add_circle .input-group {
+    margin-inline: auto;
 }
 
 /* intl-tel-input: separate-dial-code pins the code on the physical left in LTR;
@@ -541,3 +588,15 @@
 [dir="rtl"] .report-page-header .report-period .feather {
     margin-inline-end: 0.25rem;
 }
+
+/* Customer Display + Catalog Display open in their own window; mirror the
+   shopper-facing layout and the catalog sidebar the same way as the till. */
+[dir="rtl"] body.customer-display .breadcrumbbar,
+[dir="rtl"] body.customer-display .contentbar {
+    text-align: right;
+}
+[dir="rtl"] body.customer-display .mr-2 {
+    margin-right: 0 !important;
+    margin-left: 0.5rem !important;
+}
+

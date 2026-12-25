@@ -281,7 +281,8 @@
             "static/style/css/custom.css",
             "static/style/css/theme-variables.css",
             "static/style/css/modules/font.css",
-            "static/style/css/modules/sales.css"
+            "static/style/css/modules/sales.css",
+            "static/style/css/rtl.css"
         ]
     },
     "customersearch": {
@@ -328,7 +329,8 @@
             "static/style/scss/style.scss",
             "static/style/css/modules/font.css",
             "static/style/css/modules/sales.css",
-            "static/script/js/plugins/rangeslider/ion.rangeSlider.css"
+            "static/script/js/plugins/rangeslider/ion.rangeSlider.css",
+            "static/style/css/rtl.css"
         ]
     },
     "customersMailPrint": {

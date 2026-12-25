@@ -2182,6 +2182,8 @@
   "lang_forgot_title": "Forgot Password?",
   "lang_format": "Format",
   "lang_fp_configure": "Configure",
+  "lang_fp_feature_off_note": "Switching off never deletes anything - switch back on and everything returns.",
+  "lang_fp_manage_link": "Manage → {feature}",
   "lang_freight": "Freight",
   "lang_freight_loading_and_the_rest_added_to_the": "Freight, loading and the rest - added to the total, never to item cost or tax",
   "lang_friday": "Friday",

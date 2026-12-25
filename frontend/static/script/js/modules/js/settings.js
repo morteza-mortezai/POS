@@ -7916,21 +7916,59 @@ PosnicPro.settings.openFeaturePage = function ($card) {
      */
     var home = PosnicPro.settings.FEATURE_HOME[key];
     if (home) {
+        var homeLabels = PosnicPro.settings.FEATURE_HOME_LABELS || {};
+        var sectionLabel = home[1];
+        if (homeLabels[key]) {
+            sectionLabel = PosnicPro.i18n.t(homeLabels[key], home[1]);
+        }
+        var manageLink = PosnicPro.i18n.t('lang_fp_manage_link', 'Manage → {feature}')
+            .replace('{feature}', sectionLabel);
         infoHtml += '<div class="q-label"><lang class="lang_fp_configure">Configure</lang></div>'
             + '<p class="fd-text"><a class="fp-configure-link" href="#/' + (home[2] === 'page' ? '' : 'settings/') + esc(home[0]) + '">'
-            + 'Manage &rarr; ' + esc(home[1]) + '</a></p>';
+            + esc(manageLink) + '</a></p>';
     }
     /* The generic line is TRUE for every feature except Demo Data, whose off
        is now a consented deletion - a footer promising "never deletes" under
        a switch that deletes is exactly the kind of lie a new user remembers. */
+    var offText = info.offNote
+        || PosnicPro.i18n.t('lang_fp_feature_off_note', 'Switching off never deletes anything - switch back on and everything returns.');
     infoHtml += '<p class="text-muted mt-3 mb-0" style="font-size:13px;">'
-        + esc(info.offNote || 'Switching off never deletes anything - switch back on and everything returns.')
+        + esc(offText)
         + '</p>';
     $('#fp_info').html(infoHtml);
+    var fpInfo = document.getElementById('fp_info');
+    if (fpInfo) { PosnicPro.i18n.apply(fpInfo); }
 
     // show the page pane, keep the Features nav highlighted
     $('#v-pills-modules').removeClass('show active');
     $('#v-pills-featureconf').addClass('show active');
+};
+/* Translation keys for FEATURE_HOME labels — match Manage sidebar <lang> keys. */
+PosnicPro.settings.FEATURE_HOME_LABELS = {
+    module_tax_enable: 'lang_module_tax',
+    table_options: 'lang_modules_restaurant',
+    cash_register_enable: 'lang_cash_register',
+    staff_shifts_enable: 'lang_module_workforce',
+    sales_team_enable: 'lang_module_salesteam',
+    staff_tips_enable: 'lang_module_workforce',
+    staff_roster_enable: 'lang_module_workforce',
+    module_cashbook_enable: 'lang_expense_title',
+    module_credit_enable: 'lang_module_credit',
+    module_marketing_enable: 'lang_module_marketing',
+    module_messaging_enable: 'lang_module_messaging',
+    module_online_ordering_enable: 'lang_module_online_ordering',
+    module_kiosk_enable: 'lang_module_kiosk_machine',
+    module_captain_enable: 'lang_module_captain',
+    module_mobile_pos_enable: 'lang_module_mobile_pos',
+    module_billing_outlets_enable: 'lang_billing_outlets',
+    module_delivery_partners_enable: 'lang_module_delivery_partners',
+    module_webshop_enable: 'lang_module_webshop',
+    module_themes_enable: 'lang_module_themes',
+    module_recyclebin_enable: 'lang_recycle',
+    module_demo_data_enable: 'lang_module_demodata',
+    quotes_enable: 'lang_quotes_title',
+    invoices_enable: 'lang_invoices_title',
+    till_lock_enable: 'lang_tilllock_title',
 };
 /*
  * Where each feature's configuration LIVES - its Manage sidebar entry.

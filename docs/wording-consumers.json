@@ -3676,6 +3676,8 @@
         "lang_file_size_should_be_less_than_5mb",
         "lang_fill_in_all_required_fields",
         "lang_fp_configure",
+        "lang_fp_feature_off_note",
+        "lang_fp_manage_link",
         "lang_friday",
         "lang_fulfilment_delivery",
         "lang_fulfilment_dine_in",
