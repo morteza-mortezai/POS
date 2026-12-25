@@ -637,7 +637,7 @@
                     var entry = document.createElement("p");
                     entry.className = "small mb-2";
                     entry.textContent = ({ enabled: "Enabled", disabled: "Disabled", removed: "Removed from shop", restored: "Restored" }[event.action] || "Lifecycle change") +
-                      " · " + new Date(event.changedAt).toLocaleString() +
+                      " · " + PosnicPro.displayDateTime(event.changedAt) +
                       " · v" + event.version + " · Staff ID: " + event.actorId;
                     activity.append(entry);
                   });

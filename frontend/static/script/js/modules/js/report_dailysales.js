@@ -945,7 +945,7 @@ PosnicPro.quickreport = {
         { label: PosnicPro.i18n.t('lang_from', 'From'), value: report.from },
         { label: PosnicPro.i18n.t('lang_to_2', 'To'), value: report.to },
         { label: PosnicPro.i18n.t('lang_sales_period', 'Sales period'), value: report.period || PosnicPro.i18n.t('lang_all_day', 'All day') },
-        { label: PosnicPro.i18n.t('lang_printed_2', 'Printed'), value: new Date().toLocaleString('en-IN') },
+        { label: PosnicPro.i18n.t('lang_printed_2', 'Printed'), value: PosnicPro.displayDateTime(new Date()) },
         { label: PosnicPro.i18n.t('lang_by', 'By'), value: PosnicPro.local.get('loginuser_name') || '' }
       ],
       sections: [

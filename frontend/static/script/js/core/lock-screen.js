@@ -385,8 +385,9 @@
         var date = document.getElementById('lock_date');
         if (!time) return;
         time.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        date.textContent = now.toLocaleDateString([],
-            { weekday: 'long', day: 'numeric', month: 'long' });
+        date.textContent = (window.PosnicPro && typeof window.PosnicPro.displayLongDate === 'function')
+            ? window.PosnicPro.displayLongDate(now)
+            : now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
     }
 
     /*

@@ -1273,8 +1273,8 @@
         $("<td>")
           .text(
             j.effectiveAt
-              ? new Date(j.effectiveAt).toLocaleString()
-              : "Created " + new Date(j.created_date).toLocaleString(),
+              ? PosnicPro.displayDateTime(j.effectiveAt)
+              : "Created " + PosnicPro.displayDateTime(j.created_date),
           )
           .appendTo(row);
         if (priceBranches.length > 1)

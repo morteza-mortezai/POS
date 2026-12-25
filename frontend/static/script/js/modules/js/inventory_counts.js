@@ -582,7 +582,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
         draft=d;p.popup('sp_detail','Spoilage / damage details');var root=$('#sp_detail').empty();
         $('<button id="sp_back" class="btn btn-outline-secondary mb-3">').text(PosnicPro.i18n.t('lang_close_details', 'Close details')).appendTo(root);
         $('<h5>').text(d.reference+' · '+outcome(d)).appendTo(root);
-        $('<p>').text(d.occurredOn+' · Entered by '+d.createdByName+' · '+new Date(d.created_date).toLocaleString()+(d.decisionByName?' · Reviewed by '+d.decisionByName:'' )).appendTo(root);
+        $('<p>').text(d.occurredOn+' · Entered by '+d.createdByName+' · '+PosnicPro.displayDateTime(d.created_date)+(d.decisionByName?' · Reviewed by '+d.decisionByName:'' )).appendTo(root);
         if(!d.local)$('<p class="text-warning">').text('Read-only synced record. Review or correct this entry on the '+d.origin.toLowerCase()+' installation where it was created.').appendTo(root);
         if(d.lastError)$('<p class="text-danger">').text(d.lastError).appendTo(root);
         if(d.state==='accepted'){
@@ -608,7 +608,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
                 var history=await request('inventory-counts/spoilage/'+encodeURIComponent(d.id)+'?view=audit');
                 if(!auditPanel[0].isConnected)return;
                 auditPanel.empty();
-                if((history.audit||[]).length)auditPanel.append(table([['lang_action','Action'],['lang_newuser_title','User'],['lang_desktop_time','Time'],['lang_remarks','Remarks']],history.audit.map(function(a){return [a.action,a.user,new Date(a.at).toLocaleString(),a.note];})));
+                if((history.audit||[]).length)auditPanel.append(table([['lang_action','Action'],['lang_newuser_title','User'],['lang_desktop_time','Time'],['lang_remarks','Remarks']],history.audit.map(function(a){return [a.action,a.user,PosnicPro.displayDateTime(a.at),a.note];})));
                 else auditPanel.append($('<p class="text-muted">').text(PosnicPro.i18n.t('lang_no_records','No Records')));
                 auditLoaded=true;
             }catch(e){auditPanel.empty().append($('<p role="alert" class="text-danger">').text(e.message));}

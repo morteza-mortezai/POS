@@ -17,7 +17,7 @@ PosnicPro.invoices = {
     _current: null,
     _esc: function (v) { return PosnicPro.quotes._esc(v); },
     _money: function (n) { return PosnicPro.quotes._money(n); },
-    _d: function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : ''; },
+    _d: function (v) { return PosnicPro.displayDate(v, ''); },
     _iso: function (v) { return v ? new Date(v).toISOString().slice(0, 10) : ''; },
     _on: function () {
         try {
@@ -492,7 +492,7 @@ PosnicPro.invoices = {
                 + '</div>');
             return;
         }
-        var d = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : '-'; };
+        var d = function (v) { return PosnicPro.displayDate(v, '-'); };
         var html = '<div class="table-responsive"><table class="table table-borderless">'
             + '<thead><tr>'
             + '<th><lang class="lang_invoice_2">Invoice #</lang></th><th><lang class="lang_newcustomer_title">Customer</lang></th><th class="i-col-date"><lang class="lang_date_title">Date</lang></th><th class="i-col-due"><lang class="lang_due">Due</lang></th>'
@@ -982,7 +982,7 @@ PosnicPro.invoices = {
         var owed = PosnicPro.invoices._booked(inv) ? Number(inv.balance || 0) : Number(inv.total || 0);
         var head = (inv.status === 'draft' ? PosnicPro.i18n.t('lang_proforma_invoice', 'Proforma invoice ') : PosnicPro.i18n.t('lang_invoice_3', 'Invoice ')) + (inv.invoice_id || '') + ' from ' + shop
             + '\nTotal: ' + Number(inv.total || 0).toFixed(2)
-            + (inv.status === 'paid' ? '\nPaid - thank you' : '\nBalance due: ' + PosnicPro.formatMoneyAmount(owed) + (inv.due_date ? ' by ' + new Date(inv.due_date).toLocaleDateString('en-IN') : ''));
+            + (inv.status === 'paid' ? '\nPaid - thank you' : '\nBalance due: ' + PosnicPro.formatMoneyAmount(owed) + (inv.due_date ? ' by ' + PosnicPro.displayDate(inv.due_date) : ''));
         PosnicPro.invoices.shareLink(function (url) {
             if (url) {
                 openWa(head + '\n\nView or download the invoice:\n' + url);

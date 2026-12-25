@@ -705,7 +705,7 @@ PosnicPro.whatsapp = {
         }
 
         templates.forEach(template => {
-            const createdDate = new Date(template.created_at).toLocaleDateString();
+            const createdDate = PosnicPro.displayDate(template.created_at);
             const messagePreview = template.message.length > 50 ? 
                 template.message.substring(0, 50) + '...' : 
                 template.message;

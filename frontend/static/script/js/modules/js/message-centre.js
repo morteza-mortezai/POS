@@ -306,7 +306,7 @@ PosnicPro.messageCentre = {
                   '</strong><br><small class="text-muted">•••• ' +
                   esc(r.recipient_last4) +
                   " · " +
-                  esc(new Date(r.created_date).toLocaleString()) +
+                  esc(PosnicPro.displayDateTime(r.created_date)) +
                   "</small></span><span>" +
                   esc(states[r.status] || r.status) +
                   "</span></div>"
@@ -511,7 +511,7 @@ PosnicPro.messageCentre.reports = function () {
               esc(row.destination) +
               '</p><small class="text-muted">' +
               (row.enabled
-                ? "Next: " + esc(new Date(row.next_run_at).toLocaleString())
+                ? "Next: " + esc(PosnicPro.displayDateTime(row.next_run_at))
                 : "Delivery is off") +
               (row.last_status
                 ? " · Last result: " +

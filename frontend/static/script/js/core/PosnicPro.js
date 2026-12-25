@@ -1282,7 +1282,7 @@ PosnicPro = {
             var footer = function () {
                 doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(140, 148, 160);
                 doc.text('Page ' + doc.internal.getNumberOfPages() + ' of ' + totalAlias, W - M, 292, { align: 'right' });
-                doc.text(ex._pdfText(meta.shop || '') + '  -  generated ' + new Date().toLocaleString('en-IN'), M, 292);
+                doc.text(ex._pdfText(meta.shop || '') + '  -  generated ' + PosnicPro.displayDateTime(new Date()), M, 292);
             };
             // Header band: shop identity left, report identity right.
             doc.setTextColor(26, 32, 44);
@@ -2533,7 +2533,7 @@ PosnicPro = {
                 if (onShift) {
                     var since = new Date(s.clock_in);
                     $('#shift_status').html('<span class="badge badge-success"><lang class="lang_on_shift">On shift</lang></span><br>'
-                        + '<small class="text-muted">since ' + since.toLocaleString() + '</small>');
+                        + '<small class="text-muted">since ' + PosnicPro.displayDateTime(since) + '</small>');
                     $('#shift_clock_out_btn').prop('disabled', false);
                 } else {
                     $('#shift_status').html('<span class="badge badge-secondary"><lang class="lang_not_clocked_in">Not clocked in</lang></span>');
@@ -3542,7 +3542,7 @@ PosnicPro = {
             '<div style="text-align:center;font-size:11px;">'
             + (paper.t ? '<lang class="' + paper.t + '">' + paper.label + '</lang>' : paper.label)
             + '</div>' +
-            '<div style="text-align:center;font-size:11px;">' + now.toLocaleString() + '</div>' +
+            '<div style="text-align:center;font-size:11px;">' + PosnicPro.displayDateTime(now) + '</div>' +
             '<div style="border-top:1px dashed #000;margin:6px 0;"></div>' +
             '<table style="width:100%;border-collapse:collapse;">' +
             '<tr><th style="text-align:left;"><lang class="lang_newitem_title">Item</lang></th><th style="text-align:center;"><lang class="lang_qty_title">Qty</lang></th>' +
@@ -4341,6 +4341,43 @@ PosnicPro = {
         }
         return (PosnicPro.local.get('timeformat') === 'enable') ? m.format(formatData + " " + "LT") : m.format(formatData);
     },
+
+    displayDate: function (value, empty) {
+        if (value == null || value === '') { return empty !== undefined ? empty : ''; }
+        return PosnicPro.convertDate(value);
+    },
+
+    displayDateTime: function (value, empty) {
+        if (value == null || value === '') { return empty !== undefined ? empty : ''; }
+        if (PosnicPro.dates && PosnicPro.dates.useJalali && PosnicPro.dates.useJalali()) {
+            var tzDt = PosnicPro.timeZone();
+            var srcDt = value;
+            if (!(srcDt instanceof Date) && typeof srcDt !== 'number' && typeof srcDt === 'string') {
+                var mjDt = moment(srcDt, [moment.ISO_8601, 'YYYY/MM/DD hh:mm A', 'YYYY/MM/DD', 'DD/MM/YYYY', 'MM/DD/YYYY'], false);
+                if (mjDt.isValid()) { srcDt = mjDt.tz(tzDt).toDate(); }
+                else { srcDt = new Date(srcDt); }
+            }
+            if (srcDt instanceof Date || typeof srcDt === 'number') {
+                return PosnicPro.dates.formatJalaliDateTime(srcDt, { timeZone: tzDt, persianDigits: true });
+            }
+        }
+        var parsed = new Date(value);
+        return isNaN(parsed.getTime()) ? (empty !== undefined ? empty : '') : parsed.toLocaleString();
+    },
+
+    displayLongDate: function (value) {
+        if (PosnicPro.dates && PosnicPro.dates.useJalali && PosnicPro.dates.useJalali()) {
+            var tzLd = PosnicPro.timeZone();
+            var instant = value instanceof Date ? value : new Date(value);
+            if (!isNaN(instant.getTime()) && PosnicPro.dates.formatJalaliLongDate) {
+                return PosnicPro.dates.formatJalaliLongDate(instant, { timeZone: tzLd, persianDigits: true });
+            }
+        }
+        var nowLd = value instanceof Date ? value : new Date(value);
+        if (isNaN(nowLd.getTime())) { nowLd = new Date(); }
+        return nowLd.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+    },
+
     convertFormatDateTime: function () {
         var dateformatsets = PosnicPro.local.get("dateformatset");
         var formatData = '';
@@ -7282,7 +7319,7 @@ PosnicPro.taxpayable = {
         rows.forEach(function (r) {
             var warn = r.invoice_total_mismatch ? ' <i class="feather icon-alert-triangle text-warning" title="Declared invoice total does not match the lines" data-t-title="lang_declared_invoice_total_does_not_match_the"></i>' : '';
             html += '<tr><td>' + esc(r.receiving_id) + warn + '</td><td>' + esc(r.supplier_invoice_number || '-') + '</td>'
-                + '<td>' + (r.date ? new Date(r.date).toLocaleDateString('en-IN') : '-') + '</td>'
+                + '<td>' + PosnicPro.displayDate(r.date, '-') + '</td>'
                 + '<td>' + esc(r.supplier_name) + '</td>'
                 + '<td>' + esc(r.supplier_gst_number || '-') + '</td>'
                 + (three

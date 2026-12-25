@@ -2668,6 +2668,17 @@ PosnicPro.sales = {
         const rows = (PosnicPro.configPaymentType || []).filter(row => String(row.payment_value || '').trim().toLowerCase() === key);
         return rows.length ? rows.some(row => row.enabled !== false) : key === 'cash';
     },
+    paymentMethodLabel: function (value) {
+        const normalized = String(value || '').replace(/\s+/g, '').toLowerCase();
+        const labels = {
+            cash: () => PosnicPro.i18n.t('lang_cash_title', 'Cash'),
+            card: () => PosnicPro.i18n.t('lang_card', 'Card'),
+            upi: () => PosnicPro.i18n.t('lang_upi', 'UPI'),
+            qrpay: () => PosnicPro.i18n.t('lang_razorpay', 'Razorpay'),
+            razorpay: () => PosnicPro.i18n.t('lang_razorpay', 'Razorpay')
+        };
+        return (labels[normalized] || (() => String(value || '').trim()))();
+    },
     showPaymentMode: function () {
         $("#payment_id").html("");
         var sales_payment_mode = PosnicPro.sales.EditRecentSaleParams.payment_mode;
@@ -2719,7 +2730,7 @@ PosnicPro.sales = {
                     $('.payment_mode').val(sales_payment_mode);
                     let paymentMethod = '<div class="col-lg-4 col-md-2 col-xs-12">' +
                         '<label class="btn btn-block btn-payment-mode payment_detail change_active save_enable ' + payment_mode_active + ' ">' +
-                        '<input type="radio" class="payment_mode" name="payment_mode" id="' + val.payment_value + '" value="' + val.payment_value + '" style="display: none;"/>' + val.payment_value + '' +
+                        '<input type="radio" class="payment_mode" name="payment_mode" id="' + val.payment_value + '" value="' + val.payment_value + '" style="display: none;"/>' + PosnicPro.sales.paymentMethodLabel(val.payment_value) + '' +
                         '</label>' +
                         '</div>';
                     $('#payment_id').append(paymentMethod);
@@ -2730,7 +2741,7 @@ PosnicPro.sales = {
             var edit_payment_mode_active = sales_payment_mode + '_active';
             let paymentMethod = '<div class="col-lg-4 col-md-2 col-xs-12">' +
                 '<label class="btn btn-block btn-payment-mode payment_detail change_active save_enable active ' + edit_payment_mode_active + ' ">' +
-                '<input type="radio" class="payment_mode" name="payment_mode" id="' + sales_payment_mode + '" value="' + sales_payment_mode + '" style="display: none;"/>' + sales_payment_mode + '' +
+                '<input type="radio" class="payment_mode" name="payment_mode" id="' + sales_payment_mode + '" value="' + sales_payment_mode + '" style="display: none;"/>' + PosnicPro.sales.paymentMethodLabel(sales_payment_mode) + '' +
                 '</label>' +
                 '</div>';
             $('#payment_id').append(paymentMethod);
@@ -3145,6 +3156,8 @@ PosnicPro.sales = {
             let disabledAttr = isActive ? '' : 'disabled';
             let activeClass = isActive ? 'active' : '';
             let inputId = id.toLowerCase().replace(/\s+/g, '') + '_input';
+            const displayTitle = PosnicPro.sales.paymentMethodLabel(id);
+            const idKey = normalizeKey(id);
 
             // ðŸ” Match value by normalized key (handles "Google pay", "googlepay", etc.)
             let storedValue = '';
@@ -3158,10 +3171,10 @@ PosnicPro.sales = {
             // Payment method icons
             let icon = '';
             let currencySymbol = PosnicPro.local.get('currencySign') || '₹';
-            if (title === 'Cash') icon = '<span class="mr-2" style="font-weight: bold;">' + currencySymbol + '</span>';
-            else if (title === 'Card') icon = '<i class="feather icon-credit-card mr-2"></i>';
-            else if (title === 'Razorpay' || title === 'Qrpay') icon = '<i class="feather icon-smartphone mr-2"></i>';
-            else if (title.toLowerCase().includes('upi') || title.toLowerCase().includes('google')) icon = '<i class="feather icon-smartphone mr-2"></i>';
+            if (idKey === 'cash') icon = '<span class="mr-2" style="font-weight: bold;">' + currencySymbol + '</span>';
+            else if (idKey === 'card') icon = '<i class="feather icon-credit-card mr-2"></i>';
+            else if (idKey === 'razorpay' || idKey === 'qrpay') icon = '<i class="feather icon-smartphone mr-2"></i>';
+            else if (idKey.includes('upi') || idKey.includes('google')) icon = '<i class="feather icon-smartphone mr-2"></i>';
             else icon = '<span class="mr-2" style="font-weight: bold;">' + currencySymbol + '</span>';
 
             return (
@@ -3169,7 +3182,7 @@ PosnicPro.sales = {
                 '<div class="payment-method-card ' + (isActive ? 'payment-active' : '') + '" style="border: 2px solid ' + (isActive ? '#5f63f2' : '#e9ecef') + '; border-radius: 8px; padding: 12px; transition: all 0.3s ease;">' +
                 '<button type="button" class="btn btn-payment-method ' + activeClass + '" style="width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; font-weight: 600; border-radius: 6px; padding: 10px 20px; background: ' + (isActive ? '#5f63f2' : 'transparent') + '; color: ' + (isActive ? '#fff' : '#495057') + '; border: 2px solid ' + (isActive ? '#5f63f2' : '#dee2e6') + ';">' +
                 '<input type="radio" class="payment_mode d-none" name="payment_mode" id="' + id + '" value="' + id + '">' +
-                icon + title +
+                icon + displayTitle +
                 '</button>' +
                 '<input type="number" class="form-control payment-amount-input mt-2" id="' + inputId + '" placeholder="₹ 0.00" value="' + (storedValue || '') + '" ' + disabledAttr + ' style="font-size: 18px; font-weight: 600; text-align: right; border: 1px solid #dee2e6; border-radius: 6px; padding: 12px;">' +
                 '</div>' +
@@ -10307,7 +10320,7 @@ PosnicPro.quotes = {
             return;
         }
         var shown = rows;
-        var d = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : '-'; };
+        var d = function (v) { return PosnicPro.displayDate(v, '-'); };
         var html = '<div class="table-responsive"><table class="table table-borderless">'
             + '<thead><tr>'
             + '<th><lang class="lang_quote">Quote #</lang></th><th><lang class="lang_newcustomer_title">Customer</lang></th><th class="q-col-date"><lang class="lang_date_title">Date</lang></th><th class="q-col-valid"><lang class="lang_valid_till">Valid till</lang></th>'
@@ -10437,7 +10450,7 @@ PosnicPro.quotes = {
             var money = PosnicPro.quotes._money;
             var open = ['open', 'draft', 'sent'].indexOf(q.status) !== -1;
             var taxLabel = window.PosnicReceiptDesign?.countryCode?.({}, PosnicPro.local.get('country_setting')) === 'KE' ? 'KRA PIN' : (PosnicPro.local.get('gst_action') === 'enable' ? PosnicPro.i18n.t('lang_gstin', 'GSTIN') : PosnicPro.i18n.t('lang_tax_id', 'Tax ID'));
-            var d = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : ''; };
+            var d = function (v) { return PosnicPro.displayDate(v, ''); };
             /* Inline-editable field: contenteditable on an open quote,
                plain text once converted or cancelled. */
             var ed = function (f, val, ph) {
@@ -11197,7 +11210,7 @@ PosnicPro.quotes = {
                 var tail = extras.length ? ' ' + extras.join('; ') + '.' : '';
                 if (lapsed) {
                     PosnicPro.alert('warning', 'Quote ' + (q.quote_id || '') + ' lapsed on '
-                        + new Date(q.valid_until).toLocaleDateString('en-IN')
+                        + PosnicPro.displayDate(q.valid_until)
                         + ' - items loaded at today\'s prices. Quoted total was '
                         + Number(q.total || 0).toFixed(2) + '.'
                         + (customCount ? ' ' + customCount + ' custom line(s) stay on the quote.' : ''));
@@ -11342,7 +11355,7 @@ PosnicPro.quotes = {
         var openWa = function (msg) { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
         var head = 'Quotation ' + (q.quote_id || '') + ' from ' + shop
             + '\nTotal: ' + Number(q.total || 0).toFixed(2)
-            + (q.valid_until ? '\nValid till ' + new Date(q.valid_until).toLocaleDateString('en-IN') : '');
+            + (q.valid_until ? '\nValid till ' + PosnicPro.displayDate(q.valid_until) : '');
         // link-first: the message carries the PDF's URL; servers without S3
         // fall back to the text summary, same as before
         PosnicPro.quotes.shareLink(function (url) {
@@ -13625,20 +13638,20 @@ $(document).on('change', '#unpaid_payment_toggle', function () {
 function updatePaymentStatusLabel() {
     const isPaid = $('#unpaid_payment_toggle').is(':checked');
     const customerPartialBalance = $('#sales_new_customer_partial_balance').val();
-    
-    let statusText = 'Unpaid';
+
+    let statusText = PosnicPro.i18n.t('lang_unpaid', 'Unpaid');
     let statusClass = 'text-warning';
-    
+
     if (isPaid) {
         if (customerPartialBalance === 'Partial') {
-            statusText = 'Partially Paid';
+            statusText = PosnicPro.i18n.t('lang_partially_paid_2', 'Partially paid');
             statusClass = 'text-info';
         } else {
-            statusText = 'Paid';
+            statusText = PosnicPro.i18n.t('lang_paid', 'Paid');
             statusClass = 'text-success';
         }
     }
-    
+
     $('#payment_status_label')
         .text(statusText)
         .removeClass('text-success text-warning text-info')

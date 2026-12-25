@@ -119,6 +119,8 @@
 <link rel="stylesheet" href="script/vendor/print-js/print.min.css">
 
 <style>
+.bulk-item-scope-options{display:flex;flex-wrap:wrap;gap:16px}
+.bulk-item-scope-options label{font-weight:normal;display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer}
 #view_print_lable .modal-dialog{width:calc(100% - 32px);max-width:1080px;margin:24px auto}
 #view_print_lable .sl-wizard{font:14px/1.5 var(--theme-font-family, system-ui),sans-serif;color:var(--theme-text-primary, #263347);background:var(--theme-body-bg, #f5f7fb);border-radius:10px;overflow:hidden;border:1px solid var(--theme-border-color, #dce3ec);display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
 #view_print_lable .sl-wizard *{box-sizing:border-box}
@@ -313,12 +315,14 @@
 
                     <div class="form-group">
                         <label class="f-w-6"><lang class="lang_which_items">Which items</lang></label>
-                        <div>
-                            <label class="mr-4" style="font-weight:normal;">
-                                <input type="radio" name="bulk_price_scope" value="all" checked onclick="PosnicPro.items.toggleBulkCategory();"> <lang class="lang_all_items">All items</lang>
+                        <div class="bulk-item-scope-options">
+                            <label>
+                                <input type="radio" name="bulk_price_scope" value="all" checked onclick="PosnicPro.items.toggleBulkCategory();">
+                                <lang class="lang_all_items">All items</lang>
                             </label>
-                            <label style="font-weight:normal;">
-                                <input type="radio" name="bulk_price_scope" value="category" onclick="PosnicPro.items.toggleBulkCategory();"> <lang class="lang_one_category">One category</lang>
+                            <label>
+                                <input type="radio" name="bulk_price_scope" value="category" onclick="PosnicPro.items.toggleBulkCategory();">
+                                <lang class="lang_one_category">One category</lang>
                             </label>
                         </div>
                     </div>
@@ -523,12 +527,14 @@
 
                     <div class="form-group">
                         <label class="f-w-6"><lang class="lang_which_items">Which items</lang></label>
-                        <div>
-                            <label class="mr-4" style="font-weight:normal;">
-                                <input type="radio" name="prep_minutes_scope" value="all" checked onclick="PosnicPro.items.togglePrepMinutesCategory();"> <lang class="lang_all_items">All items</lang>
+                        <div class="bulk-item-scope-options">
+                            <label>
+                                <input type="radio" name="prep_minutes_scope" value="all" checked onclick="PosnicPro.items.togglePrepMinutesCategory();">
+                                <lang class="lang_all_items">All items</lang>
                             </label>
-                            <label style="font-weight:normal;">
-                                <input type="radio" name="prep_minutes_scope" value="category" onclick="PosnicPro.items.togglePrepMinutesCategory();"> <lang class="lang_one_category">One category</lang>
+                            <label>
+                                <input type="radio" name="prep_minutes_scope" value="category" onclick="PosnicPro.items.togglePrepMinutesCategory();">
+                                <lang class="lang_one_category">One category</lang>
                             </label>
                         </div>
                     </div>
@@ -591,12 +597,14 @@
 
                     <div class="form-group">
                         <label class="f-w-6"><lang class="lang_which_items">Which items</lang></label>
-                        <div>
-                            <label class="mr-4" style="font-weight:normal;">
-                                <input type="radio" name="spice_choice_scope" value="all" checked onclick="PosnicPro.items.toggleSpiceChoiceCategory();"> <lang class="lang_all_items">All items</lang>
+                        <div class="bulk-item-scope-options">
+                            <label>
+                                <input type="radio" name="spice_choice_scope" value="all" checked onclick="PosnicPro.items.toggleSpiceChoiceCategory();">
+                                <lang class="lang_all_items">All items</lang>
                             </label>
-                            <label style="font-weight:normal;">
-                                <input type="radio" name="spice_choice_scope" value="category" onclick="PosnicPro.items.toggleSpiceChoiceCategory();"> <lang class="lang_one_category">One category</lang>
+                            <label>
+                                <input type="radio" name="spice_choice_scope" value="category" onclick="PosnicPro.items.toggleSpiceChoiceCategory();">
+                                <lang class="lang_one_category">One category</lang>
                             </label>
                         </div>
                     </div>
@@ -655,12 +663,14 @@
 
                     <div class="form-group">
                         <label class="f-w-6"><lang class="lang_which_items">Which items</lang></label>
-                        <div>
-                            <label class="mr-4" style="font-weight:normal;">
-                                <input type="radio" name="bulk_stock_scope" value="all" checked onclick="PosnicPro.items.toggleBulkStockCategory();"> <lang class="lang_all_items">All items</lang>
+                        <div class="bulk-item-scope-options">
+                            <label>
+                                <input type="radio" name="bulk_stock_scope" value="all" checked onclick="PosnicPro.items.toggleBulkStockCategory();">
+                                <lang class="lang_all_items">All items</lang>
                             </label>
-                            <label style="font-weight:normal;">
-                                <input type="radio" name="bulk_stock_scope" value="category" onclick="PosnicPro.items.toggleBulkStockCategory();"> <lang class="lang_one_category">One category</lang>
+                            <label>
+                                <input type="radio" name="bulk_stock_scope" value="category" onclick="PosnicPro.items.toggleBulkStockCategory();">
+                                <lang class="lang_one_category">One category</lang>
                             </label>
                         </div>
                     </div>

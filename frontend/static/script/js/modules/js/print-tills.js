@@ -77,7 +77,7 @@ PosnicPro.printTills = {
         if (secs < 60) said = secs + 's ago';
         else if (secs < 3600) said = Math.floor(secs / 60) + 'm ago';
         else if (secs < 86400) said = Math.floor(secs / 3600) + 'h ago';
-        else said = new Date(when).toLocaleDateString();
+        else said = PosnicPro.displayDate(when);
         /* Green only while it is actually working: a till last seen yesterday
            is not a till that is printing today. */
         var fresh = secs < 900;

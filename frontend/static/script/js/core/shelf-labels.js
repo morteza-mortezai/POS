@@ -505,7 +505,7 @@
             barcode: $('#sl-show-barcode').is(':checked'), barText: $('#sl-bar-text').is(':checked'), mrp: $('#sl-mrp').is(':checked'), mfg: $('#mfg_checkbox').is(':checked'), exp: $('#exp_checkbox').is(':checked'),
             message: String($('#sl-message').val() || '').trim(), messageBelow: $('#sl-message-below').is(':checked'),
             shop: $('#sl-shop').is(':checked') ? root.PosnicPro.local.get('branchname') || '' : '', address: $('#address-value').val(),
-            date: $('#sl-date').is(':checked'), printedDate: new Date().toLocaleDateString(), currency: root.PosnicPro.local.get('currencySign') || ''
+            date: $('#sl-date').is(':checked'), printedDate: root.PosnicPro.displayDate(new Date()), currency: root.PosnicPro.local.get('currencySign') || ''
         };
         ['name', 'price', 'shop', 'foot'].forEach(function (key) { s[key + 'Size'] = Number($('#sl-' + key + '-size').val()); s[key + 'Bold'] = $('#sl-' + key + '-bold').is(':checked'); });
         if ($('#sl-promo').is(':checked')) {

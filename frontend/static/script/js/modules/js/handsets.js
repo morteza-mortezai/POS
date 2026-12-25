@@ -56,7 +56,7 @@ PosnicPro.handsets = {
         if (hours < 24) return hours + ' ' + PosnicPro.i18n.t('lang_hours_ago', 'hours ago');
         var days = Math.floor(hours / 24);
         if (days < 30) return days + ' ' + PosnicPro.i18n.t('lang_days_ago', 'days ago');
-        return then.toLocaleDateString();
+        return PosnicPro.displayDate(then);
     },
 
     load: function () {

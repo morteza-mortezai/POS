@@ -64,7 +64,7 @@ PosnicPro.askposnic = {
             }).join('') + '</div>';
         }
         if (data && data.source) details += '<span class="ask-posnic-source">Source: ' + self.esc(data.source) + '</span>';
-        if (data && data.scope) details += '<span class="ask-posnic-source">' + (Array.isArray(data.scope.outlets) ? 'Outlets: ' + self.esc(data.scope.outlets.map(function (row) { return row.outlet; }).join(', ')) : 'Outlet: ' + self.esc(data.scope.outlet || 'Current outlet')) + (data.scope.from ? ' · ' + self.esc(new Date(data.scope.from).toLocaleString()) + ' to ' + self.esc(new Date(data.scope.to).toLocaleString()) : '') + (data.scope.as_of ? ' · as of ' + self.esc(new Date(data.scope.as_of).toLocaleString()) : '') + '</span>';
+        if (data && data.scope) details += '<span class="ask-posnic-source">' + (Array.isArray(data.scope.outlets) ? 'Outlets: ' + self.esc(data.scope.outlets.map(function (row) { return row.outlet; }).join(', ')) : 'Outlet: ' + self.esc(data.scope.outlet || 'Current outlet')) + (data.scope.from ? ' · ' + self.esc(PosnicPro.displayDateTime(data.scope.from)) + ' to ' + self.esc(PosnicPro.displayDateTime(data.scope.to)) : '') + (data.scope.as_of ? ' · as of ' + self.esc(PosnicPro.displayDateTime(data.scope.as_of)) : '') + '</span>';
         if (data && data.citations && data.citations.length) details += '<span class="ask-posnic-source">Sources: ' + data.citations.map(function (citation, index) { return '<button type="button" class="btn btn-sm btn-link ask-citation" data-id="' + self.esc(citation.document_id) + '" data-revision="' + self.esc(citation.revision) + '" data-chunk="' + self.esc(citation.chunk) + '">[' + (index + 1) + '] ' + self.esc(citation.title + ' · ' + citation.revision + (Array.isArray(citation.pages) && citation.pages.length ? ' · PDF ' + citation.pages.join(', ') : '')) + '</button>'; }).join(' ') + '</span>';
         if (data && data.link) details += '<a class="ask-posnic-source" href="' + self.esc(data.link) + '">Open source page</a>';
         if (data && Array.isArray(data.suggestions)) details += '<div class="ask-posnic-suggestions">' + data.suggestions.slice(0, 3).map(function (question) { return '<button type="button" class="ask-followup" data-question="' + self.esc(question) + '">' + self.esc(question) + '</button>'; }).join('') + '</div>';
@@ -576,7 +576,7 @@ PosnicPro.askposnic = {
         var self = this;
         PosnicPro.get('ask-posnic/audit', function (response) {
             var rows = response && response.data || [];
-            $('#ask_posnic_audit').html(rows.slice(0, 20).map(function (row) { return '<div class="ask-posnic-document"><div><strong>' + self.esc(String(row.event || '').replace(/_/g, ' ')) + '</strong><small>' + self.esc(new Date(row.at).toLocaleString()) + '</small></div></div>'; }).join('') || '<p class="text-muted"><lang class="lang_no_activity_yet">No activity yet.</lang></p>');
+            $('#ask_posnic_audit').html(rows.slice(0, 20).map(function (row) { return '<div class="ask-posnic-document"><div><strong>' + self.esc(String(row.event || '').replace(/_/g, ' ')) + '</strong><small>' + self.esc(PosnicPro.displayDateTime(row.at)) + '</small></div></div>'; }).join('') || '<p class="text-muted"><lang class="lang_no_activity_yet">No activity yet.</lang></p>');
         });
     },
     loadRecovery: function () {

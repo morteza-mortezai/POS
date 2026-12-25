@@ -2052,7 +2052,7 @@ PosnicPro.purchaseorders = {
                 $('#po_list_paging').html('');
                 return;
             }
-            var d = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : '-'; };
+            var d = function (v) { return PosnicPro.displayDate(v, '-'); };
             var P = self.STATUS_PILL, L = self.STATUS_LABEL;
             var html = '<div class="table-responsive"><table class="table table-borderless">'
                 + '<thead><tr>'
@@ -2191,7 +2191,7 @@ PosnicPro.purchaseorders = {
     buildPurchaseSheet: function (d) {
         var esc = function (t) { return $('<span>').text(t == null ? '' : t).html(); };
         var money = function (v) { return PosnicPro.local.get('currencySign') + '&nbsp;' + (Number(v) || 0).toFixed(2); };
-        var dt = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : '-'; };
+        var dt = function (v) { return PosnicPro.displayDate(v, '-'); };
         var real = function (v) { return v && v !== 'null' && v !== 'undefined' ? v : ''; };
         var open = d.receiving_status === 'Open';
         var cancelled = d.receiving_status === 'Cancelled';
@@ -2291,7 +2291,7 @@ PosnicPro.purchaseorders = {
         PosnicPro.purchaseorders._doc = d;
         var esc = function (t) { return $('<span>').text(t == null ? '' : t).html(); };
         var money = function (v) { return PosnicPro.local.get('currencySign') + '&nbsp;' + (Number(v) || 0).toFixed(2); };
-        var dt = function (v) { return v ? new Date(v).toLocaleDateString('en-IN') : '-'; };
+        var dt = function (v) { return PosnicPro.displayDate(v, '-'); };
         var real = function (v) { return v && v !== 'null' && v !== 'undefined' ? v : ''; };
         var open = d.receiving_status === 'Open';
         var cancelled = d.receiving_status === 'Cancelled';

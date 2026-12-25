@@ -153,7 +153,7 @@
             const $audit = $('<details class="card p-3 mb-3" data-paid-bill-history><summary></summary><div></div></details>');
             $audit.find('summary').text(t('Correct recorded bill'));
             sale.paid_bill_corrections.slice().reverse().forEach(entry => {
-                $('<p class="mt-3 mb-0">').text(new Date(entry.at).toLocaleString() + ' · ' + entry.actor + ' · ' + entry.reason).appendTo($audit.find('div'));
+                $('<p class="mt-3 mb-0">').text(PosnicPro.displayDateTime(entry.at) + ' · ' + entry.actor + ' · ' + entry.reason).appendTo($audit.find('div'));
                 $('<p>').text(entry.before.sales_total + ' → ' + entry.after.sales_total + ' · ' + entry.after.payment_mode).appendTo($audit.find('div'));
             });
             $('#sales_doc .doc-scroll').prepend($audit);
@@ -167,7 +167,7 @@
                 const $history = $('<details class="card p-3 mb-3"><summary></summary><div></div></details>');
                 $history.find('summary').text(t('Payment correction history'));
                 data.history.slice().reverse().forEach(entry => {
-                    $('<p class="mt-3 mb-0">').text(new Date(entry.at).toLocaleString() + ' · ' + entry.actor + ' · ' + entry.reason).appendTo($history.find('div'));
+                    $('<p class="mt-3 mb-0">').text(PosnicPro.displayDateTime(entry.at) + ' · ' + entry.actor + ' · ' + entry.reason).appendTo($history.find('div'));
                     $('<p>').text(entry.before.map(r => r.method + ' ' + r.amount).join(' + ') + ' → ' + entry.after.map(r => r.method + ' ' + r.amount).join(' + ')).appendTo($history.find('div'));
                 });
                 $('#sales_doc .doc-scroll').prepend($history);
