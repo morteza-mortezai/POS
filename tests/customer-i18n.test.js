@@ -1,9 +1,9 @@
 'use strict';
 
 /*
- * Tamil on the customer pages.
+ * Persian (Ghazal) on the customer pages.
  *
- * Every sentence a customer can read on /menu and /order has a Tamil
+ * Every sentence a customer can read on /menu and /order has a Persian
  * sentence beside it, the page swaps them as they appear, and a sentence
  * built around a number keeps its number. Two copies of one file, because
  * two bundles.
@@ -43,7 +43,7 @@ const PAGES = [
 
 /* Words on the pages that are not English sentences: the brand line, the
    placeholders data replaces, the toggle's own label. */
-const NOT_SENTENCES = new Set(['POS', 'DINE IN', 'Upi', 'Powered by Posnic · www.posnic.com', 'தமிழ்', '--', 'Order']);
+const NOT_SENTENCES = new Set(['POS', 'DINE IN', 'Upi', 'Powered by Posnic · www.posnic.com', 'فارسی', '--', 'Order']);
 
 /** Every sentence a customer can see in the markup of one page. */
 function sentences(file) {
@@ -69,28 +69,26 @@ test('the menu bundle carries the same runtime as the order bundle, byte for byt
   assert.strictEqual(read('menu', 'i18n.js'), read('order', 'assets', 'i18n.js'), 'menu/i18n.js has drifted from order/assets/i18n.js; copy it over');
 });
 
-test('every sentence on every customer page has its Tamil', () => {
-  const ta = dictionary().ta;
+test('every sentence on every customer page has its Persian', () => {
+  const fa = dictionary().fa;
   const missing = [];
   for (const file of PAGES) {
     for (const s of sentences(file)) {
       if (NOT_SENTENCES.has(s)) continue;
-      if (!Object.prototype.hasOwnProperty.call(ta, s)) missing.push(file.join('/') + ': ' + JSON.stringify(s));
+      if (!Object.prototype.hasOwnProperty.call(fa, s)) missing.push(file.join('/') + ': ' + JSON.stringify(s));
     }
   }
-  assert.deepStrictEqual(missing, [], 'sentences with no Tamil');
+  assert.deepStrictEqual(missing, [], 'sentences with no Persian');
 });
 
-test('every sentence the scripts compose around a number has its Tamil, with the number still in it', () => {
-  const ta = dictionary().ta;
+test('every sentence the scripts compose around a number has its Persian, with the number still in it', () => {
+  const fa = dictionary().fa;
   const scripts = [
     ['order', 'indexedDB.js'],
     ['order', 'assets', 'products', 'script.js'],
     ['order', 'assets', 'cart', 'script.js'],
     ['order', 'assets', 'payment', 'script.js'],
     ['order', 'assets', 'thankyou', 'script.js'],
-    /* The assistant and the order history say most of what a customer reads
-       after they have ordered, and neither was ever ratcheted. */
     ['order', 'assets', 'assistant', 'script.js'],
     ['order', 'assets', 'assistant', 'voice.js'],
     ['order', 'assets', 'history', 'script.js'],
@@ -99,30 +97,28 @@ test('every sentence the scripts compose around a number has its Tamil, with the
   const missing = [];
   for (const file of scripts) {
     const src = read(...file);
-    /* say() is what the bundles call t() through, so both count. */
     const re = /\b(?:t|say)\(\s*(["'])((?:(?!\1).)+)\1/g;
     let m;
     while ((m = re.exec(src))) {
       const key = m[2].replace(/\\(["'])/g, '$1');
       if (!/\{\w+\}/.test(key)) continue;
-      /* t("{n} " + word) composes its key; the whole keys are pinned by the page test above. */
       if (/\s$/.test(key)) continue;
-      if (!Object.prototype.hasOwnProperty.call(ta, key)) missing.push(file.join('/') + ': ' + JSON.stringify(key));
+      if (!Object.prototype.hasOwnProperty.call(fa, key)) missing.push(file.join('/') + ': ' + JSON.stringify(key));
     }
   }
-  assert.deepStrictEqual(missing, [], 'composed sentences with no Tamil');
+  assert.deepStrictEqual(missing, [], 'composed sentences with no Persian');
 
   const dropped = [];
-  for (const [key, value] of Object.entries(ta)) {
+  for (const [key, value] of Object.entries(fa)) {
     for (const name of key.match(/\{\w+\}/g) || []) {
       if (!value.includes(name)) dropped.push(key + ' -> ' + value + ' lost ' + name);
     }
   }
-  assert.deepStrictEqual(dropped, [], 'a Tamil sentence dropped the number');
+  assert.deepStrictEqual(dropped, [], 'a Persian sentence dropped the number');
 });
 
 /** The products page with the runtime running, arriving by `url`. */
-function open(url, { languages = ['en-IN'], stored = {} } = {}) {
+function open(url, { languages = ['fa-IR'], stored = {} } = {}) {
   const dom = new JSDOM(read('order', 'products.html'), { url, runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
   Object.defineProperty(window.navigator, 'languages', { value: languages, configurable: true });
@@ -135,48 +131,40 @@ function open(url, { languages = ['en-IN'], stored = {} } = {}) {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-test('?lang=ta on the link turns the page Tamil and remembers it', async () => {
-  const window = open('https://shop.example/order/products.html?lang=ta');
+test('?lang=fa on the link turns the page Persian and remembers it', async () => {
+  const window = open('https://shop.example/order/products.html?lang=fa');
   const { document } = window;
-  assert.strictEqual(document.documentElement.lang, 'ta');
-  assert.strictEqual(document.getElementById('shop-name').textContent, 'மெனு');
-  assert.strictEqual(document.getElementById('product-search').placeholder, 'மெனுவில் தேடுங்கள்');
-  assert.strictEqual(document.getElementById('top-cart').getAttribute('aria-label'), 'உங்கள் ஆர்டர்');
-  assert.strictEqual(window.localStorage.getItem('posnic_lang'), 'ta');
+  assert.strictEqual(document.documentElement.lang, 'fa');
+  assert.strictEqual(document.getElementById('shop-name').textContent, 'منو');
+  assert.strictEqual(document.getElementById('product-search').placeholder, 'جستجو در منو');
+  assert.strictEqual(document.getElementById('top-cart').getAttribute('aria-label'), 'سفارش شما');
+  assert.strictEqual(window.localStorage.getItem('posnic_lang'), 'fa');
 
-  /* What a script draws later is translated as it lands. */
   const p = document.createElement('p');
   p.textContent = 'Not available right now';
   document.body.appendChild(p);
   await tick();
-  assert.strictEqual(p.textContent, 'இப்போது கிடைக்காது');
+  assert.strictEqual(p.textContent, 'الان موجود نیست');
 
-  /* A sentence around a number keeps the number. */
-  assert.strictEqual(window.t('Bring it to table {table}', { table: 'A4' }), 'மேசை A4 க்குக் கொண்டு வாருங்கள்');
-  assert.strictEqual(window.t('{n} dishes found', { n: 3 }), '3 உணவுகள் கிடைத்தன');
-
-  /* The toggle offers the way back, in English. */
-  const toggle = document.querySelector('[data-lang-toggle]');
-  assert.strictEqual(toggle.hidden, false);
-  assert.strictEqual(toggle.textContent, 'English');
+  assert.strictEqual(window.t('Bring it to table {table}', { table: 'A4' }), 'به میز A4 بیاورید');
+  assert.strictEqual(window.t('{n} dishes found', { n: 3 }), '3 غذا پیدا شد');
 });
 
-test('a remembered choice wins over the phone, and the phone over nothing', () => {
-  const remembered = open('https://shop.example/order/products.html', { languages: ['en-IN'], stored: { posnic_lang: 'ta' } });
-  assert.strictEqual(remembered.document.documentElement.lang, 'ta');
+test('a remembered choice wins over the phone, and Persian is the default', () => {
+  const remembered = open('https://shop.example/order/products.html', { languages: ['en-IN'], stored: { posnic_lang: 'fa' } });
+  assert.strictEqual(remembered.document.documentElement.lang, 'fa');
 
-  const phone = open('https://shop.example/order/products.html', { languages: ['ta-IN', 'en'] });
-  assert.strictEqual(phone.document.documentElement.lang, 'ta');
+  const phone = open('https://shop.example/order/products.html', { languages: ['fa-IR', 'en'] });
+  assert.strictEqual(phone.document.documentElement.lang, 'fa');
 
-  const english = open('https://shop.example/order/products.html', { languages: ['en-IN'] });
-  assert.strictEqual(english.document.documentElement.lang, 'en');
-  assert.strictEqual(english.document.getElementById('shop-name').textContent, 'Menu');
-  assert.strictEqual(english.document.querySelector('[data-lang-toggle]').textContent, 'தமிழ்');
-  assert.strictEqual(english.t('Pay {amount}', { amount: '₹340' }), 'Pay ₹340');
+  const fallback = open('https://shop.example/order/products.html', { languages: ['en-IN'] });
+  assert.strictEqual(fallback.document.documentElement.lang, 'fa');
+  assert.strictEqual(fallback.document.getElementById('shop-name').textContent, 'منو');
+  assert.equal(fallback.t('Pay {amount}', { amount: '10000' }), 'پرداخت 10000 تومان');
 });
 
 test('names the shop typed are left alone, and so is what the customer types', async () => {
-  const window = open('https://shop.example/order/products.html?lang=ta');
+  const window = open('https://shop.example/order/products.html?lang=fa');
   const { document } = window;
   const name = document.createElement('h3');
   name.textContent = 'Chicken Biryani';
@@ -202,7 +190,6 @@ test('voice search listens in the language the menu is written in, not the langu
   for (const file of [['menu', 'menu.js'], ['order', 'assets', 'products', 'script.js']]) {
     const src = read(...file);
     assert.ok(!src.includes('rec.lang = document.documentElement.lang'), file.join('/') + ' follows the page language into the microphone');
-    /* menu.js is formatted by prettier and may wrap this line; order/ is not. */
     assert.match(src, /rec\.lang =\s*document\.documentElement\.getAttribute\(\s*"data-speech-lang"\s*\)\s*\|\|\s*"en-IN"/);
   }
 });

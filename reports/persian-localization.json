@@ -1,0 +1,1544 @@
+{
+  "generatedAt": "2026-12-25T14:33:16.052Z",
+  "filesScanned": 1530,
+  "filesWithFindings": 217,
+  "summary": {
+    "critical": 34,
+    "high": 120,
+    "medium": 13,
+    "low": 0
+  },
+  "findings": [
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_en_us: en_US",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_no_reply_yourshop_com: no-reply@yourshop.com",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_openrouter: OpenRouter",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_pax_2: PAX",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_pharmacode: Pharmacode",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_rc: RC",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_sid_title: SID",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_sms: SMS",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_ta: TA",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_textlocal: Textlocal",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_turbo_c: Turbo C",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_upc: UPC",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "medium",
+      "category": "ui-pack-english-mirror",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_way2sms: Way2SMS",
+      "status": "identical-to-english",
+      "recommendation": "Provide Persian wording"
+    },
+    {
+      "priority": "critical",
+      "category": "customer-i18n-english",
+      "file": "order/assets/i18n.js",
+      "line": 0,
+      "text": "Google Pay",
+      "status": "untranslated",
+      "recommendation": "Update scripts/data/customer-fa-map.js"
+    },
+    {
+      "priority": "critical",
+      "category": "customer-i18n-english",
+      "file": "order/assets/i18n.js",
+      "line": 0,
+      "text": "PhonePe",
+      "status": "untranslated",
+      "recommendation": "Update scripts/data/customer-fa-map.js"
+    },
+    {
+      "priority": "critical",
+      "category": "customer-i18n-english",
+      "file": "order/assets/i18n.js",
+      "line": 0,
+      "text": "Paytm",
+      "status": "untranslated",
+      "recommendation": "Update scripts/data/customer-fa-map.js"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_choosecustomer",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_receive_stock_supplier_invoice_number",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_edit",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_login_here",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_search_again",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_search_all_matches",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_reason_",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_continue",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_captain_payment_uncertain",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_captain_payment_connect",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_captain_payment_storage",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_settings_title",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_all_title",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_x",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_customer_cancelled",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_there_are_no_items_available",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_unknown",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_choose_cover",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_photos",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_channel_",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_claim_",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_applied_to_balance",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_excess_credit",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_no_categories_found_with_available_or_nega",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_purchase_invoice",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_purchase_return_invoice",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_sales_return_receipt",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_ai_spend_recorded",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_ai_spend_pending",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_ai_unconfirmed_requests",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "critical",
+      "category": "referenced-missing-key",
+      "file": "languages/fa.json",
+      "line": 0,
+      "text": "lang_ai_voice_pending",
+      "status": "missing-or-empty",
+      "recommendation": "Add translation to languages/fa.json"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/offline.html",
+      "line": 32,
+      "text": "Try now",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.autocomplete.init.js",
+      "line": 46,
+      "text": "You selected: ",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.autocomplete.init.js",
+      "line": 52,
+      "text": "You selected: none",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.autocomplete.init.js",
+      "line": 67,
+      "text": "You selected: ",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 47,
+      "text": "Change event name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 74,
+      "text": "Insert Event Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 75,
+      "text": "Category",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 77,
+      "text": "Danger",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 78,
+      "text": "Success",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 79,
+      "text": "Purple",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 80,
+      "text": "Primary",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 81,
+      "text": "Pink",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 82,
+      "text": "Info",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 83,
+      "text": "Inverse",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/pages/jquery.calendar.js",
+      "line": 84,
+      "text": "Warning",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 350,
+      "text": "All Time",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 551,
+      "text": "Update",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 732,
+      "text": "Filter",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1168,
+      "text": "Could not load the report tools - check the connection and try again.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1196,
+      "text": "Could not open printing. Download the PDF and try printing it again.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1202,
+      "text": "PDF saved. Open it to print. Update the desktop app for direct printing.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1277,
+      "text": "Run the report first, then export it.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1284,
+      "text": "Page ",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1305,
+      "text": "Period: ",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1417,
+      "text": "PDF tools not loaded - refresh and retry.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1430,
+      "text": "Allow pop-ups so the report can print.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1443,
+      "text": "Run the report first, then export it.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1463,
+      "text": "Email this report",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1466,
+      "text": "Send to",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1470,
+      "text": "Cancel",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1471,
+      "text": "Send",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1476,
+      "text": "Enter a valid email address",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1508,
+      "text": "Run the report first, then export it.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1638,
+      "text": "Could not load every report row for export. Please try again.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1747,
+      "text": "Export",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1749,
+      "text": "Download A4 PDF",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1750,
+      "text": "Export CSV",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1751,
+      "text": "Excel",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 1752,
+      "text": "Email",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2054,
+      "text": "Select must atleast one row!!.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2418,
+      "text": "Enter PIN instead",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2422,
+      "text": "Swipe card instead",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2437,
+      "text": "Swipe a card",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2523,
+      "text": "Loading…",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2539,
+      "text": "Not clocked in",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2606,
+      "text": "All employees",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2666,
+      "text": "Run the report first. There is nothing to export.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2694,
+      "text": "No shifts in this range.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2711,
+      "text": "Could not load shifts for the export.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2754,
+      "text": "Could not load staff",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2796,
+      "text": "Pick a staff member.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2833,
+      "text": "Selected Row Empty!!.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2836,
+      "text": "Please selected atleast one row!!.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2839,
+      "text": "No accesss to delete Records!!.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 2868,
+      "text": "No accesss to delete Records!!.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 3222,
+      "text": "Reports",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 3548,
+      "text": "Item",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 3549,
+      "text": "Amount",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 3842,
+      "text": "Sent to printer",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 3843,
+      "text": "Sent to printer",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 3850,
+      "text": "Print failed",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4017,
+      "text": "Print failed",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4070,
+      "text": "Print failed",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4075,
+      "text": "Print failed",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4404,
+      "text": "Receiving",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4430,
+      "text": "Select must atleast one row!!.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4437,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4438,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4439,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4440,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4441,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4442,
+      "text": "Item name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4443,
+      "text": "Category",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4444,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4445,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4446,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4447,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4448,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4449,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4450,
+      "text": "Amount",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4451,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4452,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4453,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4454,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4455,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4457,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4458,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4459,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4460,
+      "text": "Qty",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4461,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4462,
+      "text": "Sale",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4463,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4464,
+      "text": "Amount",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4465,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4466,
+      "text": "Item name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4493,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4494,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4495,
+      "text": "Amount",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4496,
+      "text": "Register name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4541,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4542,
+      "text": "Date",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4543,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4544,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4545,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4546,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4547,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4548,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4549,
+      "text": "Amount",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4550,
+      "text": "Register name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4551,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4560,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4561,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4562,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4563,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4564,
+      "text": "Name",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 4565,
+      "text": "Type",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 5761,
+      "text": "Empty CSV file",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 5781,
+      "text": "Two CSV columns map to the same field. Keep only one column for each field.",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 6301,
+      "text": "This removes sample products (even edited ones), sales, purchases, quotes, customers and suppliers.\\nEvery sale with a sample product is removed, including mixed sales with your own products.\\nSales c",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    },
+    {
+      "priority": "high",
+      "category": "hardcoded-english",
+      "file": "frontend/static/script/js/core/PosnicPro.js",
+      "line": 6303,
+      "text": "Start fresh?",
+      "status": "hardcoded",
+      "recommendation": "Use lang_* key or existing i18n mechanism"
+    }
+  ],
+  "stats": {
+    "uiPack": {
+      "enKeys": 6172,
+      "missing": 0,
+      "empty": 0,
+      "englishMirror": 13
+    },
+    "serverPack": {
+      "enKeys": 1409,
+      "missing": 0,
+      "empty": 0
+    },
+    "customerMenu": {
+      "keys": 410,
+      "missingInRuntime": 0,
+      "runtimeFaKeys": 410
+    },
+    "referencedKeys": {
+      "used": 6193,
+      "missingOrEmpty": 31
+    },
+    "hardcodedScanRoots": [
+      "frontend/static",
+      "frontend/modules",
+      "api/src",
+      "src"
+    ]
+  }
+}

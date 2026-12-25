@@ -55,6 +55,7 @@
     "scan:secrets": "node scripts/scan-git-history.js",
     "check": "node scripts/check-locally.js",
     "check:attribution": "node scripts/check-ai-attribution.js --all --commits",
+    "check:persian": "node scripts/check-persian-localization.js",
     "badges": "node scripts/check-badges.js",
     "badges:fix": "node scripts/check-badges.js --fix",
     "check:advisories": "node scripts/check-advisories.js",
