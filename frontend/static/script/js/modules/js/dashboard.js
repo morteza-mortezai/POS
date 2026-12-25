@@ -62,7 +62,7 @@ PosnicPro.dashboard = {
         var label = 'This Month';
         $('.daterange-timepicker span').html('<span>' + label + '</span>&nbsp;&nbsp;<span data-toggle="tooltip" data-placement="top" data-original-title="' + start.format('YYYY/MM/DD h:mm A') + ' - ' + end.format('YYYY/MM/DD h:mm A') + '"><i class="feather icon-help-circle setfeather_font"></i></span>');
         $('.daterange-timepicker').val(start.format('YYYY/MM/DD h:mm A') + ' - ' + end.format('YYYY/MM/DD h:mm A'));
-        $('.daterange-timepicker').daterangepicker({
+        $('.daterange-timepicker').daterangepicker(PosnicPro.daterangepickerOpts({
             showDropdowns: true,
             alwaysShowCalendars: true,
             autoApply: false,
@@ -91,7 +91,7 @@ PosnicPro.dashboard = {
 
             },
             opens: 'right'
-        });
+        }));
 
         $('.daterange-timepicker').on('apply.daterangepicker', function (ev, picker) {
             if (listItem !== "Custom" && !applyClicked) {
@@ -118,7 +118,7 @@ PosnicPro.dashboard = {
         $(".show-calendar").removeClass("gst_calender");
         $('.daterange-timepicker-all:not(.report-period) span').html('<span>' + labelAll + '</span>&nbsp;&nbsp;<span data-toggle="tooltip" data-placement="top" data-original-title="' + startAll.format('YYYY/MM/DD h:mm A') + ' - ' + endAll.format('YYYY/MM/DD h:mm A') + '"><i class="feather icon-help-circle setfeather_font"></i></span>');
         $('.daterange-timepicker-all:not(.report-period)').val(startAll.format('YYYY/MM/DD h:mm A') + ' - ' + endAll.format('YYYY/MM/DD h:mm A'));
-        $('.daterange-timepicker-all:not(.report-period)').daterangepicker({
+        $('.daterange-timepicker-all:not(.report-period)').daterangepicker(PosnicPro.daterangepickerOpts({
             showDropdowns: true,
             alwaysShowCalendars: true,
             autoApply: false,
@@ -148,7 +148,7 @@ PosnicPro.dashboard = {
 
             },
             opens: 'right'
-        });
+        }));
 
         $('.daterange-timepicker-all:not(.report-period)').on('apply.daterangepicker', function (ev, pickerAll) {
             if (listAllItem !== "Custom" && !applyAllClicked) {
@@ -171,37 +171,39 @@ PosnicPro.dashboard = {
             var period = $(this);
             if (period.data('daterangepicker')) return;
             var start = moment().startOf('day'), end = moment().endOf('day');
-            var ranges = {
-                'Today':[start,end],
-                'Yesterday':[start.clone().subtract(1,'day'),end.clone().subtract(1,'day')],
-                'Last 7 Days':[start.clone().subtract(6,'days'),end],
-                'Last 90 Days':[start.clone().subtract(89,'days'),end],
-                'This Month':[start.clone().startOf('month'),end],
-                'Last Month':[start.clone().subtract(1,'month').startOf('month'),end.clone().subtract(1,'month').endOf('month')],
-                'This Year':[start.clone().startOf('year'),end],
-                'Last Year':[start.clone().subtract(1,'year').add(1,'day'),end],
-                'Last 3 years':[start.clone().subtract(3,'years').add(1,'day'),end],
-                'All Time':[moment('1970-01-01').startOf('day'),end]
-            };
-            period.daterangepicker({startDate:start,endDate:end,maxDate:end,showDropdowns:true,
-                timePicker:true,autoUpdateInput:false,opens:'right',ranges:ranges,
-                locale:{format:'YYYY/MM/DD h:mm A',customRangeLabel:'Custom range'}});
+            var t = function (k, d) { return PosnicPro.i18n.t(k, d); };
+            var ranges = {};
+            ranges[t('lang_today', 'Today')] = [start, end];
+            ranges[t('lang_yesterday', 'Yesterday')] = [start.clone().subtract(1, 'day'), end.clone().subtract(1, 'day')];
+            ranges[t('lang_last_7_days', 'Last 7 days')] = [start.clone().subtract(6, 'days'), end];
+            ranges[t('lang_last_90_days', 'Last 90 days')] = [start.clone().subtract(89, 'days'), end];
+            ranges[t('lang_this_month', 'This month')] = [start.clone().startOf('month'), end];
+            ranges[t('lang_last_month', 'Last month')] = [start.clone().subtract(1, 'month').startOf('month'), end.clone().subtract(1, 'month').endOf('month')];
+            ranges[t('lang_this_year', 'This year')] = [start.clone().startOf('year'), end];
+            ranges[t('lang_last_year', 'Last year')] = [start.clone().subtract(1, 'year').add(1, 'day'), end];
+            ranges[t('lang_last_3_years', 'Last 3 years')] = [start.clone().subtract(3, 'years').add(1, 'day'), end];
+            ranges[t('lang_all_time', 'All time')] = [moment('1970-01-01').startOf('day'), end];
+            var todayLabel = t('lang_today', 'Today');
+            period.daterangepicker(PosnicPro.daterangepickerOpts({ startDate: start, endDate: end, maxDate: end, showDropdowns: true,
+                timePicker: true, autoUpdateInput: false, opens: 'right', ranges: ranges,
+                locale: { format: 'YYYY/MM/DD h:mm A', customRangeLabel: t('lang_custom_range', 'Custom range') } }));
             function paint(label, picker) {
                 var interval = picker.startDate.format('YYYY/MM/DD h:mm A')+' - '+picker.endDate.format('YYYY/MM/DD h:mm A');
-                var caption = label === 'Custom range' ? interval : label;
+                var caption = label === t('lang_custom_range', 'Custom range') ? interval : label;
                 period.val(interval).data('reportPeriod',caption);
                 period.children('span').empty().append($('<span>').text(caption),
                     $('<span data-toggle="tooltip">').attr('data-original-title',interval));
                 period.triggerHandler('reportPeriodChanged');
             }
             var picker = period.data('daterangepicker');
-            period.on('apply.daterangepicker',function(e,p) { paint(p.chosenLabel || 'Custom range',p); });
+            period.on('apply.daterangepicker',function(e,p) { paint(p.chosenLabel || t('lang_custom_range', 'Custom range'),p); });
+            var allTimeLabel = t('lang_all_time', 'All time');
             period.on('reportClear',function() {
-                picker.setStartDate(ranges['All Time'][0]); picker.setEndDate(ranges['All Time'][1]);
-                picker.chosenLabel = 'All Time';
+                picker.setStartDate(ranges[allTimeLabel][0]); picker.setEndDate(ranges[allTimeLabel][1]);
+                picker.chosenLabel = allTimeLabel;
                 period.trigger('apply.daterangepicker',[picker]);
             });
-            paint('Today',picker);
+            paint(todayLabel,picker);
         });
 
     },
@@ -489,13 +491,26 @@ PosnicPro.dashboard = {
         return { day: PosnicPro.i18n.t('lang_this_day', 'Today'), week: PosnicPro.i18n.t('lang_this_week', 'This Week'), month: PosnicPro.i18n.t('lang_this_month', 'This Month'), year: PosnicPro.i18n.t('lang_year', 'This Year') }[filter] || PosnicPro.i18n.t('lang_this_day', 'Today');
     },
 
+    timeLocale: function () {
+        var code = PosnicPro.i18n.code();
+        var map = { fa: 'fa-IR', ar: 'ar', he: 'he-IL', ta: 'ta-IN', hi: 'hi-IN', ur: 'ur-PK' };
+        return map[code] || (code === 'en' ? undefined : code);
+    },
+
     // Time-of-day greeting, worked out on the client so it costs no request.
     greeting: function () {
-        var h = new Date().getHours();
-        var wish = h < 12 ? PosnicPro.i18n.t('lang_good_morning', 'Good Morning') : h < 17 ? PosnicPro.i18n.t('lang_good_afternoon', 'Good Afternoon') : h < 21 ? PosnicPro.i18n.t('lang_good_evening', 'Good Evening') : PosnicPro.i18n.t('lang_good_night', 'Good Night');
-        // Greet the logged-in USER by first name, not the shop/branch name.
-        var name = (PosnicPro.local.get('userfirstname') || PosnicPro.local.get('username') || '').trim();
-        $('#dashboard_greeting').text(wish + (name ? ', ' + name : ''));
+        var set = function () {
+            var h = new Date().getHours();
+            var wish = h < 12 ? PosnicPro.i18n.t('lang_good_morning', 'Good Morning') : h < 17 ? PosnicPro.i18n.t('lang_good_afternoon', 'Good Afternoon') : h < 21 ? PosnicPro.i18n.t('lang_good_evening', 'Good Evening') : PosnicPro.i18n.t('lang_good_night', 'Good Night');
+            // Greet the logged-in USER by first name, not the shop/branch name.
+            var name = (PosnicPro.local.get('userfirstname') || PosnicPro.local.get('username') || '').trim();
+            $('#dashboard_greeting').text(wish + (name ? ', ' + name : ''));
+        };
+        if (PosnicPro.i18n.code() !== 'en' && !PosnicPro.i18n._dict) {
+            PosnicPro.i18n.ready.then(set);
+            return;
+        }
+        set();
     },
 
     // Keep the dashboard on one screen. When nobody owes money the Customer Dues
@@ -533,7 +548,7 @@ PosnicPro.dashboard = {
             dashboard._overviewLoading = false;
             $('#dashboard_refresh').prop('disabled', false).attr('aria-busy', 'false');
             $('#dashboard_refresh_status').text(ok
-                ? PosnicPro.i18n.t('lang_refreshed', 'Refreshed') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                ? PosnicPro.i18n.t('lang_refreshed', 'Refreshed') + ' ' + new Date().toLocaleTimeString(PosnicPro.dashboard.timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
                 : PosnicPro.i18n.t('lang_refresh_failed', 'Refresh failed'));
         }
         PosnicPro.dashboard.greeting();

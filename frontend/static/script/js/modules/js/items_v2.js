@@ -133,7 +133,7 @@
         text('iv2-name-label', kindNameLabel(f.kind));
         document.getElementById('iv2-price').placeholder = P.formatMoneyAmount(0);
         document.querySelector('#items_v2 .iv2-heading p').textContent = editing ? P.i18n.t('lang_iv2_edit_hint', 'Add details to your saved item, then save your changes.') : P.i18n.t('lang_start_with_a_name_we_ll_help_you_get_it_re', 'Start with a name. We’ll help you get it ready to sell.');
-        document.getElementById('iv2-name').placeholder = f.kind === 'dish' ? 'e.g. Tea, Chicken biryani, Butter naan' : f.kind === 'service' ? 'e.g. Haircut, Delivery, Repair' : 'e.g. Mineral water, Blue shirt';
+        document.getElementById('iv2-name').placeholder = f.kind === 'dish' ? P.i18n.t('lang_iv2_name_placeholder_dish', 'e.g. Tea, Chicken biryani, Butter naan') : f.kind === 'service' ? P.i18n.t('lang_iv2_name_placeholder_service', 'e.g. Haircut, Delivery, Repair') : P.i18n.t('lang_iv2_name_placeholder_product', 'e.g. Mineral water, Blue shirt');
         if (!busy && !saved) {
             var saveLabel = copySource ? P.i18n.t('lang_iv2_save_copy', 'Save as new item')
                 : editing ? P.i18n.t('lang_iv2_save_changes', 'Save changes')
@@ -150,7 +150,7 @@
         if (editing) show('iv2-quantity-row', false);
         show('iv2-zero-stock', (attempted || touched.has('iv2-quantity')) && tracked && Number(f.quantity) === 0);
         document.querySelector('#items_v2 input[name="iv2-stock"][value="tracked"]').disabled = f.kind === 'service' || busy || saved;
-        text('iv2-stock-note', tracked ? (f.zeroStock === 'negative' ? PosnicPro.i18n.t('lang_for_this_item_only_sales_can_take_its_stoc', 'For this item only: sales can take its stock below zero.') : PosnicPro.i18n.t('lang_stock_tracking_applies_to_this_item_only', 'Stock tracking applies to this item only.')) : 'This item can be sold without an opening stock quantity.');
+        text('iv2-stock-note', tracked ? (f.zeroStock === 'negative' ? PosnicPro.i18n.t('lang_for_this_item_only_sales_can_take_its_stoc', 'For this item only: sales can take its stock below zero.') : PosnicPro.i18n.t('lang_stock_tracking_applies_to_this_item_only', 'Stock tracking applies to this item only.')) : P.i18n.t('lang_iv2_stock_note_untracked', 'This item can be sold without an opening stock quantity.'));
         text('iv2-preview-name', f.name.trim() || P.i18n.t('lang_your_next_item', 'Your next item'));
         text('iv2-preview-tax', taxReady ? (Number(f.taxRate) ? P.i18n.t('lang_iv2_preview_including_tax', 'Customer pays · including tax') : P.i18n.t('lang_iv2_preview_no_tax', 'Customer pays · no tax selected')) : P.i18n.t('lang_loading_tax_settings', 'Loading tax settings'));
         pricePreview(f, details);

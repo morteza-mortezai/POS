@@ -4979,6 +4979,23 @@ PosnicPro.renderNoRecords = function (selector, message) {
     $(selector).empty().append(wrapper);
 };
 
+PosnicPro.daterangepickerOpts = function (opts) {
+    opts = Object.assign({}, opts || {});
+    if (PosnicPro.i18n && PosnicPro.i18n.rtl()) {
+        opts.rtl = true;
+        if (!opts.opens || opts.opens === 'right') {
+            opts.opens = 'left';
+        }
+    }
+    return opts;
+};
+
+PosnicPro.syncIntlTelPadding = function (el) {
+    if (!el || !PosnicPro.i18n.rtl()) { return; }
+    el.style.paddingLeft = '';
+    el.style.paddingRight = '';
+};
+
 PosnicPro.lazyPhoneInput = function (selector, target, prop, opts) {
     var made = null;
     function build() {
@@ -4988,6 +5005,7 @@ PosnicPro.lazyPhoneInput = function (selector, target, prop, opts) {
         try {
             var existing = window.intlTelInputGlobals && window.intlTelInputGlobals.getInstance(el);
             made = existing || window.intlTelInput(el, opts || {});
+            PosnicPro.syncIntlTelPadding(el);
         } catch (e) { return null; }
         return made;
     }
@@ -5619,6 +5637,7 @@ PosnicPro.i18n = {
         return PosnicPro.i18n.load().then(function () {
             if (PosnicPro.i18n.code() === 'en') PosnicPro.i18n.restore();
             PosnicPro.i18n.apply();
+            if (PosnicPro.dashboard && PosnicPro.dashboard.greeting) PosnicPro.dashboard.greeting();
             if (PosnicPro.wording) PosnicPro.wording.refresh();
             if (PosnicPro.dates && PosnicPro.dates.refreshUi) PosnicPro.dates.refreshUi();
         });
@@ -5659,6 +5678,7 @@ PosnicPro.i18n.ready = (function firstRun() {
         .then(function () { return PosnicPro.i18n.load(); })
         .then(function () {
             PosnicPro.i18n.apply();
+            if (PosnicPro.dashboard && PosnicPro.dashboard.greeting) PosnicPro.dashboard.greeting();
             if (PosnicPro.dates && PosnicPro.dates.enhanceDateInputs) {
                 PosnicPro.dates.enhanceDateInputs(document);
             }

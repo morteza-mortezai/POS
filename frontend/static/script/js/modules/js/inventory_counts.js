@@ -509,11 +509,11 @@ $(document).on('click', '.mobile-inventory-close', function () {
         var lastMonth = today.clone().subtract(1, 'month');
         ranges[PosnicPro.i18n.t('lang_last_month', 'Last month')] = [lastMonth.clone().startOf('month'), lastMonth.clone().endOf('month')];
         trigger.find('span').text(allTime);
-        trigger.daterangepicker({
+        trigger.daterangepicker(PosnicPro.daterangepickerOpts({
             parentEl: '#spoilage_panel', startDate: ranges[allTime][0], endDate: today, maxDate: today,
             ranges: ranges, showDropdowns: true, linkedCalendars: false, autoUpdateInput: false,
             locale: { customRangeLabel: PosnicPro.i18n.t('lang_custom_range', 'Custom range') }
-        }).on('apply.daterangepicker', function (event, picker) {
+        })).on('apply.daterangepicker', function (event, picker) {
             var all = picker.chosenLabel === allTime;
             trigger.data('from', all ? '' : picker.startDate.format('YYYY-MM-DD'));
             trigger.data('to', all ? '' : picker.endDate.format('YYYY-MM-DD'));

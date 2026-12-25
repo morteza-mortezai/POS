@@ -921,7 +921,7 @@ PosnicPro.listFilter = {
         var state = LF._mounted[key].state;
         var trigger = panel.find('.lf-range-trigger').prop('hidden', false);
         if (trigger.data('daterangepicker')) return;
-        trigger.daterangepicker({
+        trigger.daterangepicker(PosnicPro.daterangepickerOpts({
             parentEl: trigger.closest('dialog')[0] || 'body',
             startDate: state.from ? moment(state.from) : moment().startOf('day'),
             endDate: state.to ? moment(state.to) : moment().endOf('day'),
@@ -936,7 +936,7 @@ PosnicPro.listFilter = {
                 applyLabel: PosnicPro.i18n.t('lang_apply', 'Apply'),
                 cancelLabel: PosnicPro.i18n.t('lang_cancel', 'Cancel')
             }
-        });
+        }));
         var picker = trigger.data('daterangepicker');
         picker.container.addClass('lf-range-calendar').attr({role:'dialog','aria-label':'Custom date range'});
         picker.container.find('.drp-calendar.left').prepend($('<strong>').text(PosnicPro.i18n.t('lang_from','From')));

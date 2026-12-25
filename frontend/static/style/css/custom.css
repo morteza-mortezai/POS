@@ -8407,7 +8407,7 @@ dialog.lf-options-panel header button[aria-label="Close"] {
 .transaction-filter-summary > :empty {display:none!important;}
 .items-list-toolbar {display:flex; flex-wrap:wrap; align-items:center; gap:0 16px;}
 .items-list-toolbar #items_filter_panel {flex:1 1 220px; min-width:0;}
-.items-list-toolbar #items_stock_summary {margin:0 0 0 auto; justify-content:flex-end;}
+.items-list-toolbar #items_stock_summary {margin:0; margin-inline-start:auto; justify-content:flex-end;}
 .items-list-toolbar #items_stock_summary span {white-space:nowrap;}
 .items-list-toolbar > .lf-applied {flex-basis:100%;}
 .items-list-toolbar #items_filter_panel {margin-block:0;}

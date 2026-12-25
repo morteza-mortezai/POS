@@ -632,14 +632,20 @@
       $('<div id="ps-file-status" role="status" class="mt-3">').appendTo(
         "#ps-file-panel",
       );
-    $("#ps-sheet-prepare").text("Download price sheet");
-    $("#ps-sheet-import button").text("Validate & review changes");
+    $("#ps-sheet-prepare").text(
+      t("lang_download_price_sheet", "Download price sheet"),
+    );
+    $("#ps-sheet-import button").text(
+      t("lang_validate_and_review_changes", "Validate & review changes"),
+    );
     $("#ps-sheet-download").appendTo("#ps-file-download").prop("hidden", false);
     $("#ps-sheet-import").appendTo("#ps-file-upload").prop("hidden", false);
     $("#ps-job-view").prop("hidden", true);
     $("#ps-sheet-status").text("");
     $("#ps-sheet-title").text(
-      which === "download" ? "Download price sheet" : "Import price updates",
+      which === "download"
+        ? t("lang_download_price_sheet", "Download price sheet")
+        : t("lang_import_price_updates", "Import price updates"),
     );
     filter = "changes";
     var box = $("#ps-sheet-fields");
@@ -662,9 +668,16 @@
     $("#ps-sheet-prepare").prop("disabled", true);
     var n = ++countSequence;
     $("#ps-sheet-count").attr("aria-busy", "true").removeClass("ps-count-empty")
-      .text("Updating matching items…");
+      .text(t("lang_updating_matching_items", "Updating matching items…"));
     if (priceBranches.length && !selectedBranches.length) {
-      $("#ps-sheet-count").attr("aria-busy", "false").text("Select a branch to see matching items.");
+      $("#ps-sheet-count")
+        .attr("aria-busy", "false")
+        .text(
+          t(
+            "lang_select_a_branch_to_see_matching_items",
+            "Select a branch to see matching items.",
+          ),
+        );
       return;
     }
     $("#ps-sheet-clear").prop("hidden", true);
@@ -695,13 +708,20 @@
                       "No products match these filters.",
                     )
                   : matchingItemCount(r.data.total)
-                : "Could not count items",
+                : t("lang_could_not_count_items", "Could not count items"),
             );
           }
         },
         function () {
           if (n !== countSequence) return;
-          $("#ps-sheet-count").attr("aria-busy", "false").text("Could not count items. Try changing the filters again.");
+          $("#ps-sheet-count")
+            .attr("aria-busy", "false")
+            .text(
+              t(
+                "lang_could_not_count_items_try_filters",
+                "Could not count items. Try changing the filters again.",
+              ),
+            );
         },
       );
     }, 250);
@@ -733,7 +753,9 @@
     if (!selected.length)
       return error(new Error("Select at least one price field"));
     $(button).prop("disabled", true);
-    $("#ps-sheet-status").text("Preparing all matching items…");
+    $("#ps-sheet-status").text(
+      t("lang_preparing_all_matching_items", "Preparing all matching items…"),
+    );
     try {
       download(
         await api({

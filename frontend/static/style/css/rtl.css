@@ -261,6 +261,47 @@
 [dir="rtl"] .input-group>.custom-select:not(:last-child) { border-radius: 0 .25rem .25rem 0; }
 [dir="rtl"] .input-group>.input-group-append>.btn,
 [dir="rtl"] .input-group>.input-group-append>.input-group-text { border-radius: .25rem 0 0 .25rem; }
+[dir="rtl"] .input-group>.input-group-prepend>.btn,
+[dir="rtl"] .input-group>.input-group-prepend>.input-group-text { border-radius: 0 .25rem .25rem 0; }
+
+[dir="rtl"] #receiving_add .add_circle .input-group,
+[dir="rtl"] #receiving_print .add_circle .input-group {
+    flex-direction: row-reverse;
+}
+[dir="rtl"] .receive_qty_check {
+    padding: 11px 5px 0 8px !important;
+}
+
+/* intl-tel-input: separate-dial-code pins the code on the physical left in LTR;
+   move it to the inline-start edge (right) in RTL. */
+[dir="rtl"] .iti--separate-dial-code .iti__flag-container {
+    left: auto;
+    right: 0;
+}
+[dir="rtl"] .iti:not(.iti--separate-dial-code) .iti__flag-container {
+    left: auto;
+    right: 0;
+}
+[dir="rtl"] .iti input[type="tel"],
+[dir="rtl"] .iti input[type="text"] {
+    margin-right: 0;
+    margin-left: 0;
+}
+[dir="rtl"] .iti:not(.iti--separate-dial-code) input[type="tel"],
+[dir="rtl"] .iti:not(.iti--separate-dial-code) input[type="text"] {
+    padding-right: 36px !important;
+    padding-left: 12px !important;
+}
+[dir="rtl"] .iti--separate-dial-code input[type="tel"],
+[dir="rtl"] .iti--separate-dial-code input[type="text"] {
+    padding-right: 86px !important;
+    padding-left: 12px !important;
+}
+[dir="rtl"] .iti__country-list {
+    text-align: right;
+    right: 0;
+    left: auto;
+}
 
 [dir="rtl"] .list-inline-item:not(:last-child) { margin-right: 0; margin-left: .5rem; }
 
@@ -300,6 +341,20 @@
     appearance: none;
     padding-right: 0.75rem !important;
     padding-left: 1.75rem !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23343a40' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: left 0.75rem center;
+    background-size: 8px 10px;
+}
+
+/* Native selects without .custom-select (quick add item, items v2, etc.). */
+[dir="rtl"] select.form-control:not([multiple]),
+[dir="rtl"] #items_v2 select:not([multiple]) {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 12px;
+    padding-left: 1.75rem;
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23343a40' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
     background-repeat: no-repeat;
     background-position: left 0.75rem center;
@@ -403,4 +458,86 @@
 [dir="rtl"] input[type="number"],
 [dir="rtl"] input[type="tel"] {
     text-align: right;
+}
+
+/* daterangepicker keeps class ltr until opts.rtl is set; mirror preset lists and arrows. */
+[dir="rtl"] .daterangepicker.opensright:before,
+[dir="rtl"] .daterangepicker.opensright:after {
+    left: auto;
+    right: 9px;
+}
+[dir="rtl"] .daterangepicker.opensleft:before,
+[dir="rtl"] .daterangepicker.opensleft:after {
+    right: auto;
+    left: 9px;
+}
+[dir="rtl"] .daterangepicker .ranges ul {
+    text-align: right;
+}
+[dir="rtl"] .daterangepicker.rtl .drp-calendar.left,
+[dir="rtl"] .daterangepicker.rtl .drp-calendar.right {
+    float: right;
+}
+[dir="rtl"] .daterangepicker .calendar-table th,
+[dir="rtl"] .daterangepicker .calendar-table td {
+    text-align: center;
+}
+
+[dir="rtl"] #count_overview_tabs {
+    flex-direction: row;
+    padding-inline: 0;
+}
+[dir="rtl"] #count_overview_tabs .nav-link {
+    text-align: center;
+}
+
+[dir="rtl"] .qs-box .qs-scan svg {
+    left: auto;
+    right: 15px;
+}
+[dir="rtl"] .qs-box .qs-scan input {
+    padding-left: 13px;
+    padding-right: 52px;
+}
+[dir="rtl"] .qs-box .qs-math > svg {
+    transform: scaleX(-1);
+}
+
+/* Line tabs use physical margin-right; in RTL the first item sits on the right
+   and that margin reads as outer padding on the inline-start edge. */
+[dir="rtl"] .nav-tabs.custom-tab-line .nav-item,
+[dir="rtl"] .nav-pills.custom-tab-button .nav-item {
+    margin-right: 0;
+    margin-inline-end: 20px;
+}
+[dir="rtl"] .nav-tabs.custom-tab-line .nav-item:last-child,
+[dir="rtl"] .nav-pills.custom-tab-button .nav-item:last-child {
+    margin-inline-end: 0;
+}
+
+/* Tab rows: flex-start is the right edge in RTL — align with the card like LTR. */
+[dir="rtl"] .nav-tabs,
+[dir="rtl"] .nav-pills.custom-tab-button {
+    justify-content: flex-start;
+    padding-inline-start: 0;
+}
+
+[dir="rtl"] .report-page-header .report-group-tabs .nav {
+    flex-direction: row;
+    justify-content: flex-start;
+}
+[dir="rtl"] .page_loader:has(.report-page-header) .card-body > .nav-tabs {
+    justify-content: flex-start;
+}
+[dir="rtl"] .report-page-header .report-export-host {
+    flex-direction: row;
+}
+@container report-header (max-width: 620px) {
+    [dir="rtl"] .report-export-bar .report-export-options {
+        right: auto;
+        left: 0;
+    }
+}
+[dir="rtl"] .report-page-header .report-period .feather {
+    margin-inline-end: 0.25rem;
 }

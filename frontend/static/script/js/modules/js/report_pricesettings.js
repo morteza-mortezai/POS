@@ -161,16 +161,43 @@ PosnicPro.pricesettings = {
                 return;
             }
             var esc = function (v) { return $('<div>').text(v == null ? '' : v).html(); };
+            var i18n = PosnicPro.i18n;
+            var t = function (key, english) { return i18n ? i18n.t(key, english) : english; };
+            var historyLocale = (function () {
+                var code = i18n && i18n.code ? String(i18n.code() || '').toLowerCase() : 'en';
+                if (!code || code === 'en') return undefined;
+                if (code === 'fa') return 'fa-IR';
+                return code;
+            })();
             var fmtDate = function (dt) {
-                try { return new Date(dt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }); }
+                try {
+                    return new Date(dt).toLocaleString(historyLocale, {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit', hour12: true
+                    });
+                }
                 catch (e) { return ''; }
             };
+            var priceFieldLabel = function (run) {
+                var field = run.field;
+                if (field === 'selling_price') return t('lang_selling_price_2', 'Selling price');
+                if (field === 'company_price') return t('lang_cost_price_2', 'Cost price');
+                if (field === 'mrp_price') return t('lang_mrp', 'MRP');
+                return esc(run.label || run.field || t('lang_price_title', 'Price'));
+            };
+            var historyScope = function (run) {
+                return run.scope === 'category'
+                    ? t('lang_one_category', 'One category')
+                    : t('lang_all_items', 'All items');
+            };
             var describe = function (run) {
-                if (run.op === 'individual') return 'Individual prices · selected items';
-                var f = esc(run.label || run.field || 'Price');
-                var scope = run.scope === 'category' ? 'one category' : 'all items';
+                if (run.op === 'individual') {
+                    return t('lang_bulk_price_history_individual', 'Individual prices · selected items');
+                }
+                var f = priceFieldLabel(run);
+                var scope = historyScope(run);
                 if (run.op === 'margin' || run.op === 'markup' || run.direction === 'margin') {
-                    return (run.op === 'markup' ? PosnicPro.i18n.t('lang_markup', 'Markup') : PosnicPro.i18n.t('lang_margin', 'Margin')) + ' ' + run.value + '% &rarr; ' + f + ', ' + scope;
+                    return (run.op === 'markup' ? t('lang_markup', 'Markup') : t('lang_margin', 'Margin')) + ' ' + run.value + '% &rarr; ' + f + ', ' + scope;
                 }
                 var arrow = run.direction === 'decrease' ? '<span class="text-danger">&darr;</span>' : '<span class="text-success">&uarr;</span>';
                 var by = run.op === 'percent' ? run.value + '%' : currency + ' ' + run.value;
@@ -191,9 +218,11 @@ PosnicPro.pricesettings = {
             var from = skip + 1;
             var to = Math.min(skip + runs.length, total);
             var cur = PosnicPro.pricesettings._histPage;
-            var pager = '<span>Showing ' + from + '&ndash;' + to + ' of ' + total + '</span><span>' +
-                '<button class="btn btn-sm btn-light" ' + (cur <= 1 ? 'disabled' : '') + ' onclick="PosnicPro.pricesettings.loadHistory(' + (cur - 1) + ')">Prev</button> ' +
-                '<button class="btn btn-sm btn-light" ' + (cur >= pages ? 'disabled' : '') + ' onclick="PosnicPro.pricesettings.loadHistory(' + (cur + 1) + ')">Next</button>' +
+            var rangeText = t('lang_showing_pager_range', 'Showing {from}–{to} of {total}')
+                .replace('{from}', from).replace('{to}', to).replace('{total}', total);
+            var pager = '<span>' + esc(rangeText) + '</span><span>' +
+                '<button class="btn btn-sm btn-light" ' + (cur <= 1 ? 'disabled' : '') + ' onclick="PosnicPro.pricesettings.loadHistory(' + (cur - 1) + ')">' + esc(t('lang_previous', 'Previous')) + '</button> ' +
+                '<button class="btn btn-sm btn-light" ' + (cur >= pages ? 'disabled' : '') + ' onclick="PosnicPro.pricesettings.loadHistory(' + (cur + 1) + ')">' + esc(t('lang_next', 'Next')) + '</button>' +
                 '</span>';
             $('#ps_history_pager').html(pager);
         });
