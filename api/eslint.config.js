@@ -101,6 +101,7 @@ module.exports = [
       'src/kitchen-board/board.js',
       'src/kitchen-board/device.js',
       'src/kitchen-board/i18n.js',
+      'src/routes/pair-i18n.js',
     ],
     languageOptions: { sourceType: 'script', globals: globals.browser },
   },

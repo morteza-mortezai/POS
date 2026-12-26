@@ -42,6 +42,8 @@
   "use strict";
 
   var LANGS = { fa: "فارسی" };
+  /* Same set as PosnicPro.i18n._rtl on the till; the customer bundle has no dependency on it. */
+  var RTL = { ar: 1, he: 1, fa: 1, ur: 1, ps: 1, sd: 1, ug: 1, yi: 1, dv: 1, ckb: 1 };
   var STORAGE_KEY = "posnic_lang";
   var ATTRS = ["placeholder", "aria-label", "title"];
 
@@ -138,6 +140,7 @@
       "One fewer": "ஒன்று குறை",
       "Quantity": "எண்ணிக்கை",
       "Category": "வகை",
+      "Uncategorized": "வகைப்படுத்தப்படாத",
       "Diet": "உணவு வகை",
       "Vegetarian": "சைவம்",
       "Non-vegetarian": "அசைவம்",
@@ -581,6 +584,7 @@
       "One fewer": "یکی کمتر",
       "Quantity": "تعداد",
       "Category": "دسته",
+      "Uncategorized": "بدون دسته‌بندی",
       "Diet": "رژیم غذایی",
       "Vegetarian": "گیاهی",
       "Non-vegetarian": "غیرگیاهی",
@@ -953,6 +957,10 @@
   else lang = (LANGS[saved()] || (window.PosnicItemText && window.PosnicItemText.locale(saved()))) ? saved() : fromPhone() || "fa";
 
   document.documentElement.setAttribute("lang", lang);
+  document.documentElement.setAttribute(
+    "dir",
+    RTL[String(lang || "").toLowerCase().split("-")[0]] ? "rtl" : "ltr"
+  );
 
   /** The sentence in the customer's language, with {names} filled in. */
   function t(key, vars) {

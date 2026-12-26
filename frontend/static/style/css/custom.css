@@ -6925,7 +6925,7 @@ tr.s-doc-purchase-row:hover td { background: rgba(9, 105, 218, 0.05); }
     transition: opacity .18s ease, transform .18s ease;
 }
 #v-pills-modules .module-card:hover::after { opacity: .8; transform: rotate(-45deg) translate(0, 0); }
-#v-pills-modules .module-desc { padding-right: 18px; }
+#v-pills-modules .module-desc { padding-inline-end: 18px; }
 #v-pills-modules .module-card.is-off { opacity: 0.7; }
 #v-pills-modules .module-card.is-off:hover { opacity: 1; }
 /* Hidden by the All / On / Off chip; search-miss is the search's own class. */

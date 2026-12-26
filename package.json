@@ -131,6 +131,8 @@
       "src/kitchen-screen.html",
       "api/src/kitchen-board/i18n.js",
       "api/src/kitchen-board/locales/*.json",
+      "api/src/routes/pair-i18n.js",
+      "api/src/routes/pair-locales/*.json",
       "src/handset-reachability.js",
       "src/sync-agent-manager.js",
       "src/asset-updater.js",

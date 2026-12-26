@@ -135,6 +135,7 @@ test('?lang=fa on the link turns the page Persian and remembers it', async () =>
   const window = open('https://shop.example/order/products.html?lang=fa');
   const { document } = window;
   assert.strictEqual(document.documentElement.lang, 'fa');
+  assert.strictEqual(document.documentElement.getAttribute('dir'), 'rtl');
   assert.strictEqual(document.getElementById('shop-name').textContent, 'منو');
   assert.strictEqual(document.getElementById('product-search').placeholder, 'جستجو در منو');
   assert.strictEqual(document.getElementById('top-cart').getAttribute('aria-label'), 'سفارش شما');

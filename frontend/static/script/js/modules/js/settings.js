@@ -7849,7 +7849,7 @@ PosnicPro.settings.openFeaturePage = function ($card) {
     PosnicPro.settings._fpCard = $card;
     $('#fp_icon').html($card.find('.module-ico').html() || '');
     $('#fp_title').text(title);
-    $('#fp_tagline').text(info.tagline || desc);
+    $('#fp_tagline').text(desc || info.tagline);
     var on = $main.is(':checked');
     $('#fp_master').prop('checked', on);
     $('#fp_state').text(on ? PosnicPro.i18n.t('lang_on', 'On') : PosnicPro.i18n.t('lang_off', 'Off'))
@@ -9547,7 +9547,9 @@ $(document).on('click', '.storefront-open', function (e) {
 $(document).on('click', '#open_pairing_screen', function (e) {
     e.preventDefault();
     var base = (typeof API_URL === 'string' && API_URL) || '/';
-    window.open(base.replace(/\/+$/, '') + '/pair', '_blank', 'noopener');
+    var lang = (PosnicPro.i18n && PosnicPro.i18n.code && PosnicPro.i18n.code()) || '';
+    var query = lang ? '?lang=' + encodeURIComponent(lang) : '';
+    window.open(base.replace(/\/+$/, '') + '/pair' + query, '_blank', 'noopener');
 });
 
 $(document).on('click', '#add_webshop_partner', function () {

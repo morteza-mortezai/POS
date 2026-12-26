@@ -90,6 +90,17 @@ test('the real interfaces are readable and never include a loopback', () => {
   }
 });
 
+test('the pairing page ships Persian copy and a display translator', () => {
+  const fs = require('node:fs');
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'api', 'src', 'routes', 'pair.routes.js'), 'utf8');
+  assert.match(routes, /pair-i18n\.js/, 'pair page does not load the display translator');
+  assert.match(routes, /data-fallback-lang/, 'pair page has no offline default language');
+  const fa = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '..', 'api', 'src', 'routes', 'pair-locales', 'fa.json'), 'utf8')
+  );
+  assert.ok(fa['Connect a phone to this shop'], 'Persian title missing for the pair page');
+});
+
 test('the page is reachable without a credential', () => {
   /* It carries an address, not a secret - the same thing the till's own
      address bar shows anyone standing at it. Requiring a login would mean a

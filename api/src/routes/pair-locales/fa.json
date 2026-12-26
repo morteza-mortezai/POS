@@ -1,0 +1,11 @@
+{
+  "Connect a phone to this shop": "تلفن را به این مغازه وصل کنید",
+  "Open Captain on the phone, choose ": "اپ کاپیتان را روی گوشی باز کنید، گزینه ",
+  "Scan the shop code": "کد مغازه را اسکن کنید",
+  ", and point it at the code below.": " را بزنید و دوربین را به کد پایین بگیرید.",
+  "This machine has no network address a phone could reach. Connect it to the shop Wi-Fi or to the network, then reload this page.": "این سیستم آدرسی در شبکه ندارد که گوشی بتواند به آن وصل شود. آن را به وای‌فای مغازه یا شبکه وصل کنید و این صفحه را دوباره بارگذاری کنید.",
+  "The phone must be on the same Wi-Fi as this till.": "گوشی باید روی همان وای‌فای این صندوق باشد.",
+  "The phone must be on the same Wi-Fi as this till, or have internet.": "گوشی باید روی همان وای‌فای این صندوق باشد یا به اینترنت دسترسی داشته باشد.",
+  "Leave this machine switched on while staff are taking orders.": "تا وقتی پرسنل سفارش می‌گیرند این سیستم را روشن نگه دارید.",
+  "Print this page and keep it by the till, so a new phone needs nothing typed.": "این صفحه را چاپ کنید و کنار صندوق بگذارید تا برای گوشی جدید چیزی لازم نباشد تایپ شود."
+}

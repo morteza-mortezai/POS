@@ -5161,6 +5161,9 @@ class ItemRepository extends BaseModel {
             currency_code: currencyLabel.currencyCode(
               branchDoc.currency_text || branchDoc.currency
             ),
+            currency_text: branchDoc.currency_text || branchDoc.currency || '',
+            currency_amount_unit: branchDoc.currency_amount_unit || '',
+            currency_digits: branchDoc.currency_digits ?? branchDoc.currencyDigits,
             /* "31 dishes" for a kitchen, "31 items" for a shop. */
             ...this._publicContact(branchDoc),
             kind: await this.shopKind(branchDoc),
@@ -6047,6 +6050,9 @@ class ItemRepository extends BaseModel {
             currency_code: currencyLabel.currencyCode(
               branchDoc.currency_text || branchDoc.currency
             ),
+            currency_text: branchDoc.currency_text || branchDoc.currency || '',
+            currency_amount_unit: branchDoc.currency_amount_unit || '',
+            currency_digits: branchDoc.currency_digits ?? branchDoc.currencyDigits,
             /* A restaurant or a shop; the page's words and questions follow. */
             ...this._publicContact(branchDoc),
             kind,

@@ -663,3 +663,53 @@
     float: left !important;
 }
 
+/* Features grid: switches have no label text — keep the track inside the control. */
+[dir="rtl"] #v-pills-modules .module-switch.custom-switch,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch {
+    padding-right: 0;
+    padding-left: 0;
+    width: 1.75rem;
+    min-height: calc(1rem + .25rem + 2px);
+}
+[dir="rtl"] #v-pills-modules .module-switch .custom-control-label::before,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch .custom-control-label::before {
+    right: 0;
+    left: 0;
+}
+[dir="rtl"] #v-pills-modules .module-switch .custom-control-label::after,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch .custom-control-label::after {
+    right: 2px;
+    left: auto;
+}
+[dir="rtl"] #v-pills-modules .module-switch .custom-control-input:checked ~ .custom-control-label::after,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+    -webkit-transform: translateX(-0.75rem);
+    transform: translateX(-0.75rem);
+}
+
+[dir="rtl"] #v-pills-modules .module-card::after {
+    right: auto;
+    left: 16px;
+    border-right: 0;
+    border-left: 2px solid var(--fg-accent, var(--theme-primary-color, #506fe4));
+    border-bottom: 2px solid var(--fg-accent, var(--theme-primary-color, #506fe4));
+    transform: rotate(45deg) translate(4px, 0);
+}
+[dir="rtl"] #v-pills-modules .module-card:hover::after {
+    opacity: .8;
+    transform: rotate(45deg) translate(0, 0);
+}
+[dir="rtl"] .module-card:not(.is-off) .module-title::after,
+[dir="rtl"] #v-pills-modules .module-card:not(.is-off) .module-title::after {
+    margin-left: 0;
+    margin-right: 8px;
+}
+[dir="rtl"] #v-pills-modules .fg-search > i {
+    left: auto;
+    right: 11px;
+}
+[dir="rtl"] #v-pills-modules .fg-search > input {
+    padding-right: 34px;
+    padding-left: 12px;
+}
+
