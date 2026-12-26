@@ -2485,18 +2485,21 @@ input:checked + .slider:before {
     column-gap: 12px;
 }
 .topbar .togglebar { justify-self: start; }
-.topbar .header-search-slot { justify-self: center; min-width: 0; }
+.topbar .header-search-slot { justify-self: stretch; min-width: 0; width: 100%; max-width: 400px; }
 .topbar .infobar { justify-self: end; }
 .header-search-slot {
     container-type: inline-size;
     display: flex;
     justify-content: center;
+    align-items: center;
 }
 .global-search-trigger {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    box-sizing: border-box;
     width: min(100%, 400px);
+    min-width: 36px;
     height: 36px;
     padding: 0 12px;
     border: 1px solid var(--theme-border-color, #c8d2e0);
@@ -2505,13 +2508,37 @@ input:checked + .slider:before {
     color: var(--theme-text-primary, #263859);
     white-space: nowrap;
     cursor: pointer;
+    flex-shrink: 0;
 }
 .global-search-trigger:hover, .global-search-trigger:focus-visible { border-color: var(--theme-primary-color, #506fe4); }
-.global-search-trigger kbd { margin-inline-start: auto; background: transparent; color: inherit; opacity: .75; }
-@container (max-width: 200px) { .global-search-trigger kbd { display: none; } }
-@container (max-width: 135px) {
+.global-search-trigger span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.global-search-trigger kbd { margin-inline-start: auto; flex-shrink: 0; background: transparent; color: inherit; opacity: .75; }
+@container (max-width: 300px) { .global-search-trigger kbd { display: none; } }
+@container (max-width: 160px) {
     .global-search-trigger span { display: none; }
-    .global-search-trigger { width: 36px; padding: 0; justify-content: center; }
+    .global-search-trigger {
+        width: 36px;
+        min-width: 36px;
+        max-width: 36px;
+        padding: 0;
+        justify-content: center;
+    }
+}
+@media (min-width: 768px) {
+    .topbar > .row > .align-self-center {
+        grid-template-columns: auto minmax(140px, 1fr) auto;
+    }
+    .topbar .header-search-slot {
+        min-width: 140px;
+        justify-self: center;
+        margin-inline: auto;
+    }
+    #posnic-header-search.global-search-trigger {
+        width: 100%;
+    }
+}
+@media (min-width: 768px) and (max-width: 1280px) {
+    #posnic-header-search.global-search-trigger kbd { display: none; }
 }
 #posnic-mobile-search { width: 36px; padding: 0; justify-content: center; }
 /* Keep the customer dialog's Save action clear until the dialog closes. */
