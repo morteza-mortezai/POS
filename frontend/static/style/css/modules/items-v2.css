@@ -41,6 +41,10 @@
 /* Toman and other suffix labels sit after the amount when reading RTL. */
 [dir="rtl"] #items_v2 .iv2-money{flex-direction:row-reverse}
 [dir="rtl"] #items_v2 .iv2-money input{text-align:right}
+/* Flex tab strip (unlike nav-justified table layout) must inherit RTL flow explicitly. */
+[dir="rtl"] #items_v2 .iv2-tabs{flex-direction:row;direction:rtl;width:100%}
+[dir="rtl"] #items_v2 .iv2-tabs button{text-align:right}
+[dir="rtl"] #items_v2 .iv2-tabs small{max-width:100%}
 #items_v2 .iv2-money .iv2-currency{unicode-bidi:isolate}
 #items_v2 .iv2-details summary{list-style:none;display:flex;align-items:center;gap:12px;padding:4px 0}
 #items_v2 .iv2-details summary:before{content:'+';font-size:20px;font-weight:400;color:var(--iv2-blue)}
@@ -79,7 +83,7 @@
 #items_v2 .iv2-tabs{display:flex;gap:4px;padding:16px 16px 0;border-bottom:1px solid var(--iv2-line);flex-wrap:wrap;background:var(--iv2-surface);border-radius:16px 16px 0 0}
 #items_v2 .iv2-tabs button{flex:1;min-width:100px;text-align:start;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;padding:12px;color:var(--iv2-muted);cursor:pointer;font:inherit;font-size:16px}
 #items_v2 .iv2-tabs button[aria-selected="true"]{color:var(--iv2-blue);border-bottom-color:var(--iv2-blue);background:var(--iv2-selected)}
-#items_v2 .iv2-tabs small{display:block;font-size:14px;margin-top:6px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#items_v2 .iv2-tabs small{display:block;font-size:14px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #items_v2 .iv2-tabs button:focus-visible{outline:2px solid var(--iv2-blue);outline-offset:-2px}
 #items_v2 .iv2-section-picker{display:none}
 #items_v2 .iv2-subheading{font-size:17px;margin:0 0 24px;font-weight:600}

@@ -299,7 +299,7 @@
         if (!el('selling-unit-rows')) {
             var unitsPanel = document.createElement('section');
             unitsPanel.style.gridColumn = '1 / -1';
-            unitsPanel.innerHTML = '<h4><lang class="lang_alternate_selling_units">Alternate selling units</lang></h4><p>Stock stays in the item unit above. Example: when stock is in metres, 1 ft = 0.3048 metres. Leave price blank to calculate it from the base price.</p><div id="iv2-selling-unit-rows"></div><button type="button" id="iv2-add-selling-unit" class="iv2-secondary"><lang class="lang_add_selling_unit">Add selling unit</lang></button>';
+            unitsPanel.innerHTML = '<h4><lang class="lang_alternate_selling_units">Alternate selling units</lang></h4><p><lang class="lang_iv2_alternate_selling_units_help">Stock stays in the item unit above. Example: when stock is in metres, 1 ft = 0.3048 metres. Leave price blank to calculate it from the base price.</lang></p><div id="iv2-selling-unit-rows"></div><button type="button" id="iv2-add-selling-unit" class="iv2-secondary"><lang class="lang_add_selling_unit">Add selling unit</lang></button>';
             el('unit').parentElement.insertAdjacentElement('afterend', unitsPanel);
             el('add-selling-unit').onclick = function () { addSellingUnit(); };
         }

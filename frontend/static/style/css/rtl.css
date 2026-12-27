@@ -218,6 +218,8 @@
 
 [dir="rtl"] .dropdown-menu { text-align: right; }
 [dir="rtl"] .dropdown-menu-right { right: auto; left: 0; }
+/* Master-detail dossier toolbars: align the menu to the toggle's end edge. */
+[dir="rtl"] .p-doc-toolbar .btn-group .dropdown-menu { right: 0; left: auto; }
 
 [dir="rtl"] .modal-header .close { margin: -1rem auto -1rem -1rem; }
 

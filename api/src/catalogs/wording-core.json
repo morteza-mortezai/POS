@@ -2392,6 +2392,7 @@
     "lang_itf": "ITF",
     "lang_itf14": "ITF14",
     "lang_iv2_add_details": "Add more details",
+    "lang_iv2_alternate_selling_units_help": "Stock stays in the item unit above. Example: when stock is in metres, 1 ft = 0.3048 metres. Leave price blank to calculate it from the base price.",
     "lang_iv2_another": "Create another",
     "lang_iv2_basics": "Basics",
     "lang_iv2_codes_variants": "Codes &amp; variants",

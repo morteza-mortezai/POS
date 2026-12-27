@@ -1895,6 +1895,7 @@
       "registeredKeys": [
         "lang_add_selling_unit",
         "lang_alternate_selling_units",
+        "lang_iv2_alternate_selling_units_help",
         "lang_automatic",
         "lang_could_not_load_the_list",
         "lang_cover_image",
