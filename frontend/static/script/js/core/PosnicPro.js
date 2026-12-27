@@ -1949,11 +1949,16 @@ PosnicPro = {
             PosnicPro.bellFeed._badge();
         },
         _ago: function (at) {
-            var s = Math.max(0, Math.round((Date.now() - at) / 1000));
-            if (s < 60) return 'just now';
-            var m = Math.round(s / 60);
-            if (m < 60) return m + ' min ago';
-            return Math.round(m / 60) + ' h ago';
+            var i18n = PosnicPro.i18n;
+            var mins = Math.max(0, Math.floor((Date.now() - at) / 60000));
+            if (mins < 1) return i18n.t('lang_just_now', 'just now');
+            if (mins === 1) return i18n.t('lang_a_minute_ago', '1 minute ago');
+            if (mins < 60) {
+                return i18n.t('lang_kot_table_elapsed_minutes', '{0} min ago').replace('{0}', String(mins));
+            }
+            var hours = Math.floor(mins / 60);
+            if (hours === 1) return i18n.t('lang_an_hour_ago', '1 hour ago');
+            return String(hours) + ' ' + i18n.t('lang_hours_ago', 'hours ago');
         },
         _paint: function () {
             var list = document.getElementById('bell_feed_list');
@@ -5102,6 +5107,29 @@ PosnicPro.syncIntlTelPadding = function (el) {
     el.style.paddingRight = '';
 };
 
+PosnicPro.wireIntlTelRtlPadding = function (el, instance) {
+    if (!el || !PosnicPro.i18n.rtl()) { return; }
+    if (el.dataset.posnicIntlRtlPadding) { return; }
+    el.dataset.posnicIntlRtlPadding = '1';
+    var sync = function () { PosnicPro.syncIntlTelPadding(el); };
+    el.addEventListener('countrychange', sync);
+    if (instance && !instance.__posnicRtlPaddingWrap) {
+        instance.__posnicRtlPaddingWrap = true;
+        ['setCountry', 'setNumber'].forEach(function (name) {
+            var orig = instance[name];
+            if (typeof orig !== 'function') { return; }
+            instance[name] = function () {
+                var out = orig.apply(this, arguments);
+                sync();
+                return out;
+            };
+        });
+    }
+    sync();
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 0); };
+    raf(sync);
+};
+
 PosnicPro.lazyPhoneInput = function (selector, target, prop, opts) {
     var made = null;
     function build() {
@@ -5111,7 +5139,7 @@ PosnicPro.lazyPhoneInput = function (selector, target, prop, opts) {
         try {
             var existing = window.intlTelInputGlobals && window.intlTelInputGlobals.getInstance(el);
             made = existing || window.intlTelInput(el, opts || {});
-            PosnicPro.syncIntlTelPadding(el);
+            PosnicPro.wireIntlTelRtlPadding(el, made);
         } catch (e) { return null; }
         return made;
     }
@@ -5746,10 +5774,18 @@ PosnicPro.i18n = {
             if (PosnicPro.dashboard && PosnicPro.dashboard.greeting) PosnicPro.dashboard.greeting();
             if (PosnicPro.wording) PosnicPro.wording.refresh();
             if (PosnicPro.dates && PosnicPro.dates.refreshUi) PosnicPro.dates.refreshUi();
+            if (PosnicPro.listFilter && PosnicPro.listFilter.refreshHints) PosnicPro.listFilter.refreshHints();
+            if (PosnicPro.bellFeed) PosnicPro.bellFeed._paint();
+            if (PosnicPro.stocklogs && PosnicPro.stocklogs.viewLowStockDashboard) {
+                PosnicPro.stocklogs.viewLowStockDashboard();
+            }
         });
     }
 };
-PosnicPro.i18n.load().then(function () { PosnicPro.i18n.apply(); });
+PosnicPro.i18n.load().then(function () {
+    PosnicPro.i18n.apply();
+    if (PosnicPro.listFilter && PosnicPro.listFilter.refreshHints) PosnicPro.listFilter.refreshHints();
+});
 /*
  * First run.
  *

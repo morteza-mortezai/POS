@@ -411,7 +411,7 @@ PosnicPro.stocklogs = {
                         .text(PosnicPro.textOverflowEllipsis(val.name, 30, true))
                         .appendTo($body);
                     $('<p><span class="timing"></span></p>')
-                        .find('.timing').text(val.date).end()
+                        .find('.timing').text(PosnicPro.convertDate(val.created_date || val.date)).end()
                         .appendTo($body);
                     $('#list_lowstock_name').append($item);
                 });

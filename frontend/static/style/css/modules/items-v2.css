@@ -81,7 +81,7 @@
 #items_v2 input,#items_v2 textarea,#items_v2 select{scroll-margin-bottom:110px}
 @media(max-width:600px){#items_v2 .iv2-translations .item-language-sidebar{padding-right:0;border-right:0}#items_v2 #iv2-item_translation_chips{flex-direction:row;flex-wrap:wrap}}
 #items_v2 .iv2-tabs{display:flex;gap:4px;padding:6px 8px 0;border-bottom:1px solid var(--iv2-line);flex-wrap:wrap;background:var(--iv2-surface);border-radius:16px 16px 0 0}
-#items_v2 .iv2-tabs button{flex:1;min-width:100px;text-align:left;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;padding:8px;min-height:44px;color:var(--iv2-muted);cursor:pointer;font:inherit;font-size:15px}
+#items_v2 .iv2-tabs button{flex:0 0 auto;width:auto;min-width:0;text-align:left;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;padding:8px 10px;min-height:44px;color:var(--iv2-muted);cursor:pointer;font:inherit;font-size:15px;white-space:nowrap}
 #items_v2 .iv2-tabs button[aria-selected="true"]{color:var(--iv2-blue);border-bottom-color:var(--iv2-blue);background:var(--iv2-selected)}
 #items_v2 .iv2-tabs small{display:block;font-size:14px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #items_v2 .iv2-tabs button:focus-visible{outline:2px solid var(--iv2-blue);outline-offset:-2px}

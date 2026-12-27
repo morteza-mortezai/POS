@@ -242,6 +242,13 @@
 [dir="rtl"] .text-left { text-align: right !important; }
 [dir="rtl"] .text-right { text-align: left !important; }
 
+[dir="rtl"] .lf-search-bar {
+    direction: rtl;
+}
+[dir="rtl"] .lf-search-bar .lf-search input.lf-q {
+    text-align: right;
+}
+
 [dir="rtl"] .float-left,
 [dir="rtl"] .pull-left { float: right !important; }
 [dir="rtl"] .float-right,
@@ -275,6 +282,15 @@
 
 [dir="rtl"] .dropdown-menu { text-align: right; }
 [dir="rtl"] .dropdown-menu-right { right: auto; left: 0; }
+
+[dir="rtl"] .notifybar .action-icon {
+    margin-right: 0;
+    margin-inline-end: 15px;
+}
+[dir="rtl"] .bellfeed-time,
+[dir="rtl"] .notifybar .timing {
+    unicode-bidi: plaintext;
+}
 
 /* List footers: previous/next track reading direction; mixed page text stays readable. */
 [dir="rtl"] .q-pager {
@@ -368,7 +384,14 @@
 [dir="rtl"] #receiving_print th.text-center {
     text-align: center !important;
 }
-[dir="rtl"] #receiving_print td.add_circle .input-group {
+/* Qty steppers use Bootstrap prepend/append; keep a stable LTR control strip
+   (minus | qty | plus) centered in the cell so RTL document flow does not flip
+   button order or rounded joins, including optional pack-conversion append. */
+[dir="rtl"] #receiving_add td.add_circle .input-group,
+[dir="rtl"] #receiving_print td.add_circle .input-group,
+[dir="rtl"] #sales_new_items_table td.add_circle .input-group,
+[dir="rtl"] #sales_return_items_table td.add_circle .input-group {
+    direction: ltr;
     margin-inline: auto;
 }
 
@@ -785,4 +808,21 @@
 [dir="rtl"] #feature_intro_modal .first-run-switch .custom-control-input:checked ~ .custom-control-label::after {
     -webkit-transform: translateX(-0.75rem);
     transform: translateX(-0.75rem);
+}
+
+/* Settings → Print (document-print-settings) */
+[dir="rtl"] #document-print-settings [data-advanced]>summary::after {
+    border-right: 0;
+    border-left: 2px solid;
+    transform: rotate(-45deg);
+}
+
+[dir="rtl"] #document-print-settings [data-advanced][open]>summary::after {
+    transform: rotate(-225deg);
+}
+
+[dir="rtl"] #document-print-settings .receipt-actions [data-reset-print],
+[dir="rtl"] #document-print-settings .purchase-actions [data-reset-print] {
+    margin-inline-end: 0;
+    margin-inline-start: auto;
 }

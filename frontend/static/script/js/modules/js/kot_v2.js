@@ -110,6 +110,11 @@
         ...editLineNoteTemplates,
         { key: 'lang_kot_note_no_ice', fallback: 'No ice' },
     ];
+    const discountReasonTemplates = [
+        { key: 'lang_kot_discount_reason_manager_approved', fallback: 'Manager approved' },
+        { key: 'lang_kot_discount_reason_customer_loyalty', fallback: 'Customer loyalty' },
+        { key: 'lang_kot_discount_reason_service_delay', fallback: 'Service delay' },
+    ];
     const addToRoundLabel = () => P.i18n.t('lang_kot_v2_add_to_round', 'Add to round');
     const templates = (values, name) =>
         '<div class="kv2-templates">' +
@@ -190,16 +195,20 @@
             }, 2000);
         }
     }
-    function dialog(title, body, save, label = 'Save', context = state.draft || state.sale) {
+    function dialog(title, body, save, label, context = state.draft || state.sale) {
+        const saveLabel = label !== undefined ? label : P.i18n.t('lang_save_title', 'Save');
         const d = document.createElement('dialog');
         d.className = 'kv2-dialog';
-        d.innerHTML = `<form><header><h3>${esc(title)}</h3><button type="button" data-close aria-label="Close" data-t-aria-label="lang_close_title">×</button></header><section>${body}</section><p role="alert"></p><footer><button type="button" data-close><lang class="lang_cancel_title">Cancel</lang></button><button class="primary" type="submit">${esc(label)}</button></footer></form>`;
+        const pageDir = document.documentElement.getAttribute('dir');
+        if (pageDir) d.setAttribute('dir', pageDir);
+        d.innerHTML = `<form><header><h3>${esc(title)}</h3><button type="button" data-close aria-label="Close" data-t-aria-label="lang_close_title">×</button></header><section>${body}</section><p role="alert"></p><footer><button type="button" data-close><lang class="lang_cancel_title">Cancel</lang></button><button class="primary" type="submit">${esc(saveLabel)}</button></footer></form>`;
         if (context) {
             const caption = document.createElement('small'); caption.className = 'kv2-action-context';
             caption.textContent = /^take[\s_-]*away$/i.test(context.dineType || context.dine_type || '') ? P.i18n.t('lang_takeaway', 'Takeaway') + ' ' + (context.takeaway_number || context.token_id || '') : P.i18n.t('lang_table', 'Table') + ' ' + (context.table || context.table_number || '—');
             d.querySelector('header h3').append(caption);
         }
         document.body.append(d);
+        if (P.i18n.apply) P.i18n.apply(d);
         let saving = false;
         d.addEventListener('click', (e) => {
             const b = e.target.closest('[data-template]');
@@ -1262,12 +1271,12 @@ default: return text; } };
         const s = state.sale;
         const discountType = Number(s.extra_discount) > 0 ? (s.extra_discount_type || 'amount') : 'percent';
         dialog(
-            'Discount',
-            `<label>Type<select name="type"><option value="percent" data-t="lang_percentages" ${discountType === 'percent' ? 'selected' : ''}>Percentage</option><option value="amount" data-t="lang_amount_title" ${discountType === 'amount' ? 'selected' : ''}>Amount</option></select></label><label>Discount<input name="amount" type="number" min="0" step="0.01" required value="${esc(s.extra_discount || 0)}"></label><label>Reason<textarea name="reason" maxlength="200" required>${esc(s.discount_description || '')}</textarea></label>` +
-                templates(['Manager approved', 'Customer loyalty', 'Service delay'], 'reason'),
+            P.i18n.t('lang_apply_discount', 'Apply Discount'),
+            `<label><lang class="lang_discounttype_title">Discount Type</lang><select name="type"><option value="percent" data-t="lang_percentage" ${discountType === 'percent' ? 'selected' : ''}>Percentage (%)</option><option value="amount" data-t="lang_fixed_amount" ${discountType === 'amount' ? 'selected' : ''}>Fixed Amount</option></select></label><label><lang class="lang_discountvalue_title">Discount Value</lang><input name="amount" type="number" min="0" step="0.01" required value="${esc(s.extra_discount || 0)}"></label><label><lang class="lang_description_title">Description</lang><textarea name="reason" maxlength="200" required>${esc(s.discount_description || '')}</textarea></label>` +
+                templates(discountReasonTemplates, 'reason'),
             async (f) => {
                 if (f.get('type') === 'percent' && Number(f.get('amount')) > 100)
-                    throw new Error('Percentage cannot exceed 100.');
+                    throw new Error(P.i18n.t('lang_kot_discount_percent_max', 'Percentage cannot exceed 100.'));
                 await api('post', 'sales/updateOrder', {
                     ...P.kotWorkspace.editPayload(
                         s,
@@ -1498,10 +1507,23 @@ default: return text; } };
                 d.id = 'kv2-actions-menu';
                 d.className = 'kv2-actions-menu';
                 d.setAttribute('popover', 'auto');
-                d.innerHTML = '<section aria-label="Actions" data-t-aria-label="lang_action_title">' +
-                    '<strong class="kv2-action-context">' + esc(s.dine_type === 'Take away' ? P.i18n.t('lang_takeaway', 'Takeaway') : P.i18n.t('lang_table', 'Table') + ' ' + s.table_number) + '</strong>' + button('Order details', 'details') + button('Guests', 'guests') +
-                    button('Hand over', 'handover') + button('Transfer items', 'transfer') +
-                    button('Cancel order', 'cancel', 'class="kv2-danger"') + '</section>';
+                d.innerHTML =
+                    '<section aria-label="' +
+                    esc(P.i18n.t('lang_action_title', 'Actions')) +
+                    '">' +
+                    '<strong class="kv2-action-context">' +
+                    esc(
+                        s.dine_type === 'Take away'
+                            ? P.i18n.t('lang_takeaway', 'Takeaway')
+                            : P.i18n.t('lang_table', 'Table') + ' ' + s.table_number,
+                    ) +
+                    '</strong>' +
+                    button(P.i18n.t('lang_kot_workspace_details', 'Order details'), 'details') +
+                    button(P.i18n.t('lang_kot_workspace_guests', 'Guests'), 'guests') +
+                    button(P.i18n.t('lang_kot_workspace_handover', 'Hand over order'), 'handover') +
+                    button(P.i18n.t('lang_kot_workspace_transfer', 'Transfer items'), 'transfer') +
+                    button(P.i18n.t('lang_cancel_order', 'Cancel order'), 'cancel', 'class="kv2-danger"') +
+                    '</section>';
                 b.setAttribute('aria-expanded', 'true');
                 d.close = () => { b.setAttribute('aria-expanded', 'false'); d.remove(); };
                 document.body.append(d);
@@ -1527,10 +1549,11 @@ default: return text; } };
                         else if (v.dataset.action === 'guests') await P.kotWorkspace.covers(s._id);
                         else if (v.dataset.action === 'handover') await P.kotWorkspace.handover(s._id);
                         else if (v.dataset.action === 'split') await P.kotWorkspace.split(paymentTable(s));
-                        else
+                        else {
+                            const cancelTitle = P.i18n.t('lang_cancel_order', 'Cancel order');
                             dialog(
-                                'Cancel order',
-                                '<label>Reason<textarea name="reason" maxlength="200" required></textarea></label>' +
+                                cancelTitle,
+                                '<label><lang class="lang_reason_required">Reason (required)</lang><textarea name="reason" maxlength="200" required></textarea></label>' +
                                     templates(cancellationReasons, 'reason'),
                                 async (f, modal) => {
                                     await api('post', 'sales/updateOrder', {
@@ -1545,8 +1568,9 @@ default: return text; } };
                                     P.restaurantFeedback?.play('cancelled');
                                     await refresh();
                                 },
-                                'Cancel order',
+                                cancelTitle,
                             );
+                        }
                     });
                 };
             }

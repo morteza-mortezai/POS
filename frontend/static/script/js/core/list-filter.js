@@ -595,6 +595,17 @@ PosnicPro.listFilter = {
         input.attr({placeholder:hint,title:detail});
     };
 
+    LF.refreshHints = function () {
+        Object.keys(LF._mounted).forEach(function (key) {
+            var panel = $(LF._mounted[key].cfg.container);
+            if (!panel.length) return;
+            panel.find('.lf-q').each(function () {
+                var inline = !panel.find('dialog[open]').length;
+                LF.queryHint($(this), key, inline);
+            });
+        });
+    };
+
     LF.searchBar = function (host, button, title) {
         var bar = $('<div class="lf-search-bar">').appendTo(host);
         $('<i class="feather icon-search" aria-hidden="true">').appendTo(bar);

@@ -88,6 +88,11 @@
         if (kind === 'service') return P.i18n.t('lang_iv2_service_name', 'Service name');
         return P.i18n.t('lang_item_name', 'Item name');
     }
+    function kindPageTitle(kind, editing) {
+        if (kind === 'dish') return editing ? P.i18n.t('lang_edit_dish', 'Edit dish') : P.i18n.t('lang_create_dish', 'Create dish');
+        if (kind === 'service') return editing ? P.i18n.t('lang_edit_service', 'Edit service') : P.i18n.t('lang_create_service', 'Create service');
+        return editing ? P.i18n.t('lang_edit_item', 'Edit item') : P.i18n.t('lang_create_item', 'Create item');
+    }
     var previewTimer, previewKey = '', previewSequence = 0;
     function pricePreview(f, details) {
         var params = { price: Number(f.price), tax: details.hsn ? details.tax : Number(f.taxRate), tax_type: f.taxType,
@@ -137,7 +142,7 @@
         show('iv2-copy-notice', !!copySource && !saved);
         text('iv2-copy-notice', P.i18n.t('lang_iv2_copy_notice', 'Copy of {name}. This is a new, unsaved item. The original item will not change.').replace('{name}', copySource));
         var noun = f.kind === 'dish' ? 'dish' : f.kind === 'service' ? 'service' : 'item';
-        text('iv2-title', copySource ? P.i18n.t('lang_iv2_create_copy', 'Create a copy') : (editing ? PosnicPro.i18n.t('lang_edit_title', 'Edit') : PosnicPro.i18n.t('lang_po_create', 'Create')).trim() + ' ' + noun);
+        text('iv2-title', copySource ? P.i18n.t('lang_iv2_create_copy', 'Create a copy') : kindPageTitle(f.kind, editing));
         text('iv2-name-label', kindNameLabel(f.kind));
         document.getElementById('iv2-price').placeholder = P.formatMoneyAmount(0);
         document.querySelector('#items_v2 .iv2-heading p').textContent = editing ? P.i18n.t('lang_iv2_edit_hint', 'Add details to your saved item, then save your changes.') : P.i18n.t('lang_start_with_a_name_we_ll_help_you_get_it_re', 'Start with a name. We’ll help you get it ready to sell.');

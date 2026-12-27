@@ -15,10 +15,16 @@
         },
         load: function () {
             if (!$('#inventory_approval_settings').length) {
-                var panel = $('<div id="inventory_approval_settings" class="card mt-3"><div class="card-body"><h5><lang class="lang_mobile_inventory">Mobile inventory</lang></h5><p>Staff with item write permission confirm directly by default. Require manager approval for selected mobile inventory actions:</p></div></div>');
-                $('<label class="d-block"><input type="checkbox" id="mobile_inventory_enabled"> Enable mobile inventory</label>').appendTo(panel.find('.card-body'));
-                ['count','receive','damage','loss'].forEach(function (mode) { $('<label class="mr-3">').append($('<input type="checkbox" class="inventory-approval-mode">').val(mode)).append(document.createTextNode(' ' + mode)).appendTo(panel.find('.card-body')); });
-                $('<button type="button" class="btn btn-primary d-block mt-3" id="inventory_approval_save"><lang class="lang_save_inventory_policy">Save inventory policy</lang></button>').appendTo(panel.find('.card-body'));
+                var panel = $('<div id="inventory_approval_settings" class="card mt-3"><div class="card-body"><h5><lang class="lang_mobile_inventory">Mobile inventory</lang></h5><p><lang class="lang_mobile_inventory_approval_help">Staff with item write permission confirm directly by default. Require manager approval for selected mobile inventory actions:</lang></p></div></div>');
+                var body = panel.find('.card-body');
+                $('<label class="d-block">').append($('<input type="checkbox" id="mobile_inventory_enabled">')).append(document.createTextNode(' ')).append($('<lang class="lang_enable_mobile_inventory">Enable mobile inventory</lang>')).appendTo(body);
+                var modeLang = { count: ['lang_stock_counts', 'Stock counts'], receive: ['lang_receive', 'Receive'], damage: ['lang_damage', 'Damage'], loss: ['lang_loss', 'Loss'] };
+                var modes = $('<div class="inventory-approval-modes d-flex flex-wrap mt-2" role="group">').appendTo(body);
+                ['count', 'receive', 'damage', 'loss'].forEach(function (mode) {
+                    var pair = modeLang[mode];
+                    $('<label class="mr-3 mb-2">').append($('<input type="checkbox" class="inventory-approval-mode">').val(mode)).append(document.createTextNode(' ')).append($('<lang>').attr('class', pair[0]).text(pair[1])).appendTo(modes);
+                });
+                $('<button type="button" class="btn btn-primary d-block mt-3" id="inventory_approval_save"><lang class="lang_save_inventory_policy">Save inventory policy</lang></button>').appendTo(body);
                 panel.appendTo('#mobile_inventory_settings');
             }
             PosnicPro.get('mobile/v1/inventory/policy', function (r) {

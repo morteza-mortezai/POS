@@ -38,6 +38,13 @@ PosnicPro.receivings = {
         }
     },
     entryMode: 'receive',
+    fieldDateValue: function () {
+        var $field = $('#receiving_add_date');
+        if (PosnicPro.dates && typeof PosnicPro.dates.fieldApiValue === 'function') {
+            return PosnicPro.dates.fieldApiValue($field);
+        }
+        return $field.val();
+    },
     configureEntry: function (mode) {
         this.entryMode = mode;
         var isNew = mode === 'receive' || mode === 'order';
@@ -986,7 +993,7 @@ PosnicPro.receivings = {
             var params = {
                 url: 'receivings',
                 data: JSON.stringify({
-                    date: $('#receiving_add_date').val(),
+                    date: PosnicPro.receivings.fieldDateValue(),
                     supplier_id: $('#receiving_add_supplier_id').val(),
                     supplier_name: $('#receiving_add_supplier_name').val(),
                     supplier_address: $('#receiving_add_supplier_address').val(),
@@ -1266,7 +1273,7 @@ PosnicPro.receivings = {
             }
 
             var data = {
-                date: $('#receiving_add_date').val(),
+                date: PosnicPro.receivings.fieldDateValue(),
                 receiving_total: $('#receiving_total').val(),
                 supplier_id: $('#receiving_add_supplier_id').val(),
                 supplier_name: $('#receiving_add_supplier_name').val(),
@@ -1819,7 +1826,6 @@ $(document).ready(function () {
         rules: {
             receiving_add_date: {
                 required: true,
-                date: true,
                 commonDate: true
             },
             receiving_add_supplier_name: {
@@ -1843,7 +1849,11 @@ $(document).ready(function () {
         }
     });
     jQuery.validator.addMethod("commonDate", function (value, element) {
-        return this.optional(element) || moment(value, 'YYYY/MM/DD LT').isValid();
+        if (this.optional(element)) return true;
+        if (PosnicPro.dates && typeof PosnicPro.dates.isValidCommonDateField === 'function') {
+            return PosnicPro.dates.isValidCommonDateField($(element));
+        }
+        return moment(value, ['YYYY/MM/DD hh:mm A', 'YYYY/MM/DD LT'], true).isValid();
     }, "Use the date format");
 });
 $("#receiving_add").submit(function (event) {

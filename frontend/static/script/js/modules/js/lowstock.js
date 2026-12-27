@@ -37,8 +37,9 @@ PosnicPro.lowstockitems = {
         var self = PosnicPro.lowstockitems;
         var r = (self._lastRows || []).filter(function (x) { return String(x._id) === String(id); })[0];
         var esc = function (t) { return $('<span>').text(t == null ? '' : t).html(); };
+        var restockLabel = PosnicPro.i18n.t('lang_restock', 'Restock');
         var actions = '<button type="button" class="btn btn-sm btn-primary-rgba ls-restock" data-id="' + esc(id) + '">'
-            + '<i class="feather icon-plus mr-1"></i>Restock</button>';
+            + '<i class="feather icon-plus mr-1"></i>' + esc(restockLabel) + '</button>';
         if (r) {
             PosnicPro.listDoc.open({ key: 'lowstockitems', id: id, title: r.name, actions: actions, body: self._docBody(r) });
             PosnicPro.ACLForModule('receiving');
@@ -102,6 +103,7 @@ PosnicPro.lowstockitems = {
             button: '#lowstockitems_filter_btn',
             dateField: PosnicPro.i18n.t('lang_created_date', 'Created date'),
             searchPlaceholder: PosnicPro.i18n.t('lang_search_item_sku_supplier_or_category', 'Search item, SKU, supplier or category'),
+            inlineSearchHint: PosnicPro.i18n.t('lang_inline_search_lowstockitems', 'Search low stock'),
             searchFields: [
                 { value: 'all', label: PosnicPro.i18n.t('lang_all_fields', 'All fields') },
                 { value: 'name', label: PosnicPro.i18n.t('lang_newitem_title', 'Item') },
@@ -141,7 +143,7 @@ PosnicPro.lowstockitems = {
             var html = '<div class="table-responsive"><table class="table table-borderless">'
                 + '<thead><tr><th style="width:44px;"></th><th><lang class="lang_newitem_title">Item</lang></th><th class="ls-col-sku"><lang class="lang_sku_title">SKU</lang></th>'
                 + '<th class="ls-col-supplier"><lang class="lang_newsupplier_title">Supplier</lang></th><th class="ls-col-category"><lang class="lang_newcategory_title">Category</lang></th>'
-                + '<th class="text-right"><lang class="lang_left">Left</lang></th><th style="width:110px;"></th></tr></thead><tbody>';
+                + '<th class="text-right">' + esc(PosnicPro.i18n.t('lang_left_in_stock', 'Left in stock')) + '</th><th style="width:110px;"></th></tr></thead><tbody>';
             list.forEach(function (r) {
                 var img = (r.image && r.image !== 'item.svg') ? r.image : 'static/images/default/item.svg';
                 html += '<tr class="md-row lowstockitems-row highlight-select'
@@ -151,9 +153,9 @@ PosnicPro.lowstockitems = {
                     + '<td class="ls-col-sku q-muted">' + esc(r.itemid || '-') + '</td>'
                     + '<td class="ls-col-supplier">' + esc(r.supplier_name || '-') + '</td>'
                     + '<td class="ls-col-category">' + esc(r.category_name || '-') + '</td>'
-                    + '<td class="text-right"><span class="rs-pill unpaid">' + esc(r.available_quantity) + ' left</span></td>'
+                    + '<td class="text-right"><span class="rs-pill unpaid">' + esc(PosnicPro.i18n.t('lang_n_qty_left', '{n} left').replace('{n}', r.available_quantity)) + '</span></td>'
                     + '<td class="text-right"><button type="button" class="btn btn-sm btn-primary-rgba ls-restock" data-id="' + esc(r._id) + '">'
-                    + '<i class="feather icon-plus mr-1"></i>Restock</button></td>'
+                    + '<i class="feather icon-plus mr-1"></i>' + esc(PosnicPro.i18n.t('lang_restock', 'Restock')) + '</button></td>'
                     + '</tr>';
             });
             html += '</tbody></table></div>';

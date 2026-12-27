@@ -1,4 +1,23 @@
 PosnicPro.sales.view = {
+    paymentStatusLabel: function (status) {
+        var raw = (status === undefined || status === null) ? 'Paid' : String(status).trim();
+        if (!raw) {
+            raw = 'Paid';
+        }
+        if (/partial/i.test(raw)) {
+            return PosnicPro.i18n.t('lang_partially_paid_2', 'Partially paid');
+        }
+        if (/^unpaid$/i.test(raw)) {
+            return PosnicPro.i18n.t('lang_unpaid', 'Unpaid');
+        }
+        if (/^(cancel|cancelled|canceled)$/i.test(raw)) {
+            return PosnicPro.i18n.t('lang_cancelled', 'Cancelled');
+        }
+        if (/^paid$/i.test(raw)) {
+            return PosnicPro.i18n.t('lang_paid', 'Paid');
+        }
+        return raw;
+    },
     renderOrderEvidence: function (data) {
         $('#sale-origin-details').remove();
         var origin = data.origin || data.client;
@@ -8,8 +27,16 @@ PosnicPro.sales.view = {
             var evidence = $('<section id="sale-origin-details" class="border rounded p-3 my-3 d-print-none"></section>');
             evidence.append($('<h6></h6>').text(PosnicPro.i18n.t('lang_order_reference', 'Order reference')));
             if (origin) {
-                [['Ordered by',origin.actor_name || origin.staff_name || data.created_by],['Source',origin.source || origin.app],['Time',origin.at],['IP address',origin.ip],['Device',origin.device_model || origin.device_id],['Browser / app',origin.user_agent]].forEach(function(pair){
-                    if(pair[1]) evidence.append($('<p class="mb-1"></p>').text(pair[0]+': '+pair[1]));
+                var originLabel = function (key, fallback) { return PosnicPro.i18n.t(key, fallback); };
+                [[originLabel('lang_ordered_by', 'Ordered by'), origin.actor_name || origin.staff_name || data.created_by],
+                [originLabel('lang_source', 'Source'), origin.source || origin.app],
+                [originLabel('lang_time', 'Time'), origin.at],
+                [originLabel('lang_ip_address', 'IP address'), origin.ip],
+                [originLabel('lang_device', 'Device'), origin.device_model || origin.device_id],
+                [originLabel('lang_browser', 'Browser / app'), origin.user_agent]].forEach(function (pair) {
+                    if (pair[1]) {
+                        evidence.append($('<p class="mb-1"></p>').text(pair[0] + ': ' + pair[1]));
+                    }
                 });
             }
             photos.forEach(function(reference,index){
@@ -102,21 +129,24 @@ PosnicPro.sales.view = {
         var paymentRows = PosnicSalePayments.rows(data);
         var paymentCurrency = PosnicPro.local.get('currencySign') || '';
         var escapePayment = function (value) { return $('<span>').text(value).html(); };
+        var paymentMethodLabel = PosnicPro.sales && PosnicPro.sales.paymentMethodLabel
+            ? function (method) { return PosnicPro.sales.paymentMethodLabel(method); }
+            : function (method) { return method; };
         $('#sale_view_payment_mode').html(paymentRows.length
             ? '<table class="table table-borderless table-sm mb-0" style="width:auto"><tbody>' + paymentRows.map(function (row) {
-                return '<tr><td>' + escapePayment(row.method) + '</td><td class="text-right" style="white-space:nowrap">' + escapePayment(paymentCurrency) + ' ' + PosnicPro.formatMoneyAmount(row.amount) + '</td></tr>';
-            }).join('') + '</tbody></table>' : escapePayment(data.payment_mode || ''));
+                return '<tr><td>' + escapePayment(paymentMethodLabel(row.method)) + '</td><td class="text-right" style="white-space:nowrap"><span class="number" dir="ltr">' + escapePayment(paymentCurrency) + ' ' + PosnicPro.formatMoneyAmount(row.amount) + '</span></td></tr>';
+            }).join('') + '</tbody></table>' : escapePayment(paymentMethodLabel(data.payment_mode || '')));
 
         // When table order is disabled, hide table/order-type details in the view modal
         var tableOptionsEnabled = (PosnicPro.local.get('table_options') === 'enable');
         if (!tableOptionsEnabled) {
             $('.sale_view_table_number, .sale_view_dine_type').hide();
         }
+        var paymentStatusText = PosnicPro.sales.view.paymentStatusLabel(data.payment_status);
         (typeof (data.payment_status) === "undefined" || data.payment_status === null || data.payment_status === 'Paid') ? $('#sale_view_payment_status').addClass('badge badge-success-inverse') : $('#sale_view_payment_status').addClass('badge badge-warning-inverse');
-        $('#payment_status').text(data.payment_status);
+        $('#sale_view_payment_status').text(paymentStatusText);
+        $('#payment_status').text(paymentStatusText);
         (typeof (data.payment_status) === "undefined" || data.payment_status === null || data.payment_status === 'Paid') ? $('#payment_status').addClass('badge badge-success-inverse') : $('#payment_status').addClass('badge badge-warning-inverse');
-
-        $('#salestitleText').html(data.sale_process + ' Details');
         $('.sales_id_print').val(id);
 
         var updateDate = PosnicPro.convertDate(data.date);
@@ -166,11 +196,11 @@ PosnicPro.sales.view = {
             var rowHTMLLine = ' <tr> ' +
                 '<td>' + (i + 1) + '</td>' +
                 '<td width="30%">' + data.items[i].item_name + '</td>' +
-                '<td>' + currency + '&nbsp;<span class="number">' + price + '</span> </td>' +
+                '<td><span class="number" dir="ltr">' + currency + '&nbsp;' + price + '</span> </td>' +
                 '<td>' + PosnicPro.formatQuantity(data.items[i].item_quantity, item_unit) + ' ' + item_unit + '</td>' +
                 '<td>' + discount_percentage + '</td>' +
                 '<td>' + tax_percentage + '</td>' +
-                '<td class="text-right">' + currency + '&nbsp;<span class="number">' + data.items[i].total_amount + '</span> </td>' +
+                '<td class="text-right"><span class="number" dir="ltr">' + currency + '&nbsp;' + data.items[i].total_amount + '</span> </td>' +
                 '</tr>';
 
             $('#viewsale_edit_print_view tbody').append(rowHTMLLine);
@@ -395,7 +425,7 @@ PosnicPro.sales.view = {
                 var body = '<tbody><tr id="return_col"> ' +
                     '<td></td>' +
                     '<td width="30%">' + val.item_name + '</td>' +
-                    '<td>' + currency + '&nbsp;<span class="number">' + price + '</span> </td>' +
+                    '<td><span class="number" dir="ltr">' + currency + '&nbsp;' + price + '</span> </td>' +
                     '<td>' + PosnicPro.formatQuantity(val.item_quantity, item_unit) + ' ' + item_unit + '</td>' +
                     '<td>' + returndiscount_percentage + '</td>' +
                     '<td>' + tax_percentage + '</td>' +
@@ -1274,7 +1304,7 @@ PosnicPro.sales.view = {
                     $('.print-payment-status-hide').hide();
                     $('.print-payment-balance').html(currency + '&nbsp;' + data.partial_balance.toFixed(moneyDigits));
                     $('.print-payment-pending').html(currency + '&nbsp;' + data.payment_pending.toFixed(moneyDigits));
-                    $('.print-payment-status').html(data.payment_status);
+                    $('.print-payment-status').html(PosnicPro.sales.view.paymentStatusLabel(data.payment_status));
 
                     // Thermal (non-A4) receipts: show compact Payments/Credits and Balance Due
                     // rows in the footer, mirroring the A4 invoice behaviour.
@@ -1530,7 +1560,7 @@ PosnicPro.sales.view = {
                 $('.thermal-payment-status-row').remove();
 
                 // Resolve status text once and keep underlying span updated for all layouts
-                var statusText = paymentStatus || 'Paid';
+                var statusText = PosnicPro.sales.view.paymentStatusLabel(paymentStatus || 'Paid');
                 if (isKotPrint) {
                     // Do not show inline payment status for KOT prints
                     $('.print-payment-status').html('');
@@ -1812,7 +1842,7 @@ PosnicPro.sales.view = {
                             $('.print-payment-status-hide').show();
                             $('.print-payment-balance').html(currency + '&nbsp;' + data.partial_balance.toFixed(moneyDigits));
                             $('.print-payment-pending').html(currency + '&nbsp;' + data.payment_pending.toFixed(moneyDigits));
-                            $('.print-payment-status').html(data.payment_status);
+                            $('.print-payment-status').html(PosnicPro.sales.view.paymentStatusLabel(data.payment_status));
                         }
                     } else {
                         $('.tax_print_hide').html('');
@@ -2487,7 +2517,7 @@ PosnicPro.sales.view = {
                             $('.print-payment-status-hide').hide();
                             $('.print-payment-balance').html(currency + '&nbsp;' + data.partial_balance.toFixed(digits));
                             $('.print-payment-pending').html(currency + '&nbsp;' + data.payment_pending.toFixed(digits));
-                            $('.print-payment-status').html(data.payment_status);
+                            $('.print-payment-status').html(PosnicPro.sales.view.paymentStatusLabel(data.payment_status));
                         }
                         if (parseFloat(itemTotalTax) > 0) {
                             $('.tax_print_hide').show();

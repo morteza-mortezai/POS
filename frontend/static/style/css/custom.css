@@ -3224,6 +3224,8 @@ body.customer-editor-open > :is(#ai-assist-launch, #posnic-desktop-fab) {
 #sales_view .modal-dialog { max-width: min(1100px, 94vw); }
 #sales_view .modal-body { padding: 20px 30px; }
 #sales_view .modal-body table { width: 100%; }
+[dir="rtl"] #sales_view .invoice-name { text-align: start; }
+[dir="rtl"] #sales_view .order-total table td.pull-right { float: none; text-align: end; }
 
 /* Variant families read as a stack of choices before you tap - two
    offset card edges behind the tile (owner: variants must look a
