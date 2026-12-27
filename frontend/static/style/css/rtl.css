@@ -752,3 +752,37 @@
     top: -100000px;
     visibility: hidden;
 }
+
+/* First-run welcome (#feature_intro_modal) */
+[dir="rtl"] #feature_intro_modal .first-run-head {
+    text-align: right;
+}
+
+[dir="rtl"] #feature_intro_modal .first-run-close {
+    right: auto;
+    left: 18px;
+}
+
+[dir="rtl"] #feature_intro_modal .first-run-progress span {
+    margin-right: 0;
+    margin-left: 4px;
+}
+
+[dir="rtl"] #feature_intro_modal .first-run-choice-card {
+    text-align: right;
+}
+
+[dir="rtl"] #feature_intro_modal .first-run-switch .custom-control-label::before {
+    right: 0;
+    left: 0;
+}
+
+[dir="rtl"] #feature_intro_modal .first-run-switch .custom-control-label::after {
+    right: 2px;
+    left: auto;
+}
+
+[dir="rtl"] #feature_intro_modal .first-run-switch .custom-control-input:checked ~ .custom-control-label::after {
+    -webkit-transform: translateX(-0.75rem);
+    transform: translateX(-0.75rem);
+}

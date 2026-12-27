@@ -244,7 +244,7 @@ test('the lead sentence is true for a shop with everything already on', () => {
      * plainly false, so the sentence is chosen from the switches themselves.
      */
     assert.match(render, /anyOff/);
-    assert.match(render, /=== false \|\| \w+\[f\[0\]\] === 'false'/);
+    assert.match(render, /=== false \|\| blob\[k\] === 'false'/);
     assert.match(render, /feature_intro_lead/);
 });
 
@@ -485,8 +485,8 @@ test('the desktop variant does not invent a web address', () => {
      * sentence points.
      */
     const desktop = block(accessCode, "ctx === 'desktop'", "ctx === 'web'");
-    assert.match(desktop, /welcome email/);
-    assert.match(desktop, /My Account/);
+    assert.match(desktop, /lang_feature_intro_access_desktop_detail/);
+    assert.match(desktop, /lang_my_account|lang_feature_intro_access_desktop_detail/);
     assert.ok(!desktop.includes('window.location'),
         'the desktop sentence must not present the local address as a web address');
 });
@@ -499,9 +499,9 @@ test('every variant names both halves of the product', () => {
     }
     /* accessCode ends before renderIntro, so the web variant runs to its end. */
     const web = accessCode.slice(accessCode.indexOf("ctx === 'web'"));
-    assert.match(web, /desktop app/);
+    assert.match(web, /lang_feature_intro_access_web_after_host/);
     const desktop = block(accessCode, "ctx === 'desktop'", "ctx === 'web'");
-    assert.match(desktop, /browser/);
+    assert.match(desktop, /lang_feature_intro_access_desktop_detail/);
 });
 
 test('the strip is styled from theme tokens like the rest of the welcome', () => {

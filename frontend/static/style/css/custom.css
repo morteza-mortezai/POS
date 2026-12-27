@@ -1408,6 +1408,17 @@ input[type="checkbox"]:checked:after, .checkbox input[type="checkbox"]:checked:a
 #dashboard #dashboard_refresh:disabled{cursor:progress;opacity:.65}
 #dashboard #dashboard_refresh:focus-visible{outline:2px solid var(--theme-primary-color,#506fe4);outline-offset:2px}
 #dashboard #dashboard_refresh_status{grid-column:1/-1;margin-top:8px!important}
+#dashboard .dashboard-kpi-cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.35rem .25rem;min-height:3.5rem}
+#dashboard .dashboard-kpi-label{font-size:.75rem;line-height:1.35;font-weight:500;color:var(--theme-text-muted,#6c757d);margin:0 0 .35rem;max-width:11.5rem}
+#dashboard .dashboard-kpi-value{font-size:1.0625rem;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums;color:var(--theme-text-primary,#183047);margin:0;word-break:break-word}
+#dashboard .dashboard-kpi-value .dashboard-kpi-currency{display:block;font-size:.6875rem;font-weight:500;line-height:1.2;color:var(--theme-text-muted,#6c757d);margin-bottom:.12rem}
+#dashboard .dashboard-kpi-value .dashboard-kpi-amount{display:block;font-size:inherit;font-weight:inherit;font-variant-numeric:tabular-nums}
+@media(min-width:992px){#dashboard .dashboard-kpi-value{font-size:1.1875rem}}
+#dashboard .dashboard-profit-grid .dashboard-kpi-value{font-size:1rem}
+#dashboard .dashboard-kpi-value--hero{font-size:1.5rem;font-weight:700;line-height:1.2}
+#dashboard .dashboard-kpi-sub{font-size:.75rem;line-height:1.35;color:var(--theme-text-muted,#6c757d);margin-top:.3rem}
+#dashboard .dashboard-kpi-cell--hero{border-inline-start:1px solid var(--theme-border-color,#eef0f3);padding-inline-start:.85rem}
+@media(max-width:767px){#dashboard .dashboard-kpi-cell--hero{border-inline-start:none;border-block-start:1px solid var(--theme-border-color,#eef0f3);padding-inline-start:.25rem;padding-block-start:.75rem;margin-block-start:.15rem}}
 @media(max-width:600px){#dashboard .dashboard-period-controls{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:6px}#dashboard #btnDashboardCountDay{grid-column:1}}
 @media (max-width: 320px) {
     .shop_button_group,.shop_name,.shop_img{
@@ -5635,10 +5646,9 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
     display: none;
 }
 
-.first-run-row.is-recommended .first-run-row-text b::after {
-    content: "Recommended";
+.first-run-row-badge {
     display: inline-block;
-    margin-left: 8px;
+    margin-inline-start: 8px;
     padding: 2px 7px;
     border-radius: 999px;
     background: rgba(80, 111, 228, 0.11);
@@ -5675,10 +5685,26 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 }
 
 /* flex-shrink:0 or the switch is the thing that collapses when the
-   description is long, which is the one element that must not. */
-.first-run-switch {
+   description is long, which is the one element that must not.
+   Keep the track inside a fixed-width box (same as Features cards):
+   Bootstrap's negative ::before offset sits outside the row and is
+   clipped by .first-run-list's vertical scroll in RTL. */
+#feature_intro_modal .first-run-switch.custom-switch {
     flex: 0 0 auto;
-    padding-left: 2.25rem;
+    padding-left: 0;
+    padding-right: 0;
+    width: 1.75rem;
+    min-height: calc(1rem + .25rem + 2px);
+}
+
+#feature_intro_modal .first-run-switch .custom-control-label::before {
+    left: 0;
+    right: 0;
+}
+
+#feature_intro_modal .first-run-switch .custom-control-label::after {
+    left: 2px;
+    right: auto;
 }
 
 /*

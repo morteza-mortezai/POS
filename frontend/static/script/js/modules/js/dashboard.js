@@ -466,36 +466,50 @@ PosnicPro.dashboard = {
             if (response.type !== 'success') { return; }
             var d = response.data || {};
             var money = PosnicPro.dashboard.money;
-            var period = filter || 'month';
+            var dash = PosnicPro.dashboard;
 
-            $('#profit_revenue').text(money(d.revenue));
-            $('#profit_cogs').text(money(d.cogs));
-            $('#profit_gross').text(money(d.gross_profit));
-            $('#profit_expenses').text(money(d.expenses));
+            var html = PosnicPro.dashboard.moneyHtml;
+            $('#profit_revenue').html(html(d.revenue));
+            $('#profit_cogs').html(html(d.cogs));
+            $('#profit_gross').html(html(d.gross_profit));
+            $('#profit_expenses').html(html(d.expenses));
 
             var net = Number(d.net_profit) || 0;
-            $('#profit_net').text(money(net))
+            $('#profit_net').html(html(net))
                 .removeClass('text-success text-danger')
                 .addClass(net >= 0 ? 'text-success' : 'text-danger');
-            $('#profit_margin').text((Number(d.margin_percent) || 0) + '% margin');
-            $('#profit_period_label').text('(' + period + ')');
-            $('#profit_sales_count').text((d.sales_count || 0) + ' sale' + (d.sales_count === 1 ? '' : 's'));
-            $('#profit_cashflow_note').text(
-                (d.damage_loss ? 'Damaged returns reduced net profit by ' + money(d.damage_loss) + '.' : '') +
-                ' Stock bought this ' + period + ': ' + money(d.purchases) +
-                '. Cash in minus out: ' + money(d.cash_flow) + '.'
-            );
+            $('#profit_margin').text(dash.profitMarginLabel(d.margin_percent));
+            $('#profit_period_label').text('(' + dash.periodLabel(filter || 'month') + ')');
+            $('#profit_sales_count').text(dash.profitSalesCount(d.sales_count));
+            $('#profit_cashflow_note').text(dash.profitCashflowNote(d, filter || 'month', money));
         }, function () { });
     },
 
     // Currency comes from the shop's own setting, never a hard-coded symbol -
     // an INR shop must never see a dollar sign, least of all if the API fails.
     money: function (v, branchLocale) {
-        var cur = PosnicPro.local.get('currencySign') || '';
+        var parts = PosnicPro.dashboard.moneyParts(v, branchLocale);
+        return parts.currency ? parts.currency + ' ' + parts.amount : parts.amount;
+    },
+
+    moneyParts: function (v, branchLocale) {
+        var cur = (PosnicPro.local.get('currencySign') || '').trim();
         var locale = branchLocale !== undefined ? branchLocale : window.PosnicReceiptDesign.numberLocale({
             number_format: PosnicPro.local.get('branch_number_format_' + PosnicPro.local.get('branch_id_set'))
         }, PosnicPro.local.get('country_setting'));
-        return cur + ' ' + (Number(v) || 0).toLocaleString(locale || 'en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        var digits = PosnicPro.moneyDigits();
+        var amount = PosnicPro.roundMoney(Number(v) || 0);
+        return {
+            currency: cur,
+            amount: amount.toLocaleString(locale || 'en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+        };
+    },
+
+    moneyHtml: function (v, branchLocale) {
+        var parts = PosnicPro.dashboard.moneyParts(v, branchLocale);
+        var esc = function (s) { return $('<div>').text(s == null ? '' : s).html(); };
+        if (!parts.currency) { return esc(parts.amount); }
+        return '<span class="dashboard-kpi-currency">' + esc(parts.currency) + '</span><span class="dashboard-kpi-amount">' + esc(parts.amount) + '</span>';
     },
 
     /*
@@ -509,6 +523,40 @@ PosnicPro.dashboard = {
      */
     periodLabel: function (filter) {
         return { day: PosnicPro.i18n.t('lang_this_day', 'Today'), week: PosnicPro.i18n.t('lang_this_week', 'This Week'), month: PosnicPro.i18n.t('lang_this_month', 'This Month'), year: PosnicPro.i18n.t('lang_year', 'This Year') }[filter] || PosnicPro.i18n.t('lang_this_day', 'Today');
+    },
+
+    profitSalesCount: function (count) {
+        count = count || 0;
+        var key = count === 1 ? 'lang_dashboard_profit_sale_count_one' : 'lang_dashboard_profit_sale_count_many';
+        return PosnicPro.i18n.t(key, count === 1 ? '{count} sale' : '{count} sales').replace('{count}', String(count));
+    },
+
+    profitMarginLabel: function (percent) {
+        return PosnicPro.i18n.t('lang_dashboard_profit_margin', '{percent}% margin')
+            .replace('{percent}', String(Number(percent) || 0));
+    },
+
+    profitCashflowNote: function (data, filter, money) {
+        money = money || PosnicPro.dashboard.money;
+        var period = PosnicPro.dashboard.periodLabel(filter || 'day');
+        var note = '';
+        if (data.damage_loss) {
+            note = PosnicPro.i18n.t('lang_dashboard_profit_damage_loss', 'Damaged returns reduced net profit by {amount}.')
+                .replace('{amount}', money(data.damage_loss)) + ' ';
+        }
+        return note + PosnicPro.i18n.t('lang_dashboard_profit_cashflow', 'Stock bought this {period}: {purchases}. Cash in minus out: {cash_flow}.')
+            .replace('{period}', period)
+            .replace('{purchases}', money(data.purchases))
+            .replace('{cash_flow}', money(data.cash_flow));
+    },
+
+    profitCostWarning: function (profit) {
+        if (Number(profit.cost_missing_sales) > 0) {
+            return PosnicPro.i18n.t('lang_dashboard_profit_cost_missing', "{missing} of {total} sales include items with no purchase price recorded, so profit can't be worked out yet.")
+                .replace('{missing}', String(profit.cost_missing_sales))
+                .replace('{total}', String(profit.sales_count || 0));
+        }
+        return PosnicPro.i18n.t('lang_dashboard_profit_cost_exceeds_sales', "The recorded cost is higher than sales - check the items' cost (company) prices.");
     },
 
     timeLocale: function () {
@@ -586,15 +634,16 @@ PosnicPro.dashboard = {
             }
             var d = response.data;
             var m = function (v) { return PosnicPro.dashboard.money(v, d.numberLocale); };
+            var mHtml = function (v) { return PosnicPro.dashboard.moneyHtml(v, d.numberLocale); };
             var k = d.kpis;
             if (k) {
-                $('#kpi_sales').html(m(k.total_sales));
-                $('#kpi_purchase').html(m(k.total_purchase));
-                $('#kpi_expenses').html(m(k.total_expenses));
-                $('#kpi_tax').html(m(k.total_tax));
-                $('#kpi_upi').html(m(k.total_upi));
-                $('#kpi_cash').html(m(k.total_cash));
-                $('#kpi_card').html(m(k.total_card));
+                $('#kpi_sales').html(mHtml(k.total_sales));
+                $('#kpi_purchase').html(mHtml(k.total_purchase));
+                $('#kpi_expenses').html(mHtml(k.total_expenses));
+                $('#kpi_tax').html(mHtml(k.total_tax));
+                $('#kpi_upi').html(mHtml(k.total_upi));
+                $('#kpi_cash').html(mHtml(k.total_cash));
+                $('#kpi_card').html(mHtml(k.total_card));
             } else {
                 // No financial layer for this user - the tiles are ACL-removed
                 // anyway; leave nothing behind if the block is somehow present.
@@ -602,7 +651,7 @@ PosnicPro.dashboard = {
             }
 
             PosnicPro.dashboard.renderBestSellers(d.topItems || [], m);
-            PosnicPro.dashboard.renderProfit(d.profit, filter, m);
+            PosnicPro.dashboard.renderProfit(d.profit, filter, mHtml);
             finish(true);
             // Let the layout settle, then match the empty dues card to Best Sellers.
             setTimeout(function () { PosnicPro.dashboard.syncDuesHeight(); }, 60);
@@ -632,16 +681,17 @@ PosnicPro.dashboard = {
     /* renderPaymentMix removed with the chart purge - no caller and no
        #apex-circle-chart container anywhere in the markup. */
 
-    renderProfit: function (profit, filter, money = PosnicPro.dashboard.money) {
+    renderProfit: function (profit, filter, money = PosnicPro.dashboard.moneyHtml) {
         if (!$('#profit_net').length) { return; } // hidden for non-financial users
         if (!profit) { return; }
         $('#profit_revenue').html(money(profit.revenue));
         $('#profit_cogs').html(money(profit.cogs));
         $('#profit_gross').html(money(profit.gross_profit));
         $('#profit_expenses').html(money(profit.expenses));
-        $('#profit_margin').text((Number(profit.margin_percent) || 0) + '% margin');
-        $('#profit_period_label').text('(' + PosnicPro.dashboard.periodLabel(filter) + ')');
-        $('#profit_sales_count').text((profit.sales_count || 0) + ' sale' + (profit.sales_count === 1 ? '' : 's'));
+        var dash = PosnicPro.dashboard;
+        $('#profit_margin').text(dash.profitMarginLabel(profit.margin_percent));
+        $('#profit_period_label').text('(' + dash.periodLabel(filter) + ')');
+        $('#profit_sales_count').text(dash.profitSalesCount(profit.sales_count));
 
         // Profit is only as honest as the cost data behind it. When cost prices
         // are missing or implausible (cost above sales), show the figure as an
@@ -653,15 +703,12 @@ PosnicPro.dashboard = {
             var net = Number(profit.net_profit) || 0;
             netEl.attr('title', '').html(money(net)).addClass(net >= 0 ? 'text-success' : 'text-danger');
             $('#profit_gross').attr('title', '').html(money(profit.gross_profit));
-            $('#profit_cashflow_note').text((profit.damage_loss ? 'Damaged returns reduced net profit by ' + money(profit.damage_loss) + '.' : '') +
-                ' Stock bought this ' + (filter || 'period') + ': ' + money(profit.purchases) + '. Cash in minus out: ' + money(profit.cash_flow) + '.');
+            $('#profit_cashflow_note').text(dash.profitCashflowNote(profit, filter, money));
         } else {
             // Profit that cannot be worked out honestly is shown as N/A, never as
             // a number - a missing purchase price must never read as a real loss.
             // Hovering the figure says why (some items have no purchase price).
-            var why = Number(profit.cost_missing_sales) > 0
-                ? profit.cost_missing_sales + ' of ' + (profit.sales_count || 0) + " sales include items with no purchase price recorded, so profit can't be worked out yet."
-                : "The recorded cost is higher than sales - check the items' cost (company) prices.";
+            var why = dash.profitCostWarning(profit);
             netEl.attr('title', why).html('N/A').addClass('text-muted');
             $('#profit_gross').attr('title', why).html('N/A');
             $('#profit_cashflow_note').text('⚠ ' + why);

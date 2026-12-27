@@ -6170,30 +6170,65 @@ $(document).on('click', '.int-conn-disable', function () {
  * surface is never touched). Any dismissal marks it seen; it never nags.
  */
 PosnicPro.features = {
-    /* key, label, consequence - the same wording as the Features cards. */
+    /* Setting keys offered on the first-run welcome, in display order. */
     INTRO: [
-        ['cash_register_enable', 'Cash register', 'Openings, closings and cash counts per till.'],
-        ['staff_shifts_enable', 'Shifts & clock-in', 'Track when staff work; powers the labour report.'],
-        ['sales_team_enable', 'Sales Team', 'Assign salespeople and calculate incentives.'],
-        ['staff_tips_enable', 'Tips', 'Record tips at tender and in payouts.'],
-        ['staff_roster_enable', 'Roster', 'Plan the week; staff see their shifts.'],
-        ['till_lock_enable', 'Till PIN lock', 'Lock the screen between sales; PIN to resume.'],
-        ['module_tax_enable', 'Taxes', 'Tax rates, groups and tax on every sale.'],
-        ['module_credit_enable', 'Customer credit', 'Sell on account and settle later.'],
-        ['module_marketing_enable', 'Marketing', 'Campaigns, coupons and customer pricing.'],
-        ['module_messaging_enable', 'Messaging', 'Receipts and notices by WhatsApp or SMS.'],
-        ['module_online_ordering_enable', 'Online ordering', 'A QR code or a link customers open on their phone.'],
-        ['module_kiosk_enable', 'Kiosk machine', 'A self-service terminal standing in your shop.'],
-        ['module_ai_assist_enable', 'AI Assist', 'Get help using Ghazal and draft item descriptions with a connected model. On Cloud, check sales, add items and update prices from a spreadsheet.'],
-        ['module_captain_enable', 'Captain app', 'Staff taking orders at the table on a phone.'],
-        ['module_delivery_partners_enable', 'Delivery partners', 'Swiggy, Zomato and the rest, with what each keeps.'],
-        ['module_webshop_enable', 'Webshop', 'An online shop of your own sending orders here.'],
-        ['module_cashbook_enable', 'Cash book', 'Expenses and cash movements beside sales.'],
-        ['quick_sale_enable', 'Quick sale', 'Type an amount, take payment - the busy-counter pad on the sale screen.'],
-        ['module_recyclebin_enable', 'Recycle bin', 'Deleted records are kept and restorable.'],
-        ['module_demo_data_enable', 'Demo data', 'Sample products, sales, purchases and people to try the till with. Off removes demo products and every sale containing them, including mixed sales (it asks first).'],
-        ['module_themes_enable', 'Themes', 'Change how the till looks.']
+        'cash_register_enable',
+        'staff_shifts_enable',
+        'sales_team_enable',
+        'staff_tips_enable',
+        'staff_roster_enable',
+        'till_lock_enable',
+        'module_tax_enable',
+        'module_credit_enable',
+        'module_marketing_enable',
+        'module_messaging_enable',
+        'module_online_ordering_enable',
+        'module_kiosk_enable',
+        'module_ai_assist_enable',
+        'module_captain_enable',
+        'module_delivery_partners_enable',
+        'module_webshop_enable',
+        'module_cashbook_enable',
+        'quick_sale_enable',
+        'module_recyclebin_enable',
+        'module_demo_data_enable',
+        'module_themes_enable'
     ],
+    /* titleKey, titleEn, descKey, descEn */
+    INTRO_COPY: {
+        cash_register_enable: ['lang_cashregister_enable', 'Cash register', 'lang_feature_intro_line_cash_register', 'Openings, closings and cash counts per till.'],
+        staff_shifts_enable: ['lang_feature_intro_title_staff_shifts', 'Shifts & clock-in', 'lang_feature_intro_line_staff_shifts', 'Track when staff work; powers the labour report.'],
+        sales_team_enable: ['lang_module_salesteam', 'Sales Team', 'lang_feature_intro_line_sales_team', 'Assign salespeople and calculate incentives.'],
+        staff_tips_enable: ['lang_feature_intro_title_tips', 'Tips', 'lang_feature_intro_line_tips', 'Record tips at tender and in payouts.'],
+        staff_roster_enable: ['lang_staffroster_title', 'Roster', 'lang_feature_intro_line_roster', 'Plan the week; staff see their shifts.'],
+        till_lock_enable: ['lang_tilllock_title', 'Till PIN lock', 'lang_feature_intro_line_till_lock', 'Lock the screen between sales; PIN to resume.'],
+        module_tax_enable: ['lang_module_tax', 'Taxes', 'lang_feature_intro_line_tax', 'Tax rates, groups and tax on every sale.'],
+        module_credit_enable: ['lang_module_credit', 'Customer credit', 'lang_feature_intro_line_credit', 'Sell on account and settle later.'],
+        module_marketing_enable: ['lang_module_marketing', 'Marketing', 'lang_feature_intro_line_marketing', 'Campaigns, coupons and customer pricing.'],
+        module_messaging_enable: ['lang_module_messaging', 'Messaging', 'lang_feature_intro_line_messaging', 'Receipts and notices by WhatsApp or SMS.'],
+        module_online_ordering_enable: ['lang_module_online_ordering', 'Online ordering', 'lang_module_online_ordering_desc', 'A QR code or a link customers open on their phone.'],
+        module_kiosk_enable: ['lang_module_kiosk_machine', 'Kiosk machine', 'lang_module_kiosk_machine_desc', 'A self-service terminal standing in your shop.'],
+        module_ai_assist_enable: ['lang_ai_assist', 'AI Assist', 'lang_ai_assist_feature_description', 'Get help using Ghazal and draft item descriptions with a connected model. On Cloud, check sales, add items and update prices from a spreadsheet.'],
+        module_captain_enable: ['lang_module_captain', 'Captain app', 'lang_module_captain_desc', 'Staff taking orders at the table on a phone.'],
+        module_delivery_partners_enable: ['lang_module_delivery_partners', 'Delivery partners', 'lang_module_delivery_partners_desc', 'Swiggy, Zomato and the rest, with what each keeps.'],
+        module_webshop_enable: ['lang_module_webshop', 'Webshop', 'lang_module_webshop_desc', 'An online shop of your own sending orders here.'],
+        module_cashbook_enable: ['lang_expense_title', 'Cash book', 'lang_feature_intro_line_cashbook', 'Expenses and cash movements beside sales.'],
+        quick_sale_enable: ['lang_quicksale_enable', 'Quick sale', 'lang_type_an_amount_take_payment_the_busy_count', 'Type an amount, take payment - the busy-counter pad on the sale screen.'],
+        module_recyclebin_enable: ['lang_module_recyclebin', 'Recycle bin', 'lang_feature_intro_line_recyclebin', 'Deleted records are kept and restorable.'],
+        module_demo_data_enable: ['lang_module_demo_data', 'Demo data', 'lang_feature_intro_line_demo_data', 'Sample products, sales, purchases and people to try the till with. Off removes demo products and every sale containing them, including mixed sales (it asks first).'],
+        module_themes_enable: ['lang_module_themes', 'Themes', 'lang_feature_intro_line_themes', 'Change how the till looks.']
+    },
+    introField: function (settingKey, pairIndex) {
+        var row = PosnicPro.features.INTRO_COPY[settingKey] || [];
+        return PosnicPro.i18n.t(row[pairIndex] || settingKey, row[pairIndex + 1] || '');
+    },
+    introSubst: function (key, english, replacements) {
+        var text = PosnicPro.i18n.t(key, english);
+        (replacements || []).forEach(function (pair, index) {
+            text = text.split('{' + index + '}').join(String(pair));
+        });
+        return text;
+    },
     _blob: function () {
         try { return JSON.parse(PosnicPro.local.get('general_settings') || '{}'); } catch (e) { return {}; }
     },
@@ -6332,8 +6367,7 @@ PosnicPro.features = {
                     if (window.__posnicSkip === 'store' || window.__posnicSkip === 'all') { return; }
                     var d = (response && response.data) || {};
                     var b = PosnicPro.features._blob();
-                    PosnicPro.features.INTRO.forEach(function (f) {
-                        var k = f[0];
+                    PosnicPro.features.INTRO.forEach(function (k) {
                         if (b[k] === undefined && d[k] !== undefined) { b[k] = d[k] !== false && d[k] !== 'false'; }
                     });
                     ['first_run_done', 'first_run_decided'].forEach(function (k) {
@@ -6445,20 +6479,17 @@ PosnicPro.features = {
         var esc = function (v) { return $('<i>').text(v == null ? '' : v).html(); };
         var ctx = PosnicPro.features.runningContext();
         if (ctx === 'desktop') {
-            return '<b><lang class="lang_you_are_in_the_desktop_app">You are in the desktop app.</lang></b> Your data lives on this computer, so ' +
-                'selling works with no internet at all. The same shop also opens in any web ' +
-                'browser - the address is in your welcome email, and under ' +
-                '<b><lang class="lang_my_account">My Account</lang></b> on ghazal.ir.';
+            return '<b><lang class="lang_you_are_in_the_desktop_app">You are in the desktop app.</lang></b> ' +
+                '<lang class="lang_feature_intro_access_desktop_detail">Your data lives on this computer, so selling works with no internet at all. The same shop also opens in any web browser - the address is in your welcome email, and under <b>My Account</b> on ghazal.ir.</lang>';
         }
         if (ctx === 'web') {
-            return '<b><lang class="lang_you_are_in_the_web_version">You are in the web version.</lang></b> The address of this shop is ' +
-                '<b>' + esc(window.location.hostname) + '</b> - it opens on any computer or ' +
-                'phone, so share it with your staff. For a till that keeps selling when the ' +
-                'internet drops, the free desktop app is at <b>ghazal.ir/download</b>.';
+            return '<b><lang class="lang_you_are_in_the_web_version">You are in the web version.</lang></b> ' +
+                esc(PosnicPro.i18n.t('lang_feature_intro_access_web_before_host', 'The address of this shop is')) + ' ' +
+                '<b>' + esc(window.location.hostname) + '</b> ' +
+                '<lang class="lang_feature_intro_access_web_after_host">- it opens on any computer or phone, so share it with your staff. For a till that keeps selling when the internet drops, the free desktop app is at <b>ghazal.ir/download</b>.</lang>';
         }
-        return '<b><lang class="lang_you_are_on_the_shop_network">You are on the shop network.</lang></b> This till runs from the shop computer ' +
-            'and works with no internet. If you signed up on ghazal.ir, the same shop ' +
-            'also opens in any browser - the address is under <b><lang class="lang_my_account">My Account</lang></b> there.';
+        return '<b><lang class="lang_you_are_on_the_shop_network">You are on the shop network.</lang></b> ' +
+            '<lang class="lang_feature_intro_access_lan_detail">This till runs from the shop computer and works with no internet. If you signed up on ghazal.ir, the same shop also opens in any browser - the address is under <b>My Account</b> there.</lang>';
     },
 
     setupSummary: function () {
@@ -6564,7 +6595,7 @@ PosnicPro.features = {
         var picked = PosnicPro.features._value(selected, PosnicPro.local.get('state_setting'), PosnicPro.local.get('statename'));
         var id = PosnicPro.features._value(countryId, $('#feature_intro_country option:selected').data('setting-id'), PosnicPro.local.get('countryid'));
         if (!id) {
-            $('#feature_intro_state').html('<option value="' + PosnicPro.features._esc(picked) + '">' + PosnicPro.features._esc(picked || 'State / region') + '</option>');
+            $('#feature_intro_state').html('<option value="' + PosnicPro.features._esc(picked) + '">' + PosnicPro.features._esc(picked || PosnicPro.i18n.t('lang_state_region', 'State / region')) + '</option>');
             PosnicPro.features.chooseIntroSelectValue('#feature_intro_state', picked);
             return;
         }
@@ -6749,8 +6780,8 @@ PosnicPro.features = {
         $('#feature_intro_demo_no').toggleClass('is-selected', wanted === false)
             .attr('aria-pressed', wanted === false ? 'true' : 'false');
         $('#feature_intro_demo_status').text(wanted === true
-            ? 'Sample data selected. It will install in the background after Next.'
-            : 'Clean catalogue selected. You can add sample data later under Manage > Demo Data.');
+            ? PosnicPro.i18n.t('lang_sample_data_selected_it_will_install_in_th', 'Sample data selected. It will install in the background after Next.')
+            : PosnicPro.i18n.t('lang_feature_intro_clean_catalogue_selected', 'Clean catalogue selected. You can add sample data later under Manage > Demo Data.'));
     },
 
     chooseDemoData: function (wanted) {
@@ -6765,8 +6796,8 @@ PosnicPro.features = {
         var box = $('#feature_intro_demo_bg_status');
         if (!box.length) { return; }
         box.prop('hidden', false).removeAttr('hidden');
-        $('#feature_intro_demo_bg_title').text(title || 'Adding sample data');
-        $('#feature_intro_demo_bg_step').text(line || 'Working in the background...');
+        $('#feature_intro_demo_bg_title').text(title || PosnicPro.i18n.t('lang_adding_sample_data', 'Adding sample data'));
+        $('#feature_intro_demo_bg_step').text(line || PosnicPro.i18n.t('lang_feature_intro_working_background', 'Working in the background...'));
         $('#feature_intro_demo_bg_bar').css('width', Math.max(0, Math.min(100, Number(pct) || 0)) + '%');
         if (!keepOpen) {
             window.setTimeout(function () {
@@ -6779,7 +6810,10 @@ PosnicPro.features = {
         if (PosnicPro.features._introDemoStarted) { return; }
         var selected = $('#fi_module_demo_data_enable').is(':checked');
         if (!selected) {
-            PosnicPro.features.markIntroDemoStatus('Clean shop selected', 'No sample records will be added.', 100, false);
+            PosnicPro.features.markIntroDemoStatus(
+                PosnicPro.i18n.t('lang_feature_intro_clean_shop_selected', 'Clean shop selected'),
+                PosnicPro.i18n.t('lang_feature_intro_no_sample_records', 'No sample records will be added.'),
+                100, false);
             return;
         }
         PosnicPro.features._introDemoStarted = true;
@@ -6801,7 +6835,10 @@ PosnicPro.features = {
             $(this).toggleClass('is-active', dot === index);
             $(this).toggleClass('is-done', dot < index);
         });
-        $('#feature_intro_step_label').text('Step ' + (index + 1) + ' of ' + steps.length);
+        $('#feature_intro_step_label').text(PosnicPro.features.introSubst(
+            'lang_feature_intro_step_progress',
+            'Step {0} of {1}',
+            [index + 1, steps.length]));
         $('#feature_intro_back').prop('hidden', index === 0).attr('hidden', index === 0 ? 'hidden' : null);
         $('#feature_intro_next').prop('hidden', index === steps.length - 1).attr('hidden', index === steps.length - 1 ? 'hidden' : null);
         $('#feature_intro_save, #feature_intro_tour')
@@ -6839,8 +6876,8 @@ PosnicPro.features = {
         var shop = PosnicPro.local.get('branchname');
         shop = (shop == null || shop === 'null' || shop === 'undefined') ? '' : $.trim(shop);
         $('#feature_intro_sub').text(shop
-            ? shop + ' is set up and ready to take its first sale.'
-            : 'Your till is set up and ready to take its first sale.');
+            ? PosnicPro.features.introSubst('lang_feature_intro_sub_named', '{0} is set up and ready to take its first sale.', [shop])
+            : PosnicPro.i18n.t('lang_feature_intro_sub_generic', 'Your till is set up and ready to take its first sale.'));
 
         /*
          * Two different true sentences, because this screen reaches two
@@ -6851,12 +6888,12 @@ PosnicPro.features = {
          * looks at a full menu. Decided from the switches themselves rather
          * than from a signup date, which this page does not have.
          */
-        var anyOff = PosnicPro.features.INTRO.some(function (f) {
-            return blob[f[0]] === false || blob[f[0]] === 'false';
+        var anyOff = PosnicPro.features.INTRO.some(function (k) {
+            return blob[k] === false || blob[k] === 'false';
         });
         $('#feature_intro_lead').text(anyOff
-            ? 'We have switched on the few things almost every shop needs, and left the rest off so your menus stay short. Turn on whatever you want - now, or any time later.'
-            : 'Here is everything this till can do. Switch off what you do not need and those menus disappear; switch them back on whenever you want.');
+            ? PosnicPro.i18n.t('lang_feature_intro_lead_some_off', 'We have switched on the few things almost every shop needs, and left the rest off so your menus stay short. Turn on whatever you want - now, or any time later.')
+            : PosnicPro.i18n.t('lang_feature_intro_lead_all_on', 'Here is everything this till can do. Switch off what you do not need and those menus disappear; switch them back on whenever you want.'));
 
         /* Built by accessNote, which escapes the one dynamic value (the
            hostname); everything else in it is our own copy. */
@@ -6874,20 +6911,25 @@ PosnicPro.features = {
         $('#feature_intro_demo_bg_status').prop('hidden', true).attr('hidden', 'hidden');
         PosnicPro.features.showIntroStep(0);
 
-        var rows = PosnicPro.features.INTRO.filter(function (f) {
-            return f[0] !== 'module_demo_data_enable';
-        }).map(function (f) {
-            var key = f[0];
+        var recommended = PosnicPro.i18n.t('lang_recommended', 'Recommended');
+        var rows = PosnicPro.features.INTRO.filter(function (key) {
+            return key !== 'module_demo_data_enable';
+        }).map(function (key) {
             var on = PosnicPro.features.featureOn(blob, key);
-            var search = (f[1] + ' ' + f[2] + ' ' + key).replace(/"/g, '&quot;');
+            var title = PosnicPro.features.introField(key, 0);
+            var desc = PosnicPro.features.introField(key, 2);
+            var search = (title + ' ' + desc + ' ' + key).replace(/"/g, '&quot;');
+            var badge = on
+                ? '<span class="first-run-row-badge">' + PosnicPro.features._esc(recommended) + '</span>'
+                : '';
             /* The whole row is the label, so a thumb anywhere on it flips the
                switch - the switch itself is a 40px target on a touch screen. */
             return {
                 on: on,
                 html: '<label class="first-run-row' + (on ? ' is-recommended' : '') + '" for="fi_' + key + '" data-feature-row data-feature-search="' + search + '">' +
                 '<span class="first-run-row-text">' +
-                '<b>' + f[1] + '</b>' +
-                '<span>' + f[2] + '</span>' +
+                '<b>' + PosnicPro.features._esc(title) + badge + '</b>' +
+                '<span>' + PosnicPro.features._esc(desc) + '</span>' +
                 '</span>' +
                 '<span class="custom-control custom-switch first-run-switch">' +
                 '<input type="checkbox" class="custom-control-input feature-intro-toggle" id="fi_' + key + '" data-key="' + key + '"' + (on ? ' checked' : '') + '>' +
