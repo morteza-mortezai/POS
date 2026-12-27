@@ -284,6 +284,10 @@
     unicode-bidi: plaintext;
     text-align: center;
 }
+/* Dossier created/updated lines mix Persian labels and Jalali timestamps. */
+[dir="rtl"] .q-meta-datetime {
+    unicode-bidi: plaintext;
+}
 /* Master-detail dossier toolbars: align the menu to the toggle's end edge. */
 [dir="rtl"] .p-doc-toolbar .btn-group .dropdown-menu { right: 0; left: auto; }
 

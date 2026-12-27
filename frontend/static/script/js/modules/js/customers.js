@@ -240,6 +240,10 @@ PosnicPro.customers = {
     renderCustomerDoc: function (d) {
         var esc = function (t) { return $('<span>').text(t == null ? '' : t).html(); };
         var real = function (v) { return v && v !== 'null' && v !== 'undefined' ? v : ''; };
+        var recordWhen = function (raw, line) {
+            if (!raw) return '';
+            return '<div class="q-muted q-meta-datetime">' + line.replace('{date}', esc(PosnicPro.convertDate(raw))) + '</div>';
+        };
         var taxLabel = PosnicPro.local.get('gst_action') === 'enable' ? PosnicPro.i18n.t('lang_gstin', 'GSTIN') : PosnicPro.i18n.t('lang_tax_id', 'Tax ID');
         var id = String(d._id || PosnicPro.customers._openDocId);
         var toolbar = '<div class="p-doc-toolbar">'
@@ -250,11 +254,11 @@ PosnicPro.customers = {
             + (Number(d.partial_balance) > 0
                 ? '<button type="button" class="btn btn-sm btn-primary" data-module="customer" data-access="write" onclick="hasher.setHash(\'customers/' + esc(id) + '/transaction\');"><i class="feather icon-credit-card mr-1"></i>Settle dues</button>'
                 : '')
-            + '<button type="button" class="btn btn-sm btn-light" data-module="customer" data-access="write" onclick="hasher.setHash(\'customers/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i>Edit</button>'
+            + '<button type="button" class="btn btn-sm btn-light" data-module="customer" data-access="write" onclick="hasher.setHash(\'customers/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i><lang class="lang_edit_title">Edit</lang></button>'
             + '<div class="btn-group">'
             + '<button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><lang class="lang_tab_more">More</lang></button>'
             + '<div class="dropdown-menu dropdown-menu-right">'
-            + '<a class="dropdown-item text-danger" data-module="customer" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.customers.deleteAsk();"><i class="feather icon-trash mr-2"></i>Delete</a>'
+            + '<a class="dropdown-item text-danger" data-module="customer" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.customers.deleteAsk();"><i class="feather icon-trash mr-2"></i><lang class="lang_delete">Delete</lang></a>'
             + '</div></div>'
             + '<button type="button" class="btn btn-sm btn-light" title="Close and show the full list" data-t-title="lang_close_and_show_the_full_list" aria-label="Close" data-t-aria-label="lang_close_title" onclick="PosnicPro.customers.closeDoc();"><i class="feather icon-x"></i></button>'
             + '</div>';
@@ -276,8 +280,8 @@ PosnicPro.customers = {
                 + '</div>'
             : '';
         var record = '<div class="q-block"><div class="q-label"><lang class="lang_on_record">On record</lang></div>'
-            + (d.created_date ? '<div class="q-muted">Added ' + esc(PosnicPro.convertDate(d.created_date)) + '</div>' : '')
-            + (d.updated_date ? '<div class="q-muted">Updated ' + esc(PosnicPro.convertDate(d.updated_date)) + '</div>' : '')
+            + recordWhen(d.created_date, PosnicPro.i18n.t('lang_doc_record_added', 'Added {date}'))
+            + recordWhen(d.updated_date, PosnicPro.i18n.t('lang_doc_record_updated', 'Updated {date}'))
             + '<div class="q-muted" id="c_doc_loyalty"></div>'
             + '</div>';
         var body = '<div class="s-doc-body"><div class="q-sheet s-sheet">'
