@@ -100,6 +100,9 @@ class OnlineOrderingController {
            page writes the shop's money rather than a hardcoded rupee. */
         currency: store.currency || '',
         currency_code: store.currency_code || '',
+        currency_text: store.currency_text || '',
+        currency_amount_unit: store.currency_amount_unit || '',
+        currency_digits: store.currency_digits ?? store.currencyDigits,
         /* A restaurant or a shop. Absent on an older server reads as a
            restaurant, which is what the page assumed before it could ask. */
         kind: store.kind === 'retail' ? 'retail' : 'restaurant',

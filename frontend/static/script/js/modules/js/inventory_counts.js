@@ -509,11 +509,11 @@ $(document).on('click', '.mobile-inventory-close', function () {
         var lastMonth = today.clone().subtract(1, 'month');
         ranges[PosnicPro.i18n.t('lang_last_month', 'Last month')] = [lastMonth.clone().startOf('month'), lastMonth.clone().endOf('month')];
         trigger.find('span').text(allTime);
-        trigger.daterangepicker({
+        trigger.daterangepicker(PosnicPro.daterangepickerOpts({
             parentEl: '#spoilage_panel', startDate: ranges[allTime][0], endDate: today, maxDate: today,
             ranges: ranges, showDropdowns: true, linkedCalendars: false, autoUpdateInput: false,
             locale: { customRangeLabel: PosnicPro.i18n.t('lang_custom_range', 'Custom range') }
-        }).on('apply.daterangepicker', function (event, picker) {
+        })).on('apply.daterangepicker', function (event, picker) {
             var all = picker.chosenLabel === allTime;
             trigger.data('from', all ? '' : picker.startDate.format('YYYY-MM-DD'));
             trigger.data('to', all ? '' : picker.endDate.format('YYYY-MM-DD'));
@@ -582,7 +582,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
         draft=d;p.popup('sp_detail','Spoilage / damage details');var root=$('#sp_detail').empty();
         $('<button id="sp_back" class="btn btn-outline-secondary mb-3">').text(PosnicPro.i18n.t('lang_close_details', 'Close details')).appendTo(root);
         $('<h5>').text(d.reference+' · '+outcome(d)).appendTo(root);
-        $('<p>').text(d.occurredOn+' · Entered by '+d.createdByName+' · '+new Date(d.created_date).toLocaleString()+(d.decisionByName?' · Reviewed by '+d.decisionByName:'' )).appendTo(root);
+        $('<p>').text(d.occurredOn+' · Entered by '+d.createdByName+' · '+PosnicPro.displayDateTime(d.created_date)+(d.decisionByName?' · Reviewed by '+d.decisionByName:'' )).appendTo(root);
         if(!d.local)$('<p class="text-warning">').text('Read-only synced record. Review or correct this entry on the '+d.origin.toLowerCase()+' installation where it was created.').appendTo(root);
         if(d.lastError)$('<p class="text-danger">').text(d.lastError).appendTo(root);
         if(d.state==='accepted'){
@@ -608,7 +608,7 @@ $(document).on('click', '.mobile-inventory-close', function () {
                 var history=await request('inventory-counts/spoilage/'+encodeURIComponent(d.id)+'?view=audit');
                 if(!auditPanel[0].isConnected)return;
                 auditPanel.empty();
-                if((history.audit||[]).length)auditPanel.append(table([['lang_action','Action'],['lang_newuser_title','User'],['lang_desktop_time','Time'],['lang_remarks','Remarks']],history.audit.map(function(a){return [a.action,a.user,new Date(a.at).toLocaleString(),a.note];})));
+                if((history.audit||[]).length)auditPanel.append(table([['lang_action','Action'],['lang_newuser_title','User'],['lang_desktop_time','Time'],['lang_remarks','Remarks']],history.audit.map(function(a){return [a.action,a.user,PosnicPro.displayDateTime(a.at),a.note];})));
                 else auditPanel.append($('<p class="text-muted">').text(PosnicPro.i18n.t('lang_no_records','No Records')));
                 auditLoaded=true;
             }catch(e){auditPanel.empty().append($('<p role="alert" class="text-danger">').text(e.message));}
@@ -623,9 +623,10 @@ $(document).on('click', '.mobile-inventory-close', function () {
         $('<p>').text('Estimated value at item cost: '+ PosnicPro.formatMoneyAmount(known) +(unknown?' + '+unknown+' item(s) with unknown cost':'')+'. This is not sales revenue.').appendTo(root);
         var actions=$('<div class="d-flex flex-wrap" style="gap:8px">').appendTo(root);
         function button(id,text,css){$('<button>').attr('id',id).attr('class','btn '+(css||'btn-outline-primary')).text(text).appendTo(actions);}
+        if(d.correctionMessage)$('<p class="text-muted">').text(d.correctionMessage).appendTo(root);
         if(d.canEdit)button('sp_edit','Edit');
         if(d.canWrite&&['draft','pending','approving','conflict'].includes(d.state))button('sp_apply','Retry save','btn-primary');
-        if(d.canWrite&&d.kind!=='reversal'&&['accepted','conflict','reversal_pending'].includes(d.state)&&(d.applied||[]).length){
+        if(d.canWrite&&d.canCorrect!==false&&d.kind!=='reversal'&&['accepted','conflict','reversal_pending'].includes(d.state)&&(d.applied||[]).length){
             $('<span class="text-muted align-self-center">').text(PosnicPro.i18n.t('lang_made_a_mistake', 'Made a mistake?')).appendTo(actions);
             button('sp_reverse','Undo stock deduction','btn-link');
         }

@@ -1,3 +1,6 @@
+const money = require('../utils/currency');
+const { paymentScope } = require('../services/purchase-visibility');
+const accountAuthority = require('../utils/account-authority');
 const uploadsRoot = require('../utils/uploads-path');
 // src/controllers/receivings_controller.js
 const mongoose = require('mongoose');
@@ -24,7 +27,7 @@ function permittedReportBranches(req) {
     const permitted = new Set(access.map((b) => String(b.branch_id || b)));
     if (ids.some((id) => !permitted.has(id))) return null;
   } else if (
-    !['owner', 'admin', 'super_admin', 'superadmin'].includes(
+    !accountAuthority.legacyAdminType(
       String(req.user?.usertype || req.user?.role || '').toLowerCase()
     )
   ) {
@@ -209,21 +212,167 @@ class ReceivingsController extends BaseController {
       if (!this.checkPermission('receiving', 'write', req.user)) {
         return this.error(res, 'Unauthorized', 403);
       }
+      const { branchId, licenseId } = req.tenantContext || {};
+      if (!branchId || !licenseId) return this.error(res, 'Choose an available outlet', 403);
+      if (!ObjectId.isValid(req.params.id)) return this.error(res, 'Invalid purchase ID', 400);
       await this.ensureContext(req);
       const result = await Receiving.receivePartial(
         req.params.id,
         {
           all: req.body?.all === true,
+          ...(req.body?.add_to_stock !== undefined && { add_to_stock: req.body.add_to_stock }),
           lines: Array.isArray(req.body?.lines) ? req.body.lines : [],
           close_short: req.body?.close_short === true,
         },
-        {}
+        {
+          branchId,
+          license: licenseId,
+          delivery: req.assistDelivery,
+          userId: req.user._id,
+          userName: req.user.username,
+        }
       );
       if (result.status === true) return this.success(res, result.data, result.message);
-      return this.error(res, result.message || 'Could not receive', 400);
+      return this.error(res, result.message || 'Could not receive', result.statusCode || 400);
     } catch (error) {
       console.error('Error in receive:', error);
       return this.error(res, error.message, 500);
+    }
+  }
+
+  async recordPaidTotal(req, res) {
+    if (!this.checkPermission('receiving', 'write', req.user))
+      return this.error(res, 'Unauthorized', 403);
+    const { branchId, licenseId } = req.tenantContext || {};
+    if (!branchId || !licenseId) return this.error(res, 'Choose an available outlet', 403);
+    if (!ObjectId.isValid(req.params.id)) return this.error(res, 'Invalid purchase ID', 400);
+    const { paid, reference, revision } = req.body || {};
+    if (
+      typeof paid !== 'number' ||
+      !/^\d+(?:\.\d{1,4})?$/.test(String(paid)) ||
+      typeof reference !== 'string' ||
+      !reference.trim() ||
+      reference.trim().length > 120 ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0
+    )
+      return this.error(res, 'Enter the total paid and a payment reference', 400);
+    try {
+      const invoices = (await BaseModel.getDb()).collection('receivings');
+      const review = req.assistSupplierPayment;
+      const id = new ObjectId(req.params.id);
+      const invoice = await invoices.findOne({
+        _id: id,
+        ...(await paymentScope(req.tenantContext)),
+      });
+      if (review) await review.verifyAccess();
+      if (!invoice) return this.error(res, 'Purchase unavailable', review ? 409 : 404);
+      const prior = invoice.payment_history || [];
+      const referenceText = reference.trim();
+      const existing = prior.find((row) => row.reference === referenceText);
+      if (existing) {
+        if (review && !review.settled(invoice))
+          return this.error(res, 'Check this payment reference in Purchases.', 409);
+        if (existing.paid !== paid)
+          return this.error(res, 'This reference already records another amount', 409);
+        return this.success(
+          res,
+          { paid: existing.paid, due: existing.due },
+          'Payment already recorded'
+        );
+      }
+      if (invoice.stock_movement_pending)
+        return this.error(
+          res,
+          'Check the unfinished stock movement before recording a payment.',
+          409
+        );
+      if (review && review.verify(invoice) !== review.fingerprint)
+        return this.error(res, 'Purchase changed. Review the supplier payment again.', 409);
+      // A credited purchase needs an approved snapshot of the return ledger.
+      // Keep the original gross invoice intact for returns and audit history.
+      const credited = invoice.receiving_status === 'PartialReturn';
+      const total = credited ? review?.creditedTotal(invoice) : invoice.total_amount;
+      const noReturns =
+        invoice.items_return == null ||
+        (Array.isArray(invoice.items_return) && invoice.items_return.length === 0);
+      const eligible = credited
+        ? paid > invoice.paid_amount
+        : noReturns && ['Open', 'Partial', 'Received'].includes(invoice.receiving_status);
+      if (
+        !eligible ||
+        typeof total !== 'number' ||
+        !Number.isFinite(total) ||
+        invoice.invoice_total_mismatch ||
+        paid > total ||
+        prior.length !== revision
+      )
+        return this.error(res, 'Refresh and verify the invoice total and payment history', 409);
+      // Use the recorded precision, including the two-digit legacy default.
+      const currency = money.snapshot(invoice);
+      let due;
+      try {
+        const gross = money.toMinor(total, currency);
+        const settled = money.toMinor(paid, currency);
+        if (
+          money.fromMinor(gross, currency) !== total ||
+          money.fromMinor(settled, currency) !== paid
+        )
+          return this.error(res, 'Check the invoice and payment precision', 400);
+        const remaining = gross - settled;
+        due = money.fromMinor(remaining, currency);
+        if (money.toMinor(due, currency) !== remaining)
+          return this.error(res, 'Check the outstanding balance precision', 409);
+      } catch {
+        return this.error(res, 'Check the invoice and payment precision', 400);
+      }
+      if (review && due !== review.expectedDue)
+        return this.error(res, 'The amount due changed. Review the supplier payment again.', 409);
+      const at = new Date();
+      const entry = {
+        paid,
+        due,
+        reference: referenceText,
+        at,
+        user_id: req.user._id || req.user.id,
+        ...(review ? { assist_payment: review.eventId } : {}),
+        previous_paid: invoice.paid_amount ?? null,
+      };
+      const result = await invoices.updateOne(
+        {
+          // Keep visibility predicates separate from the approved field values.
+          _id: id,
+          $and: [await paymentScope(req.tenantContext)],
+          receiving_status: invoice.receiving_status,
+          total_amount: invoice.total_amount,
+          currencyDigits: invoice.currencyDigits ?? null,
+          currency_digits: invoice.currency_digits ?? null,
+          currencyCode: invoice.currencyCode ?? null,
+          currency_code: invoice.currency_code ?? null,
+          items_return: invoice.items_return ?? null,
+          ...(review && review.approvalFilter(invoice)),
+          stock_movement_pending: { $exists: false },
+          updated_date: invoice.updated_date ?? null,
+          paid_amount: invoice.paid_amount ?? null,
+          payment_history: invoice.payment_history ?? null,
+        },
+        {
+          $set: {
+            paid_amount: paid,
+            due_amount: due,
+            balance: due,
+            updated_date: at,
+            payment_status: due === 0 ? 'paid' : paid === 0 ? 'pending' : 'partial',
+          },
+          $push: { payment_history: entry },
+        }
+      );
+      if (!result.modifiedCount)
+        return this.error(res, 'Purchase changed. Refresh before recording payment.', 409);
+      return this.success(res, { paid, due }, 'Supplier payment total recorded');
+    } catch (error) {
+      if (error.statusCode === 403) return this.error(res, error.message, 403);
+      return this.error(res, 'Could not record supplier payment', 500);
     }
   }
 
@@ -232,14 +381,24 @@ class ReceivingsController extends BaseController {
       if (!this.checkPermission('receiving', 'delete', req.user)) {
         return this.error(res, 'Unauthorized - voiding needs delete access', 403);
       }
+      const { branchId, licenseId } = req.tenantContext || {};
+      if (!branchId || !licenseId) return this.error(res, 'Choose an available outlet', 403);
+      if (!ObjectId.isValid(req.params.id)) return this.error(res, 'Invalid purchase ID', 400);
       await this.ensureContext(req);
       const reason = String(req.body?.reason || '').trim();
       if (!reason) {
         return this.error(res, 'A reason is required to void a purchase', 400);
       }
-      const result = await Receiving.voidReceiving(req.params.id, reason, {});
+      const result = await Receiving.voidReceiving(req.params.id, reason, {
+        branchId,
+        license: licenseId,
+      });
       if (result.status === true) return this.success(res, null, result.message);
-      return this.error(res, result.message || 'Could not void this purchase', 400);
+      return this.error(
+        res,
+        result.message || 'Could not void this purchase',
+        result.statusCode || 400
+      );
     } catch (error) {
       console.error('Error in void:', error);
       return this.error(res, error.message, 500);
@@ -344,6 +503,7 @@ class ReceivingsController extends BaseController {
       // Update the status to "Received"
       const data = {
         ...existingReceiving.data,
+        ...(req.body?.add_to_stock !== undefined && { add_to_stock: req.body.add_to_stock }),
         status: 'Received',
       };
 
@@ -819,13 +979,28 @@ class ReceivingsController extends BaseController {
       const page = parseInt(req.query.page) > 0 ? parseInt(req.query.page) : 1;
       const options = { limit, page };
 
-      const branches = req.query['branch[]'] || req.query.branch || [];
+      const branch = req.tenantContext?.branchId || req.user.branch_id;
+      const branches = permittedReportBranches(
+        req.query.branch || req.query['branch[]']
+          ? req
+          : { user: req.user, tenantContext: req.tenantContext, query: { branch: String(branch) } }
+      );
+      if (!branches || !req.user.license) return this.error(res, 'Branch access required', 403);
       const data = {
-        branchid: Array.isArray(branches) ? branches : [branches],
+        branchid: branches,
+        license: req.user.license,
         starting_date: req.query.starting_date || '',
         ending_date: req.query.ending_date || '',
+        search: String(req.query.search || '')
+          .trim()
+          .slice(0, 120),
       };
-
+      if (req.query.supplierId) {
+        if (!ObjectId.isValid(req.query.supplierId))
+          return this.error(res, 'Invalid supplier ID', 400);
+        data.supplierId = new ObjectId(req.query.supplierId);
+      }
+      options.sort = req.query.sort;
       const result = await Receiving.productBasedReceivingReturnReportPage(data, options);
       if (result.status === true) {
         return this.success(
@@ -883,7 +1058,10 @@ class ReceivingsController extends BaseController {
       };
       const r = await req.db
         .collection('receivings')
-        .updateOne({ _id: new ObjectId(id), ...tenant }, { $push: { attachments: meta } });
+        .updateOne(
+          { _id: new ObjectId(id), ...tenant },
+          { $push: { attachments: meta }, $set: { updated_date: new Date() } }
+        );
       if (!r.matchedCount) {
         /* A purchase ORDER id can arrive here too - the one purchases door
            attaches to either record. */
@@ -909,7 +1087,7 @@ class ReceivingsController extends BaseController {
       const id = String(req.params.id || '');
       const attId = String(req.params.attId || '');
       if (!ObjectId.isValid(id) || !attId) return this.error(res, 'Not found', 404);
-      const pull = { $pull: { attachments: { id: attId } } };
+      const pull = { $pull: { attachments: { id: attId } }, $set: { updated_date: new Date() } };
       const r = await req.db
         .collection('receivings')
         .updateOne({ _id: new ObjectId(id), ...tenant }, pull);
@@ -966,7 +1144,7 @@ class ReceivingsController extends BaseController {
       }
       const result = await Receiving.receivingReportPage(data, options);
       if (result.status === true) {
-        const list = this.mongoDateFilter(this.mongoIDFilter(result.data?.list || []));
+        const list = this.mongoIDFilter(result.data?.list || []);
         return this.success(
           res,
           {
@@ -1165,10 +1343,13 @@ class ReceivingsController extends BaseController {
       const page = parseInt(req.query.page) > 0 ? parseInt(req.query.page) : 1;
       const options = { limit, page };
 
-      // Handle both 'branch' and 'branch[]' query params
-      const branches = req.query['branch[]'] || req.query.branch || [];
+      const requested = req.query['branch[]'] || req.query.branch;
+      const active = req.tenantContext?.branchId || req.user?.branch_id || BaseModel.currentBranch;
+      const branches = requested ? permittedReportBranches(req) : active ? [String(active)] : [];
+      if (!branches) return this.error(res, 'Unauthorized', 403);
       const data = {
-        branchid: Array.isArray(branches) ? branches : [branches],
+        branchid: branches,
+        license: req.tenantContext?.licenseId || BaseModel.license,
         receiving_id: req.query.receiving_id || '',
       };
 
@@ -1178,10 +1359,10 @@ class ReceivingsController extends BaseController {
           res,
           {
             status: result.status,
-            custom_details: result.custom_details || Receiving.custom_details,
+            custom_details: result.custom_details || {},
             total: result.total || (result.data ? result.data.length : 0),
             current_page: page,
-            total_pages: Math.ceil((result.data ? result.data.length : 0) / limit),
+            total_pages: Math.ceil((result.total ?? result.data?.length ?? 0) / limit),
             per_page: limit,
             list: this.mongoIDFilter(result.data || []),
           },
@@ -1591,116 +1772,28 @@ class ReceivingsController extends BaseController {
         return this.error(res, 'Unauthorized', 403);
       }
 
-      const limit = parseInt(req.query.limit) || 5;
-      const pageParam = parseInt(req.query.page);
-      const page = pageParam && pageParam > 0 ? pageParam : 1;
-      const skip = Math.max(0, (page - 1) * limit);
-
-      // Get branch IDs from query
-      const branchIds = permittedReportBranches(req);
-      if (!branchIds || !req.user.license) return this.error(res, 'Branch access required', 403);
-
-      // Parse dates
-      const startingDate = req.query.starting_date;
-      const endingDate = req.query.ending_date;
-
-      if (!startingDate || !endingDate) {
+      const branchid = permittedReportBranches(req);
+      if (!branchid || !req.user.license) return this.error(res, 'Branch access required', 403);
+      const { starting_date, ending_date, supplier_id } = req.query;
+      if (!starting_date || !ending_date) {
         return this.error(res, 'Starting date and ending date are required', 400);
       }
-
-      // Convert branch IDs to ObjectId
-      const branchObjectIds = branchIds.map((id) => new ObjectId(id));
-
-      // Build date filter
-      const fromDate = new Date(startingDate);
-      const toDate = new Date(endingDate);
-
-      // Build filter
-      const filter = {
-        $and: [
-          {
-            branch_id: { $in: branchObjectIds },
-            // For supplier receiving summary, only include completed/partially returned
-            // documents; exclude "Open" receivings from the report.
-            /* Deny-list, not allow-list. Legacy and imported rows carry other
-           spellings ('completed', absent entirely) and an allow-list of two
-           words silently dropped them from every purchase report and
-           dashboard number - the owner's "purchase not showing report".
-           Goods are IN unless the status says they never arrived. */
-            receiving_status: { $nin: ['Open', 'Cancelled', 'FullReturn'] },
-          },
-          {
-            updated_date: { $gte: fromDate, $lte: toDate },
-            license: new ObjectId(req.user.license),
-          },
-        ],
-      };
-
-      // Add supplier filter if provided
-      if (req.query.supplier_id) {
-        filter.supplier_id = new ObjectId(req.query.supplier_id);
-      }
-
-      const receivingsCollection = currentConnection(mongoose.connection).collection('receivings');
-
-      // Aggregate to group by supplier
-      const receivingList = await receivingsCollection
-        .aggregate([
-          { $match: filter },
-          {
-            $group: {
-              _id: '$supplier_id',
-              name: { $first: '$supplier_name' },
-              phone: { $first: '$supplier_phone' },
-              receiving_avg: { $avg: '$items_total' },
-              receiving_total: { $sum: '$items_total' },
-              receiving_count: { $sum: 1 },
-            },
-          },
-          { $sort: { receiving_total: -1, _id: 1 } },
-          { $skip: skip },
-          { $limit: limit },
-        ])
-        .toArray();
-
-      // Get total count
-      const totalList = await receivingsCollection
-        .aggregate([
-          { $match: filter },
-          {
-            $group: {
-              _id: '$supplier_id',
-              name: { $first: '$supplier_name' },
-              phone: { $first: '$supplier_phone' },
-            },
-          },
-        ])
-        .toArray();
-
-      const total = totalList.length;
-
-      // Format response
-      const receivingValues = receivingList.map((item) => ({
-        supplier_name: item.name || '',
-        supplier_phone: item.phone || '',
-        supplier_id: item._id?.toString() || '',
-        receiving_payment: Math.round(item.receiving_total * 100) / 100,
-        receiving_count: item.receiving_count,
-        receiving_avg: Math.round(item.receiving_avg * 100) / 100,
-      }));
-
-      return res.status(200).json({
-        type: 'success',
-        message: 'Get Successfully',
-        data: {
-          status: true,
-          total: total,
-          current_page: page,
-          total_pages: Math.ceil(total / limit),
-          per_page: limit,
-          list: receivingValues,
+      if (supplier_id && !ObjectId.isValid(supplier_id))
+        return this.error(res, 'Invalid supplier ID', 400);
+      const data = await Receiving.supplierReceivingReportPage(
+        {
+          branchid,
+          license: req.user.license,
+          starting_date,
+          ending_date,
+          supplierId: supplier_id ? new ObjectId(supplier_id) : undefined,
         },
-      });
+        {
+          page: Math.max(1, parseInt(req.query.page, 10) || 1),
+          limit: Math.max(1, parseInt(req.query.limit, 10) || 5),
+        }
+      );
+      return res.status(200).json({ type: 'success', message: 'Get Successfully', data });
     } catch (error) {
       console.error('Error in supplierReceivingReportTable:', error);
       return this.error(res, error.message, 500);
@@ -1746,6 +1839,7 @@ class ReceivingsController extends BaseController {
             date: { $gte: fromDate, $lte: toDate },
             gst: 'enable',
             license: new ObjectId(req.user.license),
+            del_status: { $nin: [1, '1', true] },
           },
         ],
       };
@@ -1760,18 +1854,20 @@ class ReceivingsController extends BaseController {
           {
             $group: {
               _id: {
+                document_id: '$_id',
                 item_receiving_id: '$receiving_id',
+                supplier_invoice_number: '$supplier_invoice_number',
                 item_date: '$date',
                 item_supplier_state: '$supplier_state',
                 supplier_gst_type: '$supplier_gst_type',
                 item_supplier_gst_number: '$supplier_gst_number',
                 item_tax: '$items.tax',
-                item_total: '$items.total_amount',
-                item_igst_tax: '$items.igst_tax',
-                item_cgst_tax: '$items.cgst_tax',
-                item_sgst_tax: '$items.sgst_tax',
-                csgst_multiply: { $sum: { $add: ['$items.cgst_tax', '$items.sgst_tax'] } },
+                itc_eligible: '$itc_eligible',
               },
+              item_total: { $sum: '$items.total_amount' },
+              item_igst_tax: { $sum: '$items.igst_tax' },
+              item_cgst_tax: { $sum: '$items.cgst_tax' },
+              item_sgst_tax: { $sum: '$items.sgst_tax' },
             },
           },
           { $sort: { _id: 1 } },
@@ -1779,23 +1875,24 @@ class ReceivingsController extends BaseController {
         .toArray();
 
       const receivingValues = receivingList.map((item) => {
-        const multipleValue =
-          item._id.item_igst_tax > 0 ? item._id.item_igst_tax : item._id.csgst_multiply;
+        const multipleValue = item.item_igst_tax + item.item_cgst_tax + item.item_sgst_tax;
 
         return {
           item_receiving_id: item._id.item_receiving_id || '',
+          supplier_invoice_number: item._id.supplier_invoice_number || '',
+          itc_eligible: item._id.itc_eligible !== false,
           item_date: item._id.item_date
             ? new Date(item._id.item_date).toLocaleDateString('en-GB')
             : '',
           item_supplier_state: item._id.item_supplier_state || '',
           supplier_gst_type: item._id.supplier_gst_type || '',
           item_supplier_gst_number: item._id.item_supplier_gst_number || '',
-          item_total: Math.round(item._id.item_total * 100) / 100,
+          item_total: Math.round(item.item_total * 100) / 100,
           item_tax: Math.round(item._id.item_tax * 100) / 100,
-          item_subtotal: Math.round((item._id.item_total - multipleValue) * 100) / 100,
-          item_igst_tax: Math.round(item._id.item_igst_tax * 100) / 100,
-          item_cgst_tax: Math.round(item._id.item_cgst_tax * 100) / 100,
-          item_sgst_tax: Math.round(item._id.item_sgst_tax * 100) / 100,
+          item_subtotal: Math.round((item.item_total - multipleValue) * 100) / 100,
+          item_igst_tax: Math.round(item.item_igst_tax * 100) / 100,
+          item_cgst_tax: Math.round(item.item_cgst_tax * 100) / 100,
+          item_sgst_tax: Math.round(item.item_sgst_tax * 100) / 100,
         };
       });
 
@@ -2008,6 +2105,7 @@ class ReceivingsController extends BaseController {
         {
           $set: {
             company_price: price,
+            updated_date: new Date(),
           },
         }
       );
@@ -2086,13 +2184,16 @@ class ReceivingsController extends BaseController {
    */
   async updateStatus(req, res) {
     try {
-      if (!this.checkPermission('receiving', 'edit', req.user)) {
+      if (!this.checkPermission('receiving', 'write', req.user)) {
         return this.error(res, 'Unauthorized', 403);
       }
 
       const id = String(req.params.id || '').trim();
       const status = String(req.body?.status || '').trim();
       if (!ObjectId.isValid(id)) return this.error(res, 'A valid receiving id is required', 400);
+
+      if (status === 'cancelled' && !this.checkPermission('receiving', 'delete', req.user))
+        return this.error(res, 'Unauthorized', 403);
 
       const allowed = Receiving?.schema?.path?.('status')?.enumValues || [
         'draft',
@@ -2103,26 +2204,25 @@ class ReceivingsController extends BaseController {
         return this.error(res, `status must be one of: ${allowed.join(', ')}`, 400);
       }
 
-      const collection = currentConnection(mongoose.connection).db.collection('receivings');
-      const result = await collection.findOneAndUpdate(
-        { _id: new ObjectId(id) },
-        {
-          $set: {
-            status,
-            /* Kept in step with the label the rest of the product reads, using
-               the same mapping the model applies on save. */
-            receiving_status:
-              status === 'received' ? 'Received' : status === 'cancelled' ? 'Cancelled' : 'Open',
-            updated_date: new Date(),
-            updated_by: req.user?.name || req.user?.email || 'system',
-          },
-        },
-        { returnDocument: 'after' }
-      );
-
-      const doc = result && result.value ? result.value : result;
-      if (!doc || !doc._id) return this.error(res, 'Receiving not found', 404);
-
+      await this.ensureContext(req);
+      const collection = await new BaseModel('receivings').getCollection('receivings');
+      const filter = {
+        _id: new ObjectId(id),
+        license: new ObjectId(String(BaseModel.license)),
+        branch_id: new ObjectId(String(BaseModel.currentBranch)),
+      };
+      const existing = await collection.findOne(filter);
+      if (!existing) return this.error(res, 'Receiving not found in this branch', 404);
+      // Status changes must use the stock ledger, never merely relabel a document.
+      const result =
+        status === 'cancelled'
+          ? await Receiving.voidReceiving(id, String(req.body?.reason || '').trim(), {})
+          : await Receiving.receivingInsertUpdate(
+              { ...existing, status: status === 'received' ? 'Received' : 'Ordered' },
+              id
+            );
+      if (!result.status) return this.error(res, result.message, 400);
+      const doc = await collection.findOne(filter);
       return this.success(res, doc, 'Status updated successfully');
     } catch (error) {
       console.error('Error in ReceivingsController.updateStatus:', error);

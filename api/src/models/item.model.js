@@ -41,6 +41,7 @@ const itemSchema = new mongoose.Schema(
     hsndescription: { type: String, trim: true },
     itemid: { type: String, trim: true },
     item_status: { type: String, trim: true },
+    parcel_charge: { type: Number, min: 0, default: 0 },
     track_inventory: { type: Boolean, default: false },
     negative_stock: { type: Boolean, default: false },
     image: { type: String, trim: true },
@@ -228,6 +229,16 @@ itemSchema.index({ license: 1, branch_id: 1, company_price: -1 });
 itemSchema.index({ license: 1, branch_id: 1, available_quantity: 1 });
 itemSchema.index({ license: 1, branch_id: 1, updated_date: -1 });
 itemSchema.index({ license: 1, branch_id: 1, name: 1 });
+// Separate equality indexes let MongoDB union code matches across legacy
+// catalog formats. Never assume a code is unique, even within one outlet.
+for (const field of require('../helpers/sales-search-fields').pickerCodeFields) {
+  itemSchema.index(
+    { [field]: 1, license: 1, branch_id: 1 },
+    {
+      partialFilterExpression: { [field]: { $exists: true } },
+    }
+  );
+}
 
 const Item = defineModel('Item', itemSchema);
 
@@ -295,6 +306,7 @@ class ItemModel {
     unit_id: { type: 'String', select: true },
     selling_units: { type: 'Array', select: true },
     stock_locations: { type: 'Array', select: true },
+    parcel_charge: { type: 'Number', select: true },
     track_inventory: { type: 'Boolean', select: true },
     ecommerce: { type: 'Boolean', select: true },
     available_for_sale: { type: 'Boolean', select: true },

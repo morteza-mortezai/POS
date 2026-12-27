@@ -19,10 +19,38 @@
  */
 
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const QRCode = require('qrcode');
 const { localAddresses, pairingTargets, escapeHtml } = require('../utils/pairing');
 
 const router = express.Router();
+const localeDir = path.join(__dirname, 'pair-locales');
+const pairI18nPath = path.join(__dirname, 'pair-i18n.js');
+
+function defaultDisplayLanguage() {
+  if (process.env.POSNIC_DEFAULT_LANGUAGE === '') return 'en';
+  if (process.env.POSNIC_DEFAULT_LANGUAGE) return process.env.POSNIC_DEFAULT_LANGUAGE;
+  return 'fa';
+}
+
+router.get('/pair-i18n.js', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.type('application/javascript').sendFile(pairI18nPath, { dotfiles: 'allow' });
+});
+
+router.get('/locales/:file', (req, res) => {
+  const file = String(req.params.file || '');
+  if (!/^[a-z]{2}(?:-[A-Z]{2})?\.json$/.test(file)) {
+    return res.status(404).end();
+  }
+  const target = path.join(localeDir, file);
+  if (!target.startsWith(localeDir + path.sep) || !fs.existsSync(target)) {
+    return res.status(404).end();
+  }
+  res.set('Cache-Control', 'no-store');
+  res.type('application/json').sendFile(target, { dotfiles: 'allow' });
+});
 
 router.get('/', async (req, res) => {
   const { targets, cloud } = pairingTargets(
@@ -42,8 +70,8 @@ router.get('/', async (req, res) => {
       const image = await QRCode.toDataURL(target.url, { width: 320, margin: 1 });
       return `
         <figure>
-          <img src="${image}" alt="QR code for ${escapeHtml(target.url)}" width="320" height="320">
-          <figcaption>
+          <img src="${image}" alt="QR code for ${escapeHtml(target.url)}" width="320" height="320" translate="no">
+          <figcaption translate="no">
             <strong>${escapeHtml(target.label)}</strong>
             <code>${escapeHtml(target.url)}</code>
           </figcaption>
@@ -57,9 +85,16 @@ router.get('/', async (req, res) => {
       shop Wi-Fi or to the network, then reload this page.
     </p>`;
 
+  const wifiRule = cloud
+    ? 'The phone must be on the same Wi-Fi as this till, or have internet.'
+    : 'The phone must be on the same Wi-Fi as this till.';
+
+  const assetBase = escapeHtml(req.baseUrl || '/pair');
+  const fallbackLang = escapeHtml(defaultDisplayLanguage());
+
   res.set('Cache-Control', 'no-store');
   res.type('html').send(`<!doctype html>
-<html lang="en">
+<html lang="en" data-fallback-lang="${fallbackLang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,11 +107,13 @@ router.get('/', async (req, res) => {
   figure { margin: 0 0 2rem; }
   img { border: 1px solid #e5e7eb; border-radius: 12px; }
   figcaption { margin-top: .6rem; }
-  code { display: block; color: #6b7280; font-size: .85rem; margin-top: .2rem; }
+  code { display: block; color: #6b7280; font-size: .85rem; margin-top: .2rem; direction: ltr; unicode-bidi: isolate; }
   .warn { color: #b45309; }
-  ol { max-width: 30rem; margin: 0 auto; text-align: left; color: #4b5563; }
+  ol { max-width: 30rem; margin: 0 auto; padding-inline-start: 1.25rem;
+       text-align: start; color: #4b5563; }
   @media print { .noprint { display: none; } body { padding: 0; } }
 </style>
+<script src="${assetBase}/pair-i18n.js" defer></script>
 </head>
 <body>
   <h1>Connect a phone to this shop</h1>
@@ -89,7 +126,7 @@ router.get('/', async (req, res) => {
 
   <div class="noprint">
     <ol>
-      <li>The phone must be on the same Wi-Fi as this till${cloud ? ', or have internet' : ''}.</li>
+      <li>${escapeHtml(wifiRule)}</li>
       <li>Leave this machine switched on while staff are taking orders.</li>
       <li>Print this page and keep it by the till, so a new phone needs nothing typed.</li>
     </ol>

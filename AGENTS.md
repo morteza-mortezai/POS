@@ -1,5 +1,40 @@
 # Agent rules
 
+## Release completeness is mandatory
+
+For every release, use [Desktop release acceptance](docs/DESKTOP_RELEASE_QA.md)
+and keep a completed record with the private release evidence. Report any
+untested steps before recommending publication.
+
+Before any build or publication, read `.github/workflows/release.yml`, the
+APT/Snap/site publication workflows, `package.json` build targets, and the
+signing, handoff and release verification scripts. Follow the existing release
+pipeline; never replace it with a manual upload of whichever EXE is available.
+
+- A normal release includes the signed Windows installer **and standalone
+  portable EXE**, macOS x64 and arm64 DMG and ZIP builds, and Linux AppImage,
+  Debian and Snap packages. Verify current configured targets, update manifests,
+  blockmaps, checksums, SBOMs and required provenance/signatures as well.
+- Match every artifact to the approved source commit and version. Inspect actual
+  packaged contents under the distribution rules below. Verify Windows signatures
+  and timestamps, macOS signing/notarization, and updater hashes after signing.
+- Keep a new release in draft until the complete asset matrix and required checks
+  pass. Do not publish a partial stable release, mark it latest, announce completion,
+  or bypass a release gate merely because one platform passed. A missing package
+  or signing agreement is a blocker; report it and obtain explicit authorization
+  for a partial release if the user wants that exception.
+- Verify the public download assets and downstream APT, Snap Store and website
+  publication separately. A successful upload or workflow dispatch is not evidence
+  of successful publication. Preserve existing signed assets when repairing a
+  release; never move its tag or overwrite validated binaries silently.
+- Report a per-platform result with evidence: built, signed, tested, published,
+  or blocked. Distinguish package inspection from execution on the target OS and
+  printer submission from confirmed physical output. Never claim unrun tests passed.
+- Before giving another machine a signing command, verify that the command builds
+  and includes BOTH Windows targets in its handoff. An installer is not the
+  standalone copy. Do not relabel an installer as portable or distribute an
+  unsigned replacement as a signed stable build.
+
 Posnic credits people, not software tools.
 
 ## Project overview (this repository)
@@ -8,24 +43,24 @@ Open-source **offline-first POS** (Electron + bundled MongoDB + in-process Expre
 
 ## Technology stack
 
-| Layer | Stack |
-|-------|--------|
-| Desktop | Electron (`src/main.js`), Node ≥ 22.12 |
-| API | Express, Mongoose — `api/` |
-| UI | HTML modules, `PosnicPro` global, jQuery — `frontend/` |
-| Data | MongoDB database `PosnicPro` (local) |
-| Build | Gulp (`npm run prepare:frontend`), electron-builder |
+| Layer   | Stack                                                  |
+| ------- | ------------------------------------------------------ |
+| Desktop | Electron (`src/main.js`), Node ≥ 22.12                 |
+| API     | Express, Mongoose — `api/`                             |
+| UI      | HTML modules, `PosnicPro` global, jQuery — `frontend/` |
+| Data    | MongoDB database `PosnicPro` (local)                   |
+| Build   | Gulp (`npm run prepare:frontend`), electron-builder    |
 
 ## Repository structure (entry points)
 
-| Path | Purpose |
-|------|---------|
-| `src/main.js` | Electron main process |
-| `src/server.js` | Boots API inside Electron |
-| `api/server.js` | Standalone API entry |
-| `frontend/gulpfile.js` | Frontend build |
-| `languages/<code>.json` | UI translations (`lang_*` keys) |
-| `languages/server/<code>.json` | API message catalogs |
+| Path                           | Purpose                         |
+| ------------------------------ | ------------------------------- |
+| `src/main.js`                  | Electron main process           |
+| `src/server.js`                | Boots API inside Electron       |
+| `api/server.js`                | Standalone API entry            |
+| `frontend/gulpfile.js`         | Frontend build                  |
+| `languages/<code>.json`        | UI translations (`lang_*` keys) |
+| `languages/server/<code>.json` | API message catalogs            |
 
 Detailed map: [docs/architecture/SYSTEM_OVERVIEW.md](docs/architecture/SYSTEM_OVERVIEW.md).
 
@@ -94,6 +129,16 @@ Follow layered API naming and **do not rename persisted MongoDB fields** in rout
   body as implementation context, not contributor attribution.
 - Run `npm run check:attribution` before opening a pull request.
 
+## International product and customer isolation
+
+Posnic is international software. Apply these rules to every feature, fix and review across web, desktop, mobile, APIs, reports, exports, print and sample data.
+
+- Resolve country, tax profile, payment methods, currency, time zone and date/number formats from the relevant branch or document. Editing a different branch uses its own country. Never infer jurisdiction from UI language, operator location or currency alone.
+- Show regional controls only where applicable. Keep a usable neutral fallback while settings load, when offline and for unknown countries. UPI and Indian GSTIN rules must not be global defaults. Other countries can use GST, VAT or other registration identifiers. Preserve saved values, historical payments, tax snapshots and sync behavior.
+- Keep client names, brands, addresses, contacts and custom workflows out of shared defaults, examples and translations. Use shop settings, opt-in features or scoped extensions. Never include real customer data in tests.
+- Use the shared translation system for every visible string, including validation, empty states, tooltips, accessibility labels and dynamic content. Check all supported language catalogues, punctuation, placeholders, pluralization, long text, RTL and Unicode. Use locale-aware display and stable internal values.
+- Test India, a non-Indian GST country, a VAT country and an unknown country, including branch switches, saved data and offline behavior. Check both a non-English locale and RTL. Verify affected flows online and on the actual desktop before declaring completion. Record any blocked coverage.
+
 ## Keep universal search in sync with the POS
 
 Every change that adds, renames or removes a user-facing route, feature, report, setting or extension must update universal search in the same change. Register every navigable destination in **All**, including list, detail and create flows. Use the menu's translated label, common operator terms, stable route or record resolver, module filter and the destination's own permissions and feature gates. For each setting, update its owning settings page and register a link to the exact section or control. For each installed extension, register its eligible pages, actions and record providers and remove them on disable or uninstall. Parameterized record routes must resolve authorized records in the current shop and branch. Internal API endpoints are outside the navigation catalog. Create actions such as Add Customer, New Sale and New Purchase must open the existing entry form with its write permission. Selecting the action must never submit it. Verify coverage against the router, settings pages and extension declarations, including renamed or removed links, and test discovery from All with an authorized and a restricted user. See [Universal search](docs/UNIVERSAL_SEARCH.md) for route, wording and extension examples.
@@ -127,7 +172,6 @@ on and what is off, and that is the only question it answers.
 Integrations is for what genuinely faces outward on its own - API tokens,
 webhooks, signed connectors, the shop's own analytics property - not for any
 feature that happens to call somebody else's API.
-
 
 ## Local verification and CI costs
 

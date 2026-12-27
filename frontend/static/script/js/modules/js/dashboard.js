@@ -56,16 +56,13 @@ PosnicPro.dashboard = {
     },
 
     datePicker: function () {
-        if (PosnicPro.dates && PosnicPro.dates.initDashboardDatePickers) {
-            PosnicPro.dates.initDashboardDatePickers();
-        }
         var listItem, applyClicked = false;
         var start = moment().startOf('month').startOf('day');
         var end = moment().endOf('day');
         var label = 'This Month';
         $('.daterange-timepicker span').html('<span>' + label + '</span>&nbsp;&nbsp;<span data-toggle="tooltip" data-placement="top" data-original-title="' + start.format('YYYY/MM/DD h:mm A') + ' - ' + end.format('YYYY/MM/DD h:mm A') + '"><i class="feather icon-help-circle setfeather_font"></i></span>');
         $('.daterange-timepicker').val(start.format('YYYY/MM/DD h:mm A') + ' - ' + end.format('YYYY/MM/DD h:mm A'));
-        $('.daterange-timepicker').daterangepicker({
+        $('.daterange-timepicker').daterangepicker(PosnicPro.daterangepickerOpts({
             showDropdowns: true,
             alwaysShowCalendars: true,
             autoApply: false,
@@ -94,7 +91,7 @@ PosnicPro.dashboard = {
 
             },
             opens: 'right'
-        });
+        }));
 
         $('.daterange-timepicker').on('apply.daterangepicker', function (ev, picker) {
             if (listItem !== "Custom" && !applyClicked) {
@@ -121,7 +118,7 @@ PosnicPro.dashboard = {
         $(".show-calendar").removeClass("gst_calender");
         $('.daterange-timepicker-all:not(.report-period) span').html('<span>' + labelAll + '</span>&nbsp;&nbsp;<span data-toggle="tooltip" data-placement="top" data-original-title="' + startAll.format('YYYY/MM/DD h:mm A') + ' - ' + endAll.format('YYYY/MM/DD h:mm A') + '"><i class="feather icon-help-circle setfeather_font"></i></span>');
         $('.daterange-timepicker-all:not(.report-period)').val(startAll.format('YYYY/MM/DD h:mm A') + ' - ' + endAll.format('YYYY/MM/DD h:mm A'));
-        $('.daterange-timepicker-all:not(.report-period)').daterangepicker({
+        $('.daterange-timepicker-all:not(.report-period)').daterangepicker(PosnicPro.daterangepickerOpts({
             showDropdowns: true,
             alwaysShowCalendars: true,
             autoApply: false,
@@ -151,7 +148,7 @@ PosnicPro.dashboard = {
 
             },
             opens: 'right'
-        });
+        }));
 
         $('.daterange-timepicker-all:not(.report-period)').on('apply.daterangepicker', function (ev, pickerAll) {
             if (listAllItem !== "Custom" && !applyAllClicked) {
@@ -174,42 +171,41 @@ PosnicPro.dashboard = {
             var period = $(this);
             if (period.data('daterangepicker')) return;
             var start = moment().startOf('day'), end = moment().endOf('day');
-            var ranges = {
-                'Today':[start,end],
-                'Yesterday':[start.clone().subtract(1,'day'),end.clone().subtract(1,'day')],
-                'Last 7 Days':[start.clone().subtract(6,'days'),end],
-                'Last 90 Days':[start.clone().subtract(89,'days'),end],
-                'This Month':[start.clone().startOf('month'),end],
-                'Last Month':[start.clone().subtract(1,'month').startOf('month'),end.clone().subtract(1,'month').endOf('month')],
-                'This Year':[start.clone().startOf('year'),end],
-                'Last Year':[start.clone().subtract(1,'year').add(1,'day'),end],
-                'Last 3 years':[start.clone().subtract(3,'years').add(1,'day'),end],
-                'All Time':[moment('1970-01-01').startOf('day'),end]
-            };
-            period.daterangepicker({startDate:start,endDate:end,maxDate:end,showDropdowns:true,
-                timePicker:true,autoUpdateInput:false,opens:'right',ranges:ranges,
-                locale:{format:'YYYY/MM/DD h:mm A',customRangeLabel:'Custom range'}});
+            var t = function (k, d) { return PosnicPro.i18n.t(k, d); };
+            var ranges = {};
+            ranges[t('lang_today', 'Today')] = [start, end];
+            ranges[t('lang_yesterday', 'Yesterday')] = [start.clone().subtract(1, 'day'), end.clone().subtract(1, 'day')];
+            ranges[t('lang_last_7_days', 'Last 7 days')] = [start.clone().subtract(6, 'days'), end];
+            ranges[t('lang_last_90_days', 'Last 90 days')] = [start.clone().subtract(89, 'days'), end];
+            ranges[t('lang_this_month', 'This month')] = [start.clone().startOf('month'), end];
+            ranges[t('lang_last_month', 'Last month')] = [start.clone().subtract(1, 'month').startOf('month'), end.clone().subtract(1, 'month').endOf('month')];
+            ranges[t('lang_this_year', 'This year')] = [start.clone().startOf('year'), end];
+            ranges[t('lang_last_year', 'Last year')] = [start.clone().subtract(1, 'year').add(1, 'day'), end];
+            ranges[t('lang_last_3_years', 'Last 3 years')] = [start.clone().subtract(3, 'years').add(1, 'day'), end];
+            ranges[t('lang_all_time', 'All time')] = [moment('1970-01-01').startOf('day'), end];
+            var todayLabel = t('lang_today', 'Today');
+            period.daterangepicker(PosnicPro.daterangepickerOpts({ startDate: start, endDate: end, maxDate: end, showDropdowns: true,
+                timePicker: true, autoUpdateInput: false, opens: 'right', ranges: ranges,
+                locale: { format: 'YYYY/MM/DD h:mm A', customRangeLabel: t('lang_custom_range', 'Custom range') } }));
             function paint(label, picker) {
                 var interval = picker.startDate.format('YYYY/MM/DD h:mm A')+' - '+picker.endDate.format('YYYY/MM/DD h:mm A');
-                var caption = label === 'Custom range' ? interval : label;
+                var caption = label === t('lang_custom_range', 'Custom range') ? interval : label;
                 period.val(interval).data('reportPeriod',caption);
                 period.children('span').empty().append($('<span>').text(caption),
                     $('<span data-toggle="tooltip">').attr('data-original-title',interval));
                 period.triggerHandler('reportPeriodChanged');
             }
             var picker = period.data('daterangepicker');
-            period.on('apply.daterangepicker',function(e,p) { paint(p.chosenLabel || 'Custom range',p); });
+            period.on('apply.daterangepicker',function(e,p) { paint(p.chosenLabel || t('lang_custom_range', 'Custom range'),p); });
+            var allTimeLabel = t('lang_all_time', 'All time');
             period.on('reportClear',function() {
-                picker.setStartDate(ranges['All Time'][0]); picker.setEndDate(ranges['All Time'][1]);
-                picker.chosenLabel = 'All Time';
+                picker.setStartDate(ranges[allTimeLabel][0]); picker.setEndDate(ranges[allTimeLabel][1]);
+                picker.chosenLabel = allTimeLabel;
                 period.trigger('apply.daterangepicker',[picker]);
             });
-            paint('Today',picker);
+            paint(todayLabel,picker);
         });
 
-        if (PosnicPro.dates && PosnicPro.dates.paintDashboardPickers) {
-            PosnicPro.dates.paintDashboardPickers();
-        }
     },
 
     /*
@@ -244,7 +240,7 @@ PosnicPro.dashboard = {
                 $('#top_performer_email').html(data.email);
                 $('#top_performer_designation').html(data.user_type);
                 $('#top_performer_sales_count').html(data.sales_count);
-                $('#top_performer_sales_amount').number(data.sales_amount, PosnicPro.moneyDigits());
+                $('#top_performer_sales_amount').number(data.sales_amount, 2);
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -291,7 +287,7 @@ PosnicPro.dashboard = {
                         .css({"color": "#2554C7", "column-span": "4"});
                     $('.BestSellingitem').css('display', 'none');
                 }
-                $('span.number').number(true, PosnicPro.moneyDigits());
+                $('span.number').number(true, 2);
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -336,7 +332,7 @@ PosnicPro.dashboard = {
                         .css({"color": "#2554C7", "column-span": "4"});
                     $('.Expireditem').css('display', 'none');
                 }
-                $('span.number').number(true, PosnicPro.moneyDigits());
+                $('span.number').number(true, 2);
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -370,7 +366,7 @@ PosnicPro.dashboard = {
                         html = html + "<span class='mr-3 action-icon'> " + (r + 1) + " </span>";
                         html = html + "<div class='media-body'>";
                         html = html + "<h5 class='action-title badge badge-info-inverse font-14 py-2 px-3 mb-2 mr-1'>" + data[r]['name'] + "</h5>";
-                        html = html + "<p class='my-3 font-15'>Wallet Balance :<span class='text-dark'>" + PosnicPro.formatMoney(data[r]['wallet']) + "</span></p>";
+                        html = html + "<p class='my-3 font-15'>Wallet Balance :<span class='text-dark'>" + currency + "&nbsp;" + data[r]['wallet'].toFixed(2) + "</span></p>";
                         html = html + "<p class='my-3 font-15'>Partial sales Balance :<span class='text-dark'>" + currency + "&nbsp; -" + data[r]['pending'].toFixed(2) + "</span></p>";
                         html = html + "<p class='my-3 font-15'>Overall Due Balance :<span class='text-danger'>" + currency + "&nbsp; -" + data[r]['due'].toFixed(2) + "</span></p>";
                         html = html + "</div>";
@@ -379,7 +375,7 @@ PosnicPro.dashboard = {
                             OutstandingCustomersView = OutstandingCustomersView + "<div class='customer-card'>";
                             OutstandingCustomersView = OutstandingCustomersView + "<span class='customer-name'>" + data[r]['name'] + "</span>";
                             OutstandingCustomersView = OutstandingCustomersView + "<div>";
-                            OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'> Wallet Balance: <strong class='positive-balance'>" + PosnicPro.formatMoney(data[r]['wallet']) + "</strong></p>";
+                            OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'> Wallet Balance: <strong class='positive-balance'>" + currency + "&nbsp;" + data[r]['wallet'].toFixed(2) + "</strong></p>";
                             OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'>Partial Sales Balance: <strong class='negative-balance'>" + currency + "&nbsp; -" + data[r]['pending'].toFixed(2) + "</strong></p>";
                             OutstandingCustomersView = OutstandingCustomersView + "<p class='balance-text'>Overall Due Balance: <strong class='negative-balance'>" + currency + "&nbsp; -" + data[r]['due'].toFixed(2) + "</strong></p>";
                             OutstandingCustomersView = OutstandingCustomersView + "</div>";
@@ -402,7 +398,7 @@ PosnicPro.dashboard = {
                     $("#lstRecentActivities").text(PosnicPro.i18n.t('lang_outstanding_customer_details_are_empty', 'Outstanding customer details are empty'));
                     $("#lstRecentActivities").css({"color": "#2554C7"});
                 }
-                $('span.number').number(true, PosnicPro.moneyDigits());
+                $('span.number').number(true, 2);
 
             } else {
                 PosnicPro.alert(response.type, response.message);
@@ -450,6 +446,7 @@ PosnicPro.dashboard = {
             if (response.type !== 'success') { return; }
             var d = response.data || {};
             var money = PosnicPro.dashboard.money;
+            var period = filter || 'month';
 
             $('#profit_revenue').text(money(d.revenue));
             $('#profit_cogs').text(money(d.cogs));
@@ -460,53 +457,25 @@ PosnicPro.dashboard = {
             $('#profit_net').text(money(net))
                 .removeClass('text-success text-danger')
                 .addClass(net >= 0 ? 'text-success' : 'text-danger');
-            $('#profit_margin').text(PosnicPro.dashboard.profitMarginLabel(d.margin_percent));
-            $('#profit_period_label').text('(' + PosnicPro.dashboard.periodLabel(filter || 'month') + ')');
-            $('#profit_sales_count').text(PosnicPro.dashboard.profitSalesCountLabel(d.sales_count));
-            $('#profit_cashflow_note').text(PosnicPro.dashboard.profitCashflowNote(filter, d.purchases, d.cash_flow));
+            $('#profit_margin').text((Number(d.margin_percent) || 0) + '% margin');
+            $('#profit_period_label').text('(' + period + ')');
+            $('#profit_sales_count').text((d.sales_count || 0) + ' sale' + (d.sales_count === 1 ? '' : 's'));
+            $('#profit_cashflow_note').text(
+                (d.damage_loss ? 'Damaged returns reduced net profit by ' + money(d.damage_loss) + '.' : '') +
+                ' Stock bought this ' + period + ': ' + money(d.purchases) +
+                '. Cash in minus out: ' + money(d.cash_flow) + '.'
+            );
         }, function () { });
     },
 
     // Currency comes from the shop's own setting, never a hard-coded symbol -
     // an INR shop must never see a dollar sign, least of all if the API fails.
-    money: function (v) {
-        return PosnicPro.formatMoney(v);
-    },
-
-    profitSalesCountLabel: function (count) {
-        count = Number(count) || 0;
-        if (count === 1) {
-            return PosnicPro.i18n.t('lang_dashboard_profit_sale_count_one', '{count} sale')
-                .replace('{count}', String(count));
-        }
-        return PosnicPro.i18n.t('lang_dashboard_profit_sale_count_many', '{count} sales')
-            .replace('{count}', String(count));
-    },
-
-    profitMarginLabel: function (percent) {
-        return PosnicPro.i18n.t('lang_dashboard_profit_margin', '{percent}% margin')
-            .replace('{percent}', String(Number(percent) || 0));
-    },
-
-    profitCashflowNote: function (filter, purchases, cashFlow) {
-        var period = PosnicPro.dashboard.periodLabel(filter || 'day');
-        var money = PosnicPro.dashboard.money;
-        return ' ' + PosnicPro.i18n.t('lang_dashboard_profit_cashflow',
-            'Stock bought this {period}: {purchases}. Cash in minus out: {cash_flow}.')
-            .replace('{period}', period)
-            .replace('{purchases}', money(purchases))
-            .replace('{cash_flow}', money(cashFlow));
-    },
-
-    profitUnreliableReason: function (profit) {
-        if (Number(profit.cost_missing_sales) > 0) {
-            return PosnicPro.i18n.t('lang_dashboard_profit_cost_missing',
-                "{missing} of {total} sales include items with no purchase price recorded, so profit can't be worked out yet.")
-                .replace('{missing}', String(profit.cost_missing_sales))
-                .replace('{total}', String(profit.sales_count || 0));
-        }
-        return PosnicPro.i18n.t('lang_dashboard_profit_cost_exceeds_sales',
-            "The recorded cost is higher than sales - check the items' cost (company) prices.");
+    money: function (v, branchLocale) {
+        var cur = PosnicPro.local.get('currencySign') || '';
+        var locale = branchLocale !== undefined ? branchLocale : window.PosnicReceiptDesign.numberLocale({
+            number_format: PosnicPro.local.get('branch_number_format_' + PosnicPro.local.get('branch_id_set'))
+        }, PosnicPro.local.get('country_setting'));
+        return cur + ' ' + (Number(v) || 0).toLocaleString(locale || 'en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     },
 
     /*
@@ -522,13 +491,26 @@ PosnicPro.dashboard = {
         return { day: PosnicPro.i18n.t('lang_this_day', 'Today'), week: PosnicPro.i18n.t('lang_this_week', 'This Week'), month: PosnicPro.i18n.t('lang_this_month', 'This Month'), year: PosnicPro.i18n.t('lang_year', 'This Year') }[filter] || PosnicPro.i18n.t('lang_this_day', 'Today');
     },
 
+    timeLocale: function () {
+        var code = PosnicPro.i18n.code();
+        var map = { fa: 'fa-IR', ar: 'ar', he: 'he-IL', ta: 'ta-IN', hi: 'hi-IN', ur: 'ur-PK' };
+        return map[code] || (code === 'en' ? undefined : code);
+    },
+
     // Time-of-day greeting, worked out on the client so it costs no request.
     greeting: function () {
-        var h = new Date().getHours();
-        var wish = h < 12 ? PosnicPro.i18n.t('lang_good_morning', 'Good Morning') : h < 17 ? PosnicPro.i18n.t('lang_good_afternoon', 'Good Afternoon') : h < 21 ? PosnicPro.i18n.t('lang_good_evening', 'Good Evening') : PosnicPro.i18n.t('lang_good_night', 'Good Night');
-        // Greet the logged-in USER by first name, not the shop/branch name.
-        var name = (PosnicPro.local.get('userfirstname') || PosnicPro.local.get('username') || '').trim();
-        $('#dashboard_greeting').text(wish + (name ? ', ' + name : ''));
+        var set = function () {
+            var h = new Date().getHours();
+            var wish = h < 12 ? PosnicPro.i18n.t('lang_good_morning', 'Good Morning') : h < 17 ? PosnicPro.i18n.t('lang_good_afternoon', 'Good Afternoon') : h < 21 ? PosnicPro.i18n.t('lang_good_evening', 'Good Evening') : PosnicPro.i18n.t('lang_good_night', 'Good Night');
+            // Greet the logged-in USER by first name, not the shop/branch name.
+            var name = (PosnicPro.local.get('userfirstname') || PosnicPro.local.get('username') || '').trim();
+            $('#dashboard_greeting').text(wish + (name ? ', ' + name : ''));
+        };
+        if (PosnicPro.i18n.code() !== 'en' && !PosnicPro.i18n._dict) {
+            PosnicPro.i18n.ready.then(set);
+            return;
+        }
+        set();
     },
 
     // Keep the dashboard on one screen. When nobody owes money the Customer Dues
@@ -566,7 +548,7 @@ PosnicPro.dashboard = {
             dashboard._overviewLoading = false;
             $('#dashboard_refresh').prop('disabled', false).attr('aria-busy', 'false');
             $('#dashboard_refresh_status').text(ok
-                ? PosnicPro.i18n.t('lang_refreshed', 'Refreshed') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                ? PosnicPro.i18n.t('lang_refreshed', 'Refreshed') + ' ' + new Date().toLocaleTimeString(PosnicPro.dashboard.timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
                 : PosnicPro.i18n.t('lang_refresh_failed', 'Refresh failed'));
         }
         PosnicPro.dashboard.greeting();
@@ -583,7 +565,7 @@ PosnicPro.dashboard = {
                 return;
             }
             var d = response.data;
-            var m = PosnicPro.dashboard.money;
+            var m = function (v) { return PosnicPro.dashboard.money(v, d.numberLocale); };
             var k = d.kpis;
             if (k) {
                 $('#kpi_sales').html(m(k.total_sales));
@@ -599,8 +581,8 @@ PosnicPro.dashboard = {
                 $(PosnicPro.dashboard.KPI_IDS).html('&mdash;');
             }
 
-            PosnicPro.dashboard.renderBestSellers(d.topItems || []);
-            PosnicPro.dashboard.renderProfit(d.profit, filter);
+            PosnicPro.dashboard.renderBestSellers(d.topItems || [], m);
+            PosnicPro.dashboard.renderProfit(d.profit, filter, m);
             finish(true);
             // Let the layout settle, then match the empty dues card to Best Sellers.
             setTimeout(function () { PosnicPro.dashboard.syncDuesHeight(); }, 60);
@@ -611,7 +593,7 @@ PosnicPro.dashboard = {
         });
     },
 
-    renderBestSellers: function (items) {
+    renderBestSellers: function (items, money = PosnicPro.dashboard.money) {
         var esc = function (v) { return $('<div>').text(v == null ? '' : v).html(); };
         var tbody = $('#tblBestSellingProducts tbody');
         if (!tbody.length) { return; }
@@ -622,7 +604,7 @@ PosnicPro.dashboard = {
         var html = '';
         for (var i = 0; i < items.length; i++) {
             var it = items[i];
-            html += '<tr><td>' + (i + 1) + '</td><td>' + esc(it.item_name) + '</td><td>' + (it.total_qty || 0) + '</td><td>' + PosnicPro.dashboard.money(it.total_amount) + '</td></tr>';
+            html += '<tr><td>' + (i + 1) + '</td><td>' + esc(it.item_name) + '</td><td>' + (it.total_qty || 0) + '</td><td>' + money(it.total_amount) + '</td></tr>';
         }
         tbody.html(html);
     },
@@ -630,17 +612,16 @@ PosnicPro.dashboard = {
     /* renderPaymentMix removed with the chart purge - no caller and no
        #apex-circle-chart container anywhere in the markup. */
 
-    renderProfit: function (profit, filter) {
+    renderProfit: function (profit, filter, money = PosnicPro.dashboard.money) {
         if (!$('#profit_net').length) { return; } // hidden for non-financial users
         if (!profit) { return; }
-        var money = PosnicPro.dashboard.money;
         $('#profit_revenue').html(money(profit.revenue));
         $('#profit_cogs').html(money(profit.cogs));
         $('#profit_gross').html(money(profit.gross_profit));
         $('#profit_expenses').html(money(profit.expenses));
-        $('#profit_margin').text(PosnicPro.dashboard.profitMarginLabel(profit.margin_percent));
+        $('#profit_margin').text((Number(profit.margin_percent) || 0) + '% margin');
         $('#profit_period_label').text('(' + PosnicPro.dashboard.periodLabel(filter) + ')');
-        $('#profit_sales_count').text(PosnicPro.dashboard.profitSalesCountLabel(profit.sales_count));
+        $('#profit_sales_count').text((profit.sales_count || 0) + ' sale' + (profit.sales_count === 1 ? '' : 's'));
 
         // Profit is only as honest as the cost data behind it. When cost prices
         // are missing or implausible (cost above sales), show the figure as an
@@ -652,15 +633,17 @@ PosnicPro.dashboard = {
             var net = Number(profit.net_profit) || 0;
             netEl.attr('title', '').html(money(net)).addClass(net >= 0 ? 'text-success' : 'text-danger');
             $('#profit_gross').attr('title', '').html(money(profit.gross_profit));
-            $('#profit_cashflow_note').text(PosnicPro.dashboard.profitCashflowNote(filter, profit.purchases, profit.cash_flow));
+            $('#profit_cashflow_note').text((profit.damage_loss ? 'Damaged returns reduced net profit by ' + money(profit.damage_loss) + '.' : '') +
+                ' Stock bought this ' + (filter || 'period') + ': ' + money(profit.purchases) + '. Cash in minus out: ' + money(profit.cash_flow) + '.');
         } else {
             // Profit that cannot be worked out honestly is shown as N/A, never as
             // a number - a missing purchase price must never read as a real loss.
             // Hovering the figure says why (some items have no purchase price).
-            var why = PosnicPro.dashboard.profitUnreliableReason(profit);
-            var na = PosnicPro.i18n.t('lang_not_applicable', 'N/A');
-            netEl.attr('title', why).html(na).addClass('text-muted');
-            $('#profit_gross').attr('title', why).html(na);
+            var why = Number(profit.cost_missing_sales) > 0
+                ? profit.cost_missing_sales + ' of ' + (profit.sales_count || 0) + " sales include items with no purchase price recorded, so profit can't be worked out yet."
+                : "The recorded cost is higher than sales - check the items' cost (company) prices.";
+            netEl.attr('title', why).html('N/A').addClass('text-muted');
+            $('#profit_gross').attr('title', why).html('N/A');
             $('#profit_cashflow_note').text('⚠ ' + why);
         }
     },
@@ -726,7 +709,7 @@ function posnicLanguageStyling(code) {
  * cost the OTHER languages, never leave a shop with no way to choose at all.
  */
 /*
- * Offer the shop's Ghazal account, to the person who owns it.
+ * Offer the shop's Posnic account, to the person who owns it.
  *
  * Two conditions, and both matter.
  *
@@ -735,7 +718,7 @@ function posnicLanguageStyling(code) {
  * as 'desktop', not 'cloud' - so a frontend test on edition would hide the link
  * from exactly the paying customers it is for. features.account carries the
  * answer, and a white-labelled build always answers false, since that shop was
- * not sold anything called Ghazal.
+ * not sold anything called Posnic.
  *
  * The BROWSER decides whether this person should see it. A cashier has no
  * business being shown the subscription and the bill.
@@ -746,7 +729,7 @@ function posnicLanguageStyling(code) {
 (function showAccountLink() {
     var item = document.getElementById('posnic_account_item');
     if (!item || typeof fetch !== 'function') return;
-    if (PosnicPro.local.get('usertype') !== 'super_admin') return;
+    if (!PosnicPro.authority.installationOwner(PosnicPro.local.get('usertype'))) return;
 
     /*
      * API_URL, not a relative path. This page is served from /public, so
@@ -757,7 +740,7 @@ function posnicLanguageStyling(code) {
     var base = (typeof API_URL === 'string' && API_URL) || '/';
     // Cloud and paired tills can receive their brand from brand.json rather
     // than WHITE_LABEL_NAME. Require an explicitly unbranded installation
-    // before offering a Ghazal account; unknown branding stays hidden.
+    // before offering a Posnic account; unknown branding stays hidden.
     fetch('brand.json', { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (brand) {
@@ -925,19 +908,24 @@ $("#logout").on("click", function () {
         isSessionFilterUser = true;
     }
     
-    var title = PosnicPro.i18n.t('lang_are_you_sure_want_to_logout', 'Are you sure want to logout?');
-    var text = isSessionFilterUser
-        ? PosnicPro.i18n.t('lang_logout_session_filter_deactivated', 'Session filter will be deactivated and your old details will not be available until next login.')
-        : '';
-
+    // Set different messages for session filter users vs regular users
+    var title, text;
+    if (isSessionFilterUser) {
+        title = 'Are you sure want to logout?';
+        text = 'Session filter will be deactivated and your old details will not be available until next login.';
+    } else {
+        title = 'Are you sure want to logout?';
+        text = '';
+    }
+    
     swal({
         title: title,
         text: text,
         showCancelButton: true,
         confirmButtonClass: 'btn btn-primary',
         cancelButtonClass: 'btn btn-danger m-l-10',
-        confirmButtonText: PosnicPro.i18n.t('lang_yes', 'Yes'),
-        cancelButtonText: PosnicPro.i18n.t('lang_no', 'No')
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No'
     }).then(function () {
         PosnicPro.users.logoutCheck();
     }, function () {});
@@ -975,10 +963,9 @@ PosnicPro.dashboard.loadSetupChecklist = function () {
             var hash = branchId
                 ? card.hash.replace('{branch}', branchId)
                 : card.hash.replace('/{branch}/edit', '');
-            return '<a href="' + hash + '" class="setup-checklist-card">' +
-                '<span class="setup-checklist-card-title">' +
-                '<i class="feather icon-circle" aria-hidden="true"></i>' + card.label + '</span>' +
-                '<small class="setup-checklist-card-hint text-muted">' + card.hint + '</small>' +
+            return '<a href="' + hash + '" class="border rounded p-2 d-block" style="min-width:180px;text-decoration:none;">' +
+                '<div style="font-weight:600;font-size:.85rem;"><i class="feather icon-circle mr-1"></i>' + card.label + '</div>' +
+                '<small class="text-muted">' + card.hint + '</small>' +
                 '</a>';
         }).join('');
         $('#setup_checklist_cards').html(html);
@@ -1011,36 +998,34 @@ PosnicPro.dashboard.demoKindLabel = function (kind) {
     return kind;
 };
 PosnicPro.dashboard.loadDemoCard = function () {
-    /* Kept for a month, not for ever: somebody who meant to clear them and
-       was interrupted by a customer at the counter should be asked again. */
-    var quiet = PosnicPro.local.get('demo_card_kept');
-    if (quiet && (Date.now() - Number(quiet)) < 30 * 24 * 60 * 60 * 1000) { return; }
-    PosnicPro.demoSamples.load(function (status) {
-        if (!status || !status.on || !(Number(status.total) > 0)) {
-            $('#demo_data_card').hide();
-            PosnicPro.demoSamples.paint();
-            return;
-        }
-        var counts = status.counts || {};
-        var html = PosnicPro.dashboard.DEMO_KINDS.map(function (kind) {
-            var n = Number(counts[kind]) || 0;
-            if (!n) { return ''; }
-            return '<span class="demo-count"><strong>' + n + '</strong> '
-                + PosnicPro.escapeHtml(PosnicPro.dashboard.demoKindLabel(kind)) + '</span>';
-        }).join('');
-        $('#demo_data_card_counts').html(html);
-        $('#demo_data_card').show();
-        /* The card and the line say the same thing; only one of them at a time. */
+    PosnicPro.demoSamples.load(function () {
         PosnicPro.demoSamples.paint();
     });
+};
+PosnicPro.dashboard.renderDemoCard = function (status) {
+    if (!status || !status.on || !(Number(status.total) > 0)) {
+        $('#demo_data_card').hide();
+        return;
+    }
+    if (!PosnicPro.demoSamples.showable()) {
+        $('#demo_data_card').hide();
+        return;
+    }
+    var counts = status.counts || {};
+    var html = PosnicPro.dashboard.DEMO_KINDS.map(function (kind) {
+        var n = Number(counts[kind]) || 0;
+        if (!n) { return ''; }
+        return '<span class="demo-count"><strong>' + n + '</strong> '
+            + PosnicPro.escapeHtml(PosnicPro.dashboard.demoKindLabel(kind)) + '</span>';
+    }).join('');
+    $('#demo_data_card_counts').html(html);
+    $('#demo_data_card').show();
 };
 $(document).on('click', '#demo_card_remove', function () {
     PosnicPro.demoSamples.remove();
 });
 $(document).on('click', '#demo_card_keep', function () {
-    PosnicPro.local.set('demo_card_kept', String(Date.now()));
-    $('#demo_data_card').hide();
-    PosnicPro.demoSamples.paint();
+    PosnicPro.demoSamples.keep();
 });
 
 $(document).ready(function () {

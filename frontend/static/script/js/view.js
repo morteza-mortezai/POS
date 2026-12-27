@@ -29,13 +29,14 @@ $("#checkall").click(function () {
     }
 });
 $(function () {
+    PosnicPro.bindHeaderFilter('add', $('#dropdownMenuButton'), $('#header_add_list'), 'a.dropdown-item');
     PosnicPro.getBranchDropdownOption();
     PosnicPro.getBranchTaxList();
 });
 $(document).ready(function () {
     (PosnicPro.local.get('gst_action') === 'enable') ? $('.indian-gstr').show() : $('.indian-gstr').hide();
     $('#v-pills-offline-tab,#v-pills-mail-tab,#v-pills-sms-tab,#v-pills-erase-tab,#v-pills-api-tab').remove();
-    if (PosnicPro.local.get('usertype') !== 'super_admin') {
+    if (!PosnicPro.authority.installationOwner(PosnicPro.local.get('usertype'))) {
         $('#v-pills-store-tab').removeClass('active');
         $('#v-pills-store').removeClass('show active');
         $('#v-pills-taxmodule-tab').addClass('active');

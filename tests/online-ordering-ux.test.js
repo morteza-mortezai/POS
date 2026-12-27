@@ -100,7 +100,10 @@ function page(html, { cart = [], branch = {}, products = {} } = {}) {
     'const BRANCH_STORE = "branch";',
     lift(src, 'escapeHtml'),
     lift(src, 'getSafeImageUrl'),
-    'const shop = { name: "", currency: "", currencyCode: "", kind: "restaurant", notes: false, fulfilment: [], payment: {} };',
+    'const shop = { name: "", currency: "", currencyCode: "", currencyText: "", currencyAmountUnit: "", currencyDigits: null, kind: "restaurant", notes: false, fulfilment: [], payment: {} };',
+    lift(src, 'pageLang'),
+    lift(src, 'ghazalCustomerDefault'),
+    lift(src, 'shopUsesToman'),
     lift(src, 'rememberShop'),
     lift(src, 'money'),
     lift(src, 'words'),
@@ -327,6 +330,20 @@ test('a symbol sits against the number; a code keeps its space; nothing stored m
   assert.strictEqual(bare.money(120), '₹120');
 });
 
+test('Iranian shop money is grouped Toman after the amount', async () => {
+  const { box } = page('products.html', {
+    branch: {
+      currency: 'تومان',
+      currency_text: 'Iran Toman / IRR or تومان',
+      currency_amount_unit: 'toman',
+      currency_digits: 0,
+    },
+  });
+  await box.rememberShop();
+  assert.match(box.money(125000), /تومان$/);
+  assert.ok(!box.money(125000).includes('₹'), 'printed rupees for a Toman shop');
+});
+
 /* ------------------------------------------------------------- the bar */
 
 test('the bar is gone while the order is empty and back the moment it is not', async () => {
@@ -467,6 +484,11 @@ test('a wide screen gets a wide layout: a rail, a grid and the order beside it',
   assert.ok(!/\.content-wrapper\s*\{[^}]*display:\s*grid/.test(wide), 'every page with a content-wrapper gets the three columns');
   assert.match(read('products.html'), /class="content-wrapper order-layout"/);
   assert.ok(!read('cart.html').includes('order-layout'), 'the order page took the three-column grid');
+  assert.match(
+    css,
+    /\[dir="rtl"\][\s\S]*\.category-rail \.category-item\.active[\s\S]*inset -3px 0 0/,
+    'the desktop category rail does not mirror for Persian'
+  );
 
   const html = read('products.html');
   for (const id of ['category-rail', 'order-panel', 'order-panel-lines', 'order-panel-total', 'order-panel-next']) {

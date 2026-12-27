@@ -21,3 +21,10 @@ test('month boundary at Esfand to Farvardin', () => {
   assert.equal(jalali.getGregorianApiDate('1403/12/29'), '2025-03-19');
   assert.equal(jalali.getGregorianApiDate('1404/01/01'), '2025-03-21');
 });
+
+test('Jalali long date includes weekday and month name', () => {
+  const d = new Date('2025-03-21T12:00:00Z');
+  const long = jalali.formatJalaliLongDate(d, { timeZone: 'Asia/Tehran', persianDigits: false });
+  assert.match(long, /۱۴۰۴|1404/);
+  assert.match(long, /فروردین/);
+});

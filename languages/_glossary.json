@@ -803,7 +803,8 @@
       "sw": "Tumia",
       "de": "Anwenden",
       "nl": "Toepassen",
-      "it": "Applica"
+      "it": "Applica",
+      "fa": "اعمال"
     },
     "Browse": {
       "ta": "ப்ரவுஸ்",
@@ -1403,7 +1404,8 @@
       "sw": "Bidhaa",
       "de": "Artikel",
       "nl": "Artikel",
-      "it": "Articolo"
+      "it": "Articolo",
+      "fa": "کالا"
     },
     "Items": {
       "ta": "பொருட்கள்",
@@ -1777,7 +1779,7 @@
     "Branch": {
       "ta": "கிளை",
       "hi": "शाखा",
-      "ml": "ബ്രാഞ്ച്",
+      "ml": "ബ്രാഞ্চ്",
       "kn": "ಶಾಖೆ",
       "te": "శాఖ",
       "si": "ශාඛාව",
@@ -1791,7 +1793,8 @@
       "sw": "Tawi",
       "de": "Filiale",
       "nl": "Filiaal",
-      "it": "Filiale"
+      "it": "Filiale",
+      "fa": "شعبه"
     },
     "Inventory": {
       "ta": "சரக்கு",

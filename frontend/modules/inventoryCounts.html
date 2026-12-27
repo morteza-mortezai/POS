@@ -60,7 +60,7 @@
 </style>
 <style id="spoilage-layout">
 #spoilage_panel .sp-entry-tools, #spoilage_panel .sp-picker-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0; }
-#spoilage_panel .sp-entry-tools label { margin:0 14px 0 0; }
+#spoilage_panel .sp-entry-tools label { margin:0; margin-inline-end:14px; }
 #spoilage_panel .sp-entry-tools #sp_date { width:160px; }
 #spoilage_panel #sp_product_search { width:280px; max-width:100%; }
 #spoilage_panel #sp_product_category { width:210px; max-width:100%; }
@@ -68,7 +68,11 @@
 #spoilage_panel .sp-results { max-height:280px; overflow:auto; }
 #spoilage_panel .sp-results table { min-width:550px; }
 #spoilage_panel .sp-results th { position:sticky; top:0; z-index:1; }
-#spoilage_panel #sp_product_status { margin-right:auto; }
+#spoilage_panel #sp_product_status { margin-inline-start:auto; }
+#count_overview_tabs { display:flex; flex-wrap:wrap; gap:4px; border-bottom:1px solid var(--theme-border-color,#dce3ec); padding-bottom:0; }
+#count_overview_tabs .nav-link { border:0; border-bottom:2px solid transparent; margin-bottom:-1px; border-radius:0; background:transparent; color:var(--theme-text-primary,#24364b); padding:8px 12px; white-space:nowrap; }
+#count_overview_tabs .nav-link.active { color:var(--theme-primary-color,#0968cb); border-bottom-color:currentColor; font-weight:600; }
+#count_worksheet_intro { margin-bottom:12px; }
 #inventorycounts.count-reviewing:not(.count-editing) .count-workspace > .card-body > :not(#mobile_inventory_detail) { display:none!important; }
 #inventorycounts.count-reviewing #mobile_inventory_detail { margin-top:0!important; background:var(--theme-card-bg,#fff); }
 #inventorycounts #mobile_inventory_detail .inventory-panel-header { flex-wrap:wrap; }

@@ -158,6 +158,30 @@ function buildApi(factory) {
     );
   }
 
+  function weekdayIndexFromInstant(date, timeZone) {
+    if (!isValidInstant(date)) return -1;
+    if (timeZone && typeof factory.momentTz === 'function') {
+      return factory.momentTz(date, timeZone).day();
+    }
+    return date.getDay();
+  }
+
+  function formatJalaliLongDate(date, options = {}) {
+    const parts = partsFromGregorian(date, options.timeZone);
+    if (!parts) return '';
+    const wd = weekdayIndexFromInstant(
+      date instanceof Date ? date : new Date(date),
+      options.timeZone
+    );
+    const monthName = getJalaliMonthName(parts.jm, false);
+    const persianDigits = options.persianDigits !== false;
+    const weekday = wd >= 0 ? getJalaliWeekdayName(wd) : '';
+    const text = weekday
+      ? `${weekday}، ${parts.jd} ${monthName} ${parts.jy}`
+      : `${parts.jd} ${monthName} ${parts.jy}`;
+    return toLatinDigits(text, persianDigits);
+  }
+
   function getJalaliMonthName(month, short) {
     const idx = month - 1;
     if (idx < 0 || idx > 11) return '';
@@ -232,6 +256,7 @@ function buildApi(factory) {
     parseJalaliParts,
     formatJalaliDate,
     formatJalaliDateTime,
+    formatJalaliLongDate,
     getJalaliMonthName,
     getJalaliWeekdayName,
     getGregorianApiDate,

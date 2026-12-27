@@ -123,9 +123,22 @@
     }
 }
 
+[dir="rtl"] .vertical-menu > li > a {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+[dir="rtl"] .vertical-menu > li > a > lang {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 [dir="rtl"] .vertical-menu>li>a>img {
     margin-right: 0;
-    margin-left: 8px;
+    margin-left: 0;
+    flex-shrink: 0;
 }
 
 [dir="rtl"] .vertical-menu .vertical-submenu {
@@ -176,6 +189,26 @@
     margin-left: 5px;
 }
 
+/* Three-column top bar: keep the grid reading-order-aware and anchor Add near the sidebar. */
+[dir="rtl"] .topbar > .row > .align-self-center {
+    direction: rtl;
+}
+
+[dir="rtl"] .topbar .togglebar > ul {
+    padding-inline-start: 0;
+}
+
+[dir="rtl"] .topbar .add_dropdown .dropdown-menu {
+    right: 0;
+    left: auto;
+}
+
+@media (max-width: 767px) {
+    [dir="rtl"] .topbar .infobar > ul {
+        justify-content: flex-start;
+    }
+}
+
 [dir="rtl"] .global-search-trigger {
     direction: rtl;
 }
@@ -207,6 +240,12 @@
 [dir="rtl"] html.is-electron .posnic-titlebar {
   padding-left: 0;
   padding-inline-start: 16px;
+}
+
+/* Features guide: back goes forward in reading direction; mirror the arrow glyph. */
+[dir="rtl"] #fp_back lang.lang_text_3 {
+  display: inline-block;
+  transform: scaleX(-1);
 }
 
 [dir="rtl"] .mr-1 { margin-right: 0 !important; margin-left: .25rem !important; }
@@ -263,6 +302,75 @@
 [dir="rtl"] .input-group>.custom-select:not(:last-child) { border-radius: 0 .25rem .25rem 0; }
 [dir="rtl"] .input-group>.input-group-append>.btn,
 [dir="rtl"] .input-group>.input-group-append>.input-group-text { border-radius: .25rem 0 0 .25rem; }
+[dir="rtl"] .input-group>.input-group-prepend>.btn,
+[dir="rtl"] .input-group>.input-group-prepend>.input-group-text { border-radius: 0 .25rem .25rem 0; }
+
+[dir="rtl"] .receive_qty_check {
+    padding: 11px 5px 0 8px !important;
+}
+
+/* New purchase / receive stock: chat-search and supplier fields reuse LTR
+   physical radii from style.css and theme-variables; mirror joins and padding. */
+[dir="rtl"] #receivings_new .chat-list .chat-search input[type="search"] {
+    padding-left: 12px;
+    padding-right: 20px;
+    border-radius: 0 3px 3px 0;
+}
+[dir="rtl"] #receivings_new .chat-list .chat-search .btn {
+    border-radius: 3px 0 0 3px;
+    padding: 5px 5px 3px 15px;
+}
+[dir="rtl"] #receivings_new .chat-search .input-group input[type="search"],
+[dir="rtl"] #receivings_new .p-form-top .input-group > .form-control:not(:last-child) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+[dir="rtl"] #receivings_new .chat-search .input-group-append > .btn,
+[dir="rtl"] #receivings_new .p-form-top .input-group > .input-group-append > .btn {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+[dir="rtl"] #receivings_new #receiving_autofill_row {
+    text-align: right;
+}
+[dir="rtl"] #receiving_print td.text-center,
+[dir="rtl"] #receiving_print th.text-center {
+    text-align: center !important;
+}
+[dir="rtl"] #receiving_print td.add_circle .input-group {
+    margin-inline: auto;
+}
+
+/* intl-tel-input: separate-dial-code pins the code on the physical left in LTR;
+   move it to the inline-start edge (right) in RTL. */
+[dir="rtl"] .iti--separate-dial-code .iti__flag-container {
+    left: auto;
+    right: 0;
+}
+[dir="rtl"] .iti:not(.iti--separate-dial-code) .iti__flag-container {
+    left: auto;
+    right: 0;
+}
+[dir="rtl"] .iti input[type="tel"],
+[dir="rtl"] .iti input[type="text"] {
+    margin-right: 0;
+    margin-left: 0;
+}
+[dir="rtl"] .iti:not(.iti--separate-dial-code) input[type="tel"],
+[dir="rtl"] .iti:not(.iti--separate-dial-code) input[type="text"] {
+    padding-right: 36px !important;
+    padding-left: 12px !important;
+}
+[dir="rtl"] .iti--separate-dial-code input[type="tel"],
+[dir="rtl"] .iti--separate-dial-code input[type="text"] {
+    padding-right: 86px !important;
+    padding-left: 12px !important;
+}
+[dir="rtl"] .iti__country-list {
+    text-align: right;
+    right: 0;
+    left: auto;
+}
 
 [dir="rtl"] .list-inline-item:not(:last-child) { margin-right: 0; margin-left: .5rem; }
 
@@ -302,6 +410,20 @@
     appearance: none;
     padding-right: 0.75rem !important;
     padding-left: 1.75rem !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23343a40' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: left 0.75rem center;
+    background-size: 8px 10px;
+}
+
+/* Native selects without .custom-select (quick add item, items v2, etc.). */
+[dir="rtl"] select.form-control:not([multiple]),
+[dir="rtl"] #items_v2 select:not([multiple]) {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 12px;
+    padding-left: 1.75rem;
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23343a40' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
     background-repeat: no-repeat;
     background-position: left 0.75rem center;
@@ -406,3 +528,190 @@
 [dir="rtl"] input[type="tel"] {
     text-align: right;
 }
+
+/* daterangepicker keeps class ltr until opts.rtl is set; mirror preset lists and arrows. */
+[dir="rtl"] .daterangepicker.opensright:before,
+[dir="rtl"] .daterangepicker.opensright:after {
+    left: auto;
+    right: 9px;
+}
+[dir="rtl"] .daterangepicker.opensleft:before,
+[dir="rtl"] .daterangepicker.opensleft:after {
+    right: auto;
+    left: 9px;
+}
+[dir="rtl"] .daterangepicker .ranges ul {
+    text-align: right;
+}
+[dir="rtl"] .daterangepicker.rtl .drp-calendar.left,
+[dir="rtl"] .daterangepicker.rtl .drp-calendar.right {
+    float: right;
+}
+[dir="rtl"] .daterangepicker .calendar-table th,
+[dir="rtl"] .daterangepicker .calendar-table td {
+    text-align: center;
+}
+
+[dir="rtl"] #count_overview_tabs {
+    flex-direction: row;
+    padding-inline: 0;
+}
+[dir="rtl"] #count_overview_tabs .nav-link {
+    text-align: center;
+}
+
+[dir="rtl"] .qs-box .qs-scan svg {
+    left: auto;
+    right: 15px;
+}
+[dir="rtl"] .qs-box .qs-scan input {
+    padding-left: 13px;
+    padding-right: 52px;
+}
+[dir="rtl"] .qs-box .qs-math > svg {
+    transform: scaleX(-1);
+}
+
+/* Line tabs use physical margin-right; in RTL the first item sits on the right
+   and that margin reads as outer padding on the inline-start edge. */
+[dir="rtl"] .nav-tabs.custom-tab-line .nav-item,
+[dir="rtl"] .nav-pills.custom-tab-button .nav-item {
+    margin-right: 0;
+    margin-inline-end: 20px;
+}
+[dir="rtl"] .nav-tabs.custom-tab-line .nav-item:last-child,
+[dir="rtl"] .nav-pills.custom-tab-button .nav-item:last-child {
+    margin-inline-end: 0;
+}
+
+/* Tab rows: flex-start is the right edge in RTL — align with the card like LTR. */
+[dir="rtl"] .nav-tabs,
+[dir="rtl"] .nav-pills.custom-tab-button {
+    justify-content: flex-start;
+    padding-inline-start: 0;
+}
+
+[dir="rtl"] .report-page-header .report-group-tabs .nav {
+    flex-direction: row;
+    justify-content: flex-start;
+}
+[dir="rtl"] .page_loader:has(.report-page-header) .card-body > .nav-tabs {
+    justify-content: flex-start;
+}
+[dir="rtl"] .report-page-header .report-export-host {
+    flex-direction: row;
+}
+@container report-header (max-width: 620px) {
+    [dir="rtl"] .report-export-bar .report-export-options {
+        right: auto;
+        left: 0;
+    }
+}
+[dir="rtl"] .report-page-header .report-period .feather {
+    margin-inline-end: 0.25rem;
+}
+
+/* Customer Display + Catalog Display open in their own window; mirror the
+   shopper-facing layout and the catalog sidebar the same way as the till. */
+[dir="rtl"] body.customer-display .breadcrumbbar,
+[dir="rtl"] body.customer-display .contentbar {
+    text-align: right;
+}
+[dir="rtl"] body.customer-display .mr-2 {
+    margin-right: 0 !important;
+    margin-left: 0.5rem !important;
+}
+
+/* Detail drawers slide from the inline-start edge (physical left in RTL). */
+[dir="rtl"] .infobar-settings-sidebar {
+    right: auto;
+    left: 0;
+    box-shadow: 12px 0 32px rgba(16, 24, 40, 0.12);
+    transform: translateX(-110%);
+}
+
+[dir="rtl"] .infobar-settings-sidebar.sidebarshow,
+[dir="rtl"] .infobar-settings-sidebar.sidebarview {
+    transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [dir="rtl"] #containerbar {
+        transform-origin: right center;
+    }
+}
+
+/* Tender / payment checkout panel */
+[dir="rtl"] #infobar-settings-sidebar-tender-details .infobar-settings-sidebar-head {
+    padding-right: 30px;
+    padding-left: 20px;
+}
+
+[dir="rtl"] #infobar-settings-sidebar-tender-details .tender-close-button {
+    float: left;
+}
+
+[dir="rtl"] #infobar-settings-sidebar-tender-details .tender-details-columns > .col-lg-4:not(.tender-denom-column) {
+    float: right;
+}
+
+[dir="rtl"] #infobar-settings-sidebar-tender-details #tenderpage .offset-md-2 {
+    margin-left: 0 !important;
+    margin-right: 16.666667%;
+}
+
+[dir="rtl"] #infobar-settings-sidebar-tender-details .list-group-item .badge.pull-right,
+[dir="rtl"] #infobar-settings-sidebar-tender-details .list-group-item > .pull-right {
+    float: left !important;
+}
+
+/* Features grid: switches have no label text — keep the track inside the control. */
+[dir="rtl"] #v-pills-modules .module-switch.custom-switch,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch {
+    padding-right: 0;
+    padding-left: 0;
+    width: 1.75rem;
+    min-height: calc(1rem + .25rem + 2px);
+}
+[dir="rtl"] #v-pills-modules .module-switch .custom-control-label::before,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch .custom-control-label::before {
+    right: 0;
+    left: 0;
+}
+[dir="rtl"] #v-pills-modules .module-switch .custom-control-label::after,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch .custom-control-label::after {
+    right: 2px;
+    left: auto;
+}
+[dir="rtl"] #v-pills-modules .module-switch .custom-control-input:checked ~ .custom-control-label::after,
+[dir="rtl"] #v-pills-featureconf .card-header > .custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+    -webkit-transform: translateX(-0.75rem);
+    transform: translateX(-0.75rem);
+}
+
+[dir="rtl"] #v-pills-modules .module-card::after {
+    right: auto;
+    left: 16px;
+    border-right: 0;
+    border-left: 2px solid var(--fg-accent, var(--theme-primary-color, #506fe4));
+    border-bottom: 2px solid var(--fg-accent, var(--theme-primary-color, #506fe4));
+    transform: rotate(45deg) translate(4px, 0);
+}
+[dir="rtl"] #v-pills-modules .module-card:hover::after {
+    opacity: .8;
+    transform: rotate(45deg) translate(0, 0);
+}
+[dir="rtl"] .module-card:not(.is-off) .module-title::after,
+[dir="rtl"] #v-pills-modules .module-card:not(.is-off) .module-title::after {
+    margin-left: 0;
+    margin-right: 8px;
+}
+[dir="rtl"] #v-pills-modules .fg-search > i {
+    left: auto;
+    right: 11px;
+}
+[dir="rtl"] #v-pills-modules .fg-search > input {
+    padding-right: 34px;
+    padding-left: 12px;
+}
+

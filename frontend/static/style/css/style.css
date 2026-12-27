@@ -29347,7 +29347,7 @@ table.focus-on tfoot tr.focused td {
 
 /* -- Custom Tabs -- */
 .nav-tabs.custom-tab-line .nav-item {
-  margin-right: 20px;
+  margin-inline-end: 20px;
 }
 
 .nav-tabs.custom-tab-line .nav-item.show .nav-link {
@@ -29385,7 +29385,7 @@ table.focus-on tfoot tr.focused td {
 }
 
 .nav-pills.custom-tab-button .nav-item {
-  margin-right: 20px;
+  margin-inline-end: 20px;
 }
 
 .nav-pills.custom-tab-button .nav-link .tab-btn-icon {

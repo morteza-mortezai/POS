@@ -371,10 +371,12 @@ test('desktop room pax can stay empty and the charge can be removed',async()=>{
  setup.roomVenues=[{code:'a',name:'SA',room_charge:{enabled:true,percent:5,name:'Service'}},{code:'b',name:'Other',room_charge:{enabled:false}}];
  const h=setup();try {
  h.app.showDataTablePage();await flush();await h.click('rooms');const d=h.w.document.querySelector('dialog');
- assert.ok(d.querySelector('select[name=venue]'));d.querySelector('[name=venue]').value='b';d.querySelector('[name=venue]').dispatchEvent(new h.w.Event('change'));
+ const tiles=d.querySelectorAll('input[type=radio][name=venue]');
+ assert.equal(tiles.length,2);assert.ok(tiles[0].checked);tiles[1].closest('label').click();
+ assert.equal(new h.w.FormData(d.querySelector('form')).get('venue'),'b');
  assert.equal(d.querySelector('[name=acceptCharge]').checked,false);
  assert.equal(d.querySelector('[data-room-agreement]').hidden,true);
- d.querySelector('[name=venue]').value='a';d.querySelector('[name=venue]').dispatchEvent(new h.w.Event('change'));
+ tiles[0].click();
  assert.equal(d.querySelector('[name=acceptCharge]').checked,true);d.querySelector('[name=acceptCharge]').checked=false;
  d.querySelector('[name=unit]').value='207';d.querySelector('[type=submit]').click();await flush();
  assert.equal(h.app.state.draft.guests,0);assert.equal(h.app.state.draft.roomChargeAccepted,false);
@@ -397,4 +399,51 @@ test('cancellation reason shortcut fills the reason without submitting the order
  const d=h.w.document.querySelector('dialog');d.querySelector('[data-template="Item unavailable"]').click();
  assert.equal(d.querySelector('[name=reason]').value,'Item unavailable');assert.equal(h.calls.filter(c=>c.method==='post').length,0);
  }finally{h.close();}
+});
+
+test('entering the restaurant route does not drop the initial table response',async()=>{
+ const h=setup();
+ try {
+  h.app.showDataTablePage();
+  h.w.dispatchEvent(new h.w.HashChangeEvent('hashchange'));
+  await flush();
+  assert.equal(h.app.state.floor.length,2);
+ } finally { h.close(); }
+});
+
+for(const count of [4,5]) test('room venue selection and submission with '+count+' venues',async()=>{
+ setup.roomVenues=Array.from({length:count},(_,i)=>({code:'v'+i,name:'Hotel '+i,room_charge:{enabled:i===3,percent:5,name:'Service'}}));
+ const h=setup();try{
+  h.app.showDataTablePage();await flush();await h.click('rooms');
+  const d=h.w.document.querySelector('dialog'),select=d.querySelector('select[name=venue]');
+  assert.equal(!!select,count>4);
+  if(select){select.value='v3';select.dispatchEvent(new h.w.Event('change',{bubbles:true}));}
+  else d.querySelectorAll('.kv2-venues strong')[3].click();
+  assert.equal(d.querySelector('[data-room-agreement]').hidden,false);
+  d.querySelector('[name=unit]').value='302';d.querySelector('[type=submit]').click();await flush();
+  assert.equal(h.app.state.draft.venue,'v3');
+ }finally{setup.roomVenues=null;h.close();}
+});
+
+test('reconnecting refreshes the open item picker without changing a pending round',async()=>{
+ const h=setup();
+ try {
+  h.app.showDataTablePage();await flush();h.app.state.selected=h.sale._id;await h.app.refresh();
+  h.app.state.catalogueLoaded=true;
+  h.app.state.catalogue=[{item_id:'tea',item_name:'Tea',selling_price:30}];
+  await h.click('add');
+  const root=h.w.document.getElementById('kot_v2');
+  Object.defineProperty(root,'offsetParent',{value:h.w.document.body});
+  Object.defineProperty(h.w.document,'hidden',{value:false});
+  const before=JSON.stringify(h.app.state.draft);
+  const requests=[];
+  h.w.PosnicPro.get=(opts,done)=>{requests.push(opts.url);done({suggestions:opts.url.startsWith('items/')?[{data:{item_id:'tea',item_name:'Tea',selling_price:65}}]:[]});};
+  h.w.dispatchEvent(new h.w.Event('online'));await flush();
+  assert.match(root.querySelector('.kv2-menu').textContent,/65/);
+  assert.equal(JSON.stringify(h.app.state.draft),before);
+  const tile=root.querySelector('.kv2-product');
+  h.w.dispatchEvent(new h.w.Event('online'));await flush();
+  assert.equal(root.querySelector('.kv2-product'),tile);
+  assert.equal(requests.filter(x=>x.startsWith('items/')).length,2);
+ } finally { h.close(); }
 });

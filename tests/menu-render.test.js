@@ -745,6 +745,11 @@ test('searching takes the shop name down and keeps the count to one line', () =>
   assert.ok(rule, 'no rule for the count');
   assert.match(rule[1], /padding:\s*6px 4px 2px/, 'the count is not tight under the box');
   assert.match(html, /\.results\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/, 'a wide screen gets one column of results');
+  assert.match(
+    html,
+    /\.masthead-lang\s*\{[^}]*position:\s*static[^}]*grid-column:\s*3/,
+    'the language toggle still floats over the shop name on a wide screen'
+  );
 });
 
 test('a shop with no kitchen signs is searched as a shop, and not asked about veg', async () => {

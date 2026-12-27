@@ -37,6 +37,9 @@
     return undefined;
   }
 
+  const supported = new Set(
+    Intl.supportedValuesOf ? [...Intl.supportedValuesOf('currency'), 'CLF', 'UYW'] : []
+  );
   function policy(value = {}) {
     if (typeof value === 'string') value = { currency: value };
     const text = [
@@ -48,10 +51,12 @@
     ]
       .filter(Boolean)
       .join(' ');
-    const supported = new Set(
-      Intl.supportedValuesOf ? [...Intl.supportedValuesOf('currency'), 'CLF', 'UYW'] : []
-    );
+    // Historical checkout labels can contain a retired ISO code that Intl no longer lists.
+    const declared = value.currencyCode || value.currency_code;
+    const catalogCode = String(value.currency || '').match(/\/\s*([A-Z]{3})\b/);
     const code =
+      (/^[A-Z]{3}$/.test(declared || '') && declared) ||
+      catalogCode?.[1] ||
       (text.match(/\b[A-Z]{3}\b/g) || []).find((part) => !supported.size || supported.has(part)) ||
       '';
     const amountUnit = inferAmountUnit(value);
@@ -91,7 +96,7 @@
   // Existing persisted bills used hundredths. Never reinterpret old journals
   // using today's branch settings or a newly inferred currency precision.
   function snapshot(value = {}) {
-    return policy({ ...value, currencyDigits: value.currencyDigits ?? 2 });
+    return policy({ ...value, currencyDigits: value.currencyDigits ?? value.currency_digits ?? 2 });
   }
   function toMinor(value, setting = {}) {
     const digits = policy(setting).currencyDigits;

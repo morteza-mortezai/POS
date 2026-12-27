@@ -2,9 +2,6 @@ function itemHsnAvailable() {
     return ['india', 'in', 'ind'].includes(String(PosnicPro.local.get('country_setting') || '').trim().toLowerCase());
 }
 PosnicPro.items = {
-    displayMoney: function (n) {
-        return PosnicPro.formatMoney(Number(n) || 0);
-    },
     itemStatus: '',
     imageParams: [],
     form_data: new FormData(),
@@ -74,7 +71,7 @@ PosnicPro.items = {
                 var p = response.data;
                 var unit = service ? ($('#item_service_unit').val() || 'fixed') : 'fixed';
                 var label = unit === 'hour' ? t('lang_item_pays_hour', 'Customer pays per hour: ') : unit === 'day' ? t('lang_item_pays_day', 'Customer pays per day: ') : t('lang_item_pays_one', 'Customer pays for one: ');
-                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + PosnicPro.formatMoneyAmount(Number(p.total)) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + PosnicPro.formatMoneyAmount(Number(p.base)) + ' − ' + PosnicPro.formatMoneyAmount(Number(p.discount)) + ' + ' + Number(p.tax).toFixed(2));
+                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + Number(p.total).toFixed(2) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + Number(p.base).toFixed(2) + ' − ' + Number(p.discount).toFixed(2) + ' + ' + Number(p.tax).toFixed(2));
                 target.attr('title', t('lang_item_price_basis', 'Base price − item discount + tax. Before sale-level offers, charges and rounding.'));
             }, function () { if (seq === self._previewSequence) target.text(t('lang_item_price_unavailable', 'Price preview unavailable. Check the price and tax before saving.')); });
         }, 300);
@@ -145,7 +142,7 @@ PosnicPro.items = {
             $btn.show();
             return;
         }
-        PosnicPro.get('items/aiAvailability', {}, function (r) {
+        PosnicPro.get('items/aiAvailability', function (r) {
             var ok = !!(r && r.data && r.data.available);
             PosnicPro.items._aiAvailable = ok ? true : null;
             $btn.toggle(ok);
@@ -648,14 +645,14 @@ PosnicPro.items = {
             var list = data.list || [];
             var stats = data.summary;
             var summary = $('#items_stock_summary').empty();
-            if (stats) {
-                var t = PosnicPro.i18n.t;
-                [[t('lang_items', 'Items'), stats.total], [t('lang_inactive_2', 'Inactive'), stats.inactive],
-                    [t('lang_no_stock', 'No stock'), stats.out], [t('lang_low_stock', 'Low stock'), stats.low]]
-                    .forEach(function (entry) {
-                        $('<span>').text(entry[0] + ' ').append($('<strong>').text(entry[1])).appendTo(summary);
-                    });
-            }
+            if (stats) [
+                [PosnicPro.i18n.t('lang_items_title', 'Items'), stats.total],
+                [PosnicPro.i18n.t('lang_inactive_2', 'Inactive'), stats.inactive],
+                [PosnicPro.i18n.t('lang_no_stock', 'No stock'), stats.out],
+                [PosnicPro.i18n.t('lang_low_stock', 'Low stock'), stats.low]
+            ].forEach(function (entry) {
+                $('<span>').text(entry[0]+' ').append($('<strong>').text(entry[1])).appendTo(summary);
+            });
             self._lastRows = list;
             if (!list.length) {
                 var filtered = PosnicPro.listFilter.activeCount('items') > 0;
@@ -710,8 +707,8 @@ PosnicPro.items = {
                     + '<td class="i-col-category">' + esc(r.category_name || '-') + '</td>'
                     + '<td class="i-col-supplier">' + esc(r.supplier_name || '-') + '</td>'
                     + '<td class="text-right">' + stockCell + '</td>'
-                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? PosnicPro.items.displayMoney(cost) : '-') + '</td>'
-                    + '<td class="text-right i-col-price">' + PosnicPro.items.displayMoney(sell) + '</td>'
+                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? cur + '&nbsp;' + cost.toFixed(2) : '-') + '</td>'
+                    + '<td class="text-right i-col-price">' + cur + '&nbsp;' + sell.toFixed(2) + '</td>'
                     + '<td class="text-right i-col-margin">' + marginCell + '</td>'
                     + '<td class="text-right i-col-tax q-muted">' + taxCell + '</td>'
 
@@ -899,14 +896,14 @@ PosnicPro.items = {
             + '<span class="p-doc-title">' + esc(d.name) + '</span>'
             + (low ? '<span class="rs-pill unpaid"><lang class="lang_low_stock">Low stock</lang></span>' : '')
             + '<span class="ml-auto"></span>'
-            + '<button type="button" class="btn btn-sm btn-light" data-module="item" data-access="write" onclick="hasher.setHash(\'items/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i><lang class="lang_edit_title">Edit</lang></button>'
+            + '<button type="button" class="btn btn-sm btn-light" data-module="item" data-access="write" onclick="hasher.setHash(\'items/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i>Edit</button>'
             + '<div class="btn-group">'
             + '<button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><lang class="lang_tab_more">More</lang></button>'
             + '<div class="' + dropMenuClass + '">'
             + '<a class="dropdown-item" data-module="item" data-access="write" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/clone\');"><i class="feather icon-copy mr-2"></i><lang class="lang_clone">Clone</lang></a>'
             + (real(d.barcode_id) ? '<a class="dropdown-item" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/barcode\');"><i class="feather icon-align-justify mr-2"></i><lang class="lang_barcode_labels">Barcode labels</lang></a>' : '')
             + '<div class="dropdown-divider"></div>'
-            + '<a class="dropdown-item text-danger" data-module="item" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.items.deleteAsk();"><i class="feather icon-trash mr-2"></i><lang class="lang_delete_item">Delete Item</lang></a>'
+            + '<a class="dropdown-item text-danger" data-module="item" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.items.deleteAsk();"><i class="feather icon-trash mr-2"></i>Delete</a>'
             + '</div></div>'
             + '<button type="button" class="btn btn-sm btn-light" title="Close and show the full list" data-t-title="lang_close_and_show_the_full_list" aria-label="Close" data-t-aria-label="lang_close_title" onclick="PosnicPro.items.closeDoc();"><i class="feather icon-x"></i></button>'
             + '</div>';
@@ -926,7 +923,7 @@ PosnicPro.items = {
             + '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.items.displayMoney(sell) + '</div>'
             + '<div class="s-stat-label"><lang class="lang_selling_price_2">Selling price</lang></div></div>'
             + (cost > 0
-                ? '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.items.displayMoney(cost) + '</div>'
+                ? '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + cost.toFixed(2) + '</div>'
                     + '<div class="s-stat-label"><lang class="lang_companyamount_title">Cost</lang></div></div>'
                 : '')
             + (margin !== null
@@ -935,21 +932,18 @@ PosnicPro.items = {
                 : '')
             + '</div>';
         var identity = '<div class="q-block"><div class="q-label"><lang class="lang_identity">Identity</lang></div>'
-            + (real(d.itemid) ? '<div><lang class="lang_sku_title">SKU</lang>: ' + esc(d.itemid) + '</div>' : '')
-            + (real(d.barcode_id) ? '<div class="q-muted"><lang class="lang_barcode_title">Barcode</lang>: ' + esc(d.barcode_id) + '</div>' : '')
+            + (real(d.itemid) ? '<div>SKU: ' + esc(d.itemid) + '</div>' : '')
+            + (real(d.barcode_id) ? '<div class="q-muted">Barcode: ' + esc(d.barcode_id) + '</div>' : '')
             + (real(d.category_name) ? '<div class="q-muted">' + esc(d.category_name) + '</div>' : '')
             + '<div class="q-muted"><lang class="lang_unit_title">Unit</lang>: ' + esc(unitLabel) + '</div>'
             + '</div>';
         var pricingBits = '';
         if (real(d.tax_name) || Number(d.tax) > 0) {
-            var taxType = d.tax_type ? ' (' + esc(PosnicPro.items.formatTaxType(d.tax_type)) + ')' : '';
-            pricingBits += '<div class="q-muted"><lang class="lang_module_tax">Tax</lang>: ' + esc(d.tax_name || (d.tax + '%')) + taxType + '</div>';
+            pricingBits += '<div class="q-muted">Tax: ' + esc(d.tax_name || (d.tax + '%')) + (d.tax_type ? ' (' + esc(d.tax_type) + ')' : '') + '</div>';
         }
-        if (real(d.supplier_name)) {
-            pricingBits += '<div class="q-muted"><lang class="lang_supplier">Supplier</lang>: ' + esc(d.supplier_name) + '</div>';
-        }
+        if (real(d.supplier_name)) { pricingBits += '<div class="q-muted">Supplier: ' + esc(d.supplier_name) + '</div>'; }
         var pricing = '<div class="q-block"><div class="q-label"><lang class="lang_pricing_supply">Pricing &amp; supply</lang></div>'
-            + '<div><lang class="lang_mrp">MRP</lang> ' + PosnicPro.items.displayMoney(d.mrp_price || d.selling_price) + '</div>'
+            + '<div>MRP ' + cur + '&nbsp;' + (Number(d.mrp_price || d.selling_price) || 0).toFixed(2) + '</div>'
             + pricingBits
             + '</div>';
         var record = '<div class="q-block"><div class="q-label"><lang class="lang_on_record">On record</lang></div>'
@@ -963,11 +957,9 @@ PosnicPro.items = {
                 + '<div class="q-muted"><lang class="lang_request_label">Request:</lang> ' + esc(d.creation_origin.request_id) + '</div>'
                 : '<div class="q-muted"><lang class="lang_created_by_label">Created by:</lang> ' + esc(d.created_by || PosnicPro.i18n.t('lang_not_recorded', 'Not recorded')) + '</div>'
                     + '<div class="q-muted"><lang class="lang_creation_method_not_recorded">Creation method: Not recorded</lang></div>')
-            + (d.created_date ? '<div class="q-muted"><lang class="lang_added">Added</lang> ' + esc(PosnicPro.convertDate(d.created_date)) + '</div>' : '')
-            + (d.updated_date ? '<div class="q-muted"><lang class="lang_updated_on">Updated</lang> ' + esc(PosnicPro.convertDate(d.updated_date)) + '</div>' : '')
-            + (tracked && Number(d.low_stock) > 0
-                ? '<div class="q-muted">' + PosnicPro.i18n.t('lang_low_stock_alert_at', 'Low-stock alert at {0}').replace('{0}', esc(d.low_stock)) + '</div>'
-                : '')
+            + (d.created_date ? '<div class="q-muted">Added ' + esc(PosnicPro.convertDate(d.created_date)) + '</div>' : '')
+            + (d.updated_date ? '<div class="q-muted">Updated ' + esc(PosnicPro.convertDate(d.updated_date)) + '</div>' : '')
+            + (tracked && Number(d.low_stock) > 0 ? '<div class="q-muted">Low-stock alert at ' + esc(d.low_stock) + '</div>' : '')
             + '</div>';
         var photo = img
             ? '<div class="i-doc-photo"><img loading="lazy" decoding="async" src="' + esc(img) + '" alt="' + esc(d.name) + '" onerror="this.style.display=\'none\';"></div>'
@@ -1008,8 +1000,8 @@ PosnicPro.items = {
             list.forEach(function (r) {
                 var n = Number(r.count) || 0;
                 html += '<tr>'
-                    + '<td>' + esc(PosnicPro.items.formatStockProcess(r.process)) + '</td>'
-                    + '<td class="q-muted">' + esc(r.reference || '-') + '</td>'
+                    + '<td>' + esc(r.process) + '</td>'
+                    + '<td class="q-muted" style="white-space:normal;overflow-wrap:anywhere">' + esc(r.reference || '-') + '</td>'
                     + '<td class="text-right" style="color:' + (n < 0 ? 'var(--theme-danger-color, #c0392b)' : 'var(--theme-success-color, #1a7f37)') + ';">'
                     + (n > 0 ? '+' : '') + n + '</td>'
                     + '<td class="text-right q-muted">' + esc(r.opening_balance) + ' \u2192 ' + esc(r.closing_balance) + '</td>'
@@ -1021,7 +1013,7 @@ PosnicPro.items = {
                to the item (owner: "let him search in inventory logs"). */
             html += '<div style="margin-top:8px; font-size:13px;">'
                 + '<a href="javascript:void(0)" onclick="PosnicPro.stocklogs.openForItem(' + JSON.stringify(String(d.name || '')).replace(/"/g, '&quot;') + ');">'
-                + '<lang class="lang_all_movements_for_this_item">All movements for this item &rarr;</lang></a></div>';
+                + 'All movements for this item &rarr;</a></div>';
             $('#i_doc_moves').html(html);
             PosnicPro.items.applyItemDocI18n($('#i_doc_moves')[0]);
         }, function () {
@@ -1063,9 +1055,9 @@ PosnicPro.items = {
         PosnicPro.items.closeDoc();
         PosnicPro.items.loadList(1);
     },
-    triggerAddNew: function () {
+    triggerAddNew: function (module, source) {
         var itemname = $('#sales_new_item_name').val() || $('#receiving_add_item_name').val() || '';
-        PosnicPro.items_v2.showAdd(itemname);
+        PosnicPro.items_v2.showAdd(itemname, source);
     },
     /*
      * Modifier groups on the item form (V2): Restaurant-mode only. The
@@ -1144,6 +1136,7 @@ PosnicPro.items = {
                item saved without one threw here. */
             category_name: PosnicPro.items.selectAttr('#items_category', 'data-category-name'),
             cover_image: $('#item_logo').val(),
+            parcel_charge: Number($('#items_parcel_charge').val() || 0),
             inventory: $('#item_track_inventory').is(':checked'),
             ecommerce: $('#item_ecommerce').is(':checked'),
             show_on_menu: $('#item_show_on_menu').is(':checked'),
@@ -1440,6 +1433,7 @@ PosnicPro.items = {
                     category_id: PosnicPro.items.selectAttr('#items_category', 'data-category-id'),
                     category_name: PosnicPro.items.selectAttr('#items_category', 'data-category-name'),
                     cover_image: $('#item_logo').val(),
+                    parcel_charge: Number($('#items_parcel_charge').val() || 0),
                     inventory: $('#item_track_inventory').is(':checked'),
                     ecommerce: $('#item_ecommerce').is(':checked'),
                     show_on_menu: $('#item_show_on_menu').is(':checked'),
@@ -1767,10 +1761,9 @@ PosnicPro.items = {
             $('#stock-access-item').html(PosnicPro.i18n.t('lang_off_2', 'OFF'));
         }
 
-        var moneyDigits = PosnicPro.moneyDigits();
-        $('#item_view_mrpprice').number(data.mrp_price, moneyDigits);
-        $('#item_view_companyprice').number(data.company_price, moneyDigits);
-        $('#item_view_sellingprice').number(data.selling_price, moneyDigits);
+        $('#item_view_mrpprice').number(data.mrp_price, 2);
+        $('#item_view_companyprice').number(data.company_price, 2);
+        $('#item_view_sellingprice').number(data.selling_price, 2);
         var image_path = (data.image && data.image !== "item.svg") ? data.image : 'static/images/default/item.svg';
         $('.itemimageview').attr('src', image_path);
         $('.itemimageview').attr('onerror', "this.onerror=null;this.src='static/images/default/item.svg';");
@@ -2004,6 +1997,7 @@ PosnicPro.items = {
                         $('<div>').html(data.description).text() || data.description
                     );
                 }
+                $('#items_parcel_charge').val(data.parcel_charge || 0);
                 (data.track_inventory === true) ? $('#item_track_inventory').prop('checked', true) : $('#item_track_inventory').prop("checked", false);
                 (data.ecommerce === true) ? $('#item_ecommerce').prop('checked', true) : $('#item_ecommerce').prop("checked", false);
                 /* Absent means shown: an item saved before this field existed
@@ -2257,25 +2251,49 @@ PosnicPro.items = {
             }
             var d = response.data || {};
             var esc = function (v) { return $('<div>').text(v == null ? '' : v).html(); };
+            var fill = function (key, fallback, vars) {
+                var s = PosnicPro.i18n.t(key, fallback);
+                if (vars) {
+                    Object.keys(vars).forEach(function (k) {
+                        s = s.split('{' + k + '}').join(String(vars[k]));
+                    });
+                }
+                return s;
+            };
             var line = function (rows, label, limitLabel) {
                 if (!rows || !rows.length) return '';
                 var sample = rows.slice(0, 5).map(function (r) {
-                    return '<li>' + esc(r.name) + ': ' + currency + PosnicPro.formatMoneyAmount(Number(r.new_value)) +
-                        ' <span class="dim">(' + limitLabel + ' ' + currency + PosnicPro.formatMoneyAmount(Number(r.limit)) + ')</span></li>';
+                    return '<li>' + esc(r.name) + ': ' + currency + Number(r.new_value).toFixed(2) +
+                        ' <span class="dim">(' + limitLabel + ' ' + currency + Number(r.limit).toFixed(2) + ')</span></li>';
                 }).join('');
-                var more = rows.length > 5 ? '<li class="dim">and ' + (rows.length - 5) + ' more</li>' : '';
-                return '<div style="margin-top:6px;"><b>' + label + '</b><ul style="margin:4px 0 0; padding-left:18px;">' + sample + more + '</ul></div>';
+                var more = rows.length > 5
+                    ? '<li class="dim">' + fill('lang_bulk_price_preview_and_more', 'and {count} more', { count: rows.length - 5 }) + '</li>'
+                    : '';
+                return '<div style="margin-top:6px;"><b>' + label + '</b><ul style="margin:4px 0 0; padding-inline-start:18px;">' + sample + more + '</ul></div>';
             };
 
             var hasIssue = (d.exceedsMrpCount || 0) + (d.belowCostCount || 0) > 0;
-            var head = '<b>' + (d.willChange || 0) + '</b> of ' + (d.total || 0) + ' item(s) would change.';
+            var head = fill('lang_bulk_price_preview_summary', '{willChange} of {total} item(s) would change.', {
+                willChange: '<b>' + esc(d.willChange || 0) + '</b>',
+                total: esc(d.total || 0)
+            });
             var body = '';
             if (hasIssue) {
-                body += line(d.exceedsMrp, (d.exceedsMrpCount || 0) + ' would go ABOVE MRP', 'MRP');
-                body += line(d.belowCost, (d.belowCostCount || 0) + ' would sell BELOW cost', 'cost');
-                body += '<div class="dim" style="margin-top:6px; font-size:12px;">With "skip" ticked, these are left unchanged.</div>';
+                body += line(
+                    d.exceedsMrp,
+                    fill('lang_bulk_price_preview_above_mrp', '{count} would go above MRP', { count: d.exceedsMrpCount || 0 }),
+                    PosnicPro.i18n.t('lang_mrp', 'MRP')
+                );
+                body += line(
+                    d.belowCost,
+                    fill('lang_bulk_price_preview_below_cost', '{count} would sell below cost', { count: d.belowCostCount || 0 }),
+                    PosnicPro.i18n.t('lang_cost_price_2', 'Cost price')
+                );
+                body += '<div class="dim" style="margin-top:6px; font-size:12px;">' +
+                    PosnicPro.i18n.t('lang_bulk_price_preview_skip_hint', 'With "skip" ticked, these are left unchanged.') + '</div>';
             } else {
-                body = '<div class="text-success" style="margin-top:4px;"><i class="feather icon-check"></i> No item would break MRP or cost.</div>';
+                body = '<div class="text-success" style="margin-top:4px;"><i class="feather icon-check"></i> ' +
+                    PosnicPro.i18n.t('lang_bulk_price_preview_ok', 'No item would break MRP or cost.') + '</div>';
             }
             box.attr('class', hasIssue ? 'alert alert-warning' : 'alert alert-success')
                 .css({ 'font-size': '12.5px', 'padding': '8px 12px' })
@@ -2415,7 +2433,7 @@ PosnicPro.items = {
     },
     renderAdjRows: function () {
         var mode = PosnicPro.items._adjMode();
-        $('#stock_adjust_qty_head').text(mode === 'set' ? 'Counted' : mode === 'add' ? PosnicPro.i18n.t('lang_qty_found', 'Qty found') : PosnicPro.i18n.t('lang_qty_lost', 'Qty lost'));
+        $('#stock_adjust_qty_head').text(mode === 'set' ? PosnicPro.i18n.t('lang_counted', 'Counted') : mode === 'add' ? PosnicPro.i18n.t('lang_qty_found', 'Qty found') : PosnicPro.i18n.t('lang_qty_lost', 'Qty lost'));
         var keys = Object.keys(PosnicPro.items._adjRows);
         if (!keys.length) {
             $('#stock_adjust_rows').html('<tr><td colspan="5" class="text-center text-muted"><lang class="lang_search_and_pick_items_to_adjust">Search and pick items to adjust.</lang></td></tr>');
@@ -2955,6 +2973,7 @@ PosnicPro.items = {
                     $('#hsn_tax').hide();
                     $('#default_tax').show();
                 }
+                $('#items_parcel_charge').val(data.parcel_charge || 0);
                 (data.track_inventory === true) ? $('#item_track_inventory').prop('checked', true) : $('#item_track_inventory').prop("checked", false);
                 (data.ecommerce === true) ? $('#item_ecommerce').prop('checked', true) : $('#item_ecommerce').prop("checked", false);
                 /* Absent means shown: an item saved before this field existed
@@ -4308,7 +4327,7 @@ PosnicPro.itemdetails = {
                         let updateDate = rawDate ? PosnicPro.convertDate(rawDate) : '';
                         let trow = '<tr> <td scope="row" data-label="#">' + row_no + '</td> <td data-label="Sale">' + row.sales_id + '</td> <td class="export-date" data-label="Date">' + updateDate + '</td> <td class="text-center" data-label="Process"><span class="' + process_class + '">' + (row.sale_process || 'Add') + '</span></td> <td class="text-center text-danger" data-label="Return qty">' + returnQty + '</td> <td class="text-right text-danger" data-label="Return total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowReturnTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td><td class="text-center text-success" data-label="Qty">' + salesQty + '</td><td class="text-right text-success" data-label="Total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowSaleTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td></tr>';
                         $('#view_itemdetails').children('tbody').append(trow);
-                        $('span.number').number(true, PosnicPro.moneyDigits());
+                        $('span.number').number(true, 2);
                     }
                     let total = 0;
                     $('.item_details_totalsale').html('0');
@@ -4337,8 +4356,8 @@ PosnicPro.itemdetails = {
                         response.data.return_amount !== undefined && response.data.return_amount !== null
                             ? Number(response.data.return_amount)
                             : returnTotalValue;
-                    $('.item_details_saletotalvalue').html(PosnicPro.formatMoneyAmount(itemSaleValue));
-                    $('.item_details_returntotalvalue').html(PosnicPro.formatMoneyAmount(itemReturnValue));
+                    $('.item_details_saletotalvalue').html(itemSaleValue.toFixed(2));
+                    $('.item_details_returntotalvalue').html(itemReturnValue.toFixed(2));
                     // Complete totals grouped by saved bill currency.
                     if (Array.isArray(response.data.currency_totals)) {
                         const formatTotals = field => response.data.currency_totals.map(group => {
@@ -4464,7 +4483,7 @@ PosnicPro.itemdetails = {
                 .replace(/"/g, '&quot;');
         };
         var show = function (v, type) {
-            if (type === 'money') return PosnicPro.items.displayMoney(v);
+            if (type === 'money') return currency + '&nbsp;' + (Number(v) || 0).toFixed(2);
             if (type === 'percent') return (Number(v) || 0) + '%';
             var t = esc(v);
             return t === '' ? '<span class="text-muted">-</span>' : t;
@@ -4485,11 +4504,9 @@ PosnicPro.itemdetails = {
             if (type === 'money' || type === 'percent') {
                 var oldN = Number(r.old_value) || 0;
                 var newN = Number(r.new_value) || 0;
-                var delta = Math.abs(newN - oldN);
-                var deltaText = type === 'money' ? PosnicPro.formatMoneyAmount(delta) : delta.toFixed(2);
                 change = (newN >= oldN)
-                    ? '<span class="text-success"><i class="feather icon-arrow-up"></i> ' + deltaText + '</span>'
-                    : '<span class="text-danger"><i class="feather icon-arrow-down"></i> ' + deltaText + '</span>';
+                    ? '<span class="text-success"><i class="feather icon-arrow-up"></i> ' + (newN - oldN).toFixed(2) + '</span>'
+                    : '<span class="text-danger"><i class="feather icon-arrow-down"></i> ' + (oldN - newN).toFixed(2) + '</span>';
             }
 
             var rawDate = r.date || r.created_date || r.updated_date;
@@ -6251,7 +6268,7 @@ PosnicPro.itemPlate = {
 
         if (PosnicPro.items._aiAvailable === true) { $btn.show(); return; }
 
-        PosnicPro.get('items/aiAvailability', {}, function (r) {
+        PosnicPro.get('items/aiAvailability', function (r) {
             var ok = !!(r && r.data && r.data.available);
             PosnicPro.items._aiAvailable = ok ? true : null;
             $btn.toggle(ok);
@@ -6389,7 +6406,7 @@ $(document).ready(function () {
 // Inventory review includes hidden products; sales endpoints exclude them.
 PosnicPro.items.availability = function () {
     $('#product-availability-dialog').remove();
-    var modal = $('<div class="modal fade" id="product-availability-dialog" tabindex="-1" role="dialog"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><lang class="lang_product_availability">Product availability</lang></h5><button type="button" class="close" data-dismiss="modal" aria-label="Close" data-t-aria-label="lang_close_title">×</button></div><div class="modal-body"><form><label><lang class="lang_scan_barcode_or_search_products">Scan barcode or search products</lang></label><div class="input-group"><input class="form-control" aria-label="Scan barcode or search products" data-t-aria-label="lang_scan_barcode_or_search_products"><div class="input-group-append"><button class="btn btn-primary" type="submit"><i class="feather icon-search"></i> Search</button></div></div></form><p class="mt-3">Show or hide products on the sales screen. Search for a product, change “Available for sale”, then review and save. Hiding a product keeps its stock and sales history.</p><div class="availability-status" role="status"></div><div class="availability-rows"></div><div class="availability-preview"></div></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-dismiss="modal"><lang class="lang_close_title">Close</lang></button><button class="btn btn-outline-primary availability-review" type="button" hidden><lang class="lang_review_changes">Review changes</lang></button><button class="btn btn-primary availability-confirm" type="button" hidden><lang class="lang_confirm_changes">Confirm changes</lang></button></div></div></div></div>').appendTo('body');
+    var modal = $('<div class="modal fade" id="product-availability-dialog" tabindex="-1" role="dialog"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><lang class="lang_product_availability">Product availability</lang></h5><button type="button" class="close" data-dismiss="modal" aria-label="Close" data-t-aria-label="lang_close_title">×</button></div><div class="modal-body"><form><label><lang class="lang_scan_barcode_or_search_products">Scan barcode or search products</lang></label><div class="input-group"><input class="form-control" aria-label="Scan barcode or search products" data-t-aria-label="lang_scan_barcode_or_search_products"><div class="input-group-append"><button class="btn btn-primary" type="submit"><i class="feather icon-search"></i> <lang class="lang_search">Search</lang></button></div></div></form><p class="mt-3"><lang class="lang_product_availability_intro">Show or hide products on the sales screen. Search for a product, change “Available for sale”, then review and save. Hiding a product keeps its stock and sales history.</lang></p><div class="availability-status" role="status"></div><div class="availability-rows"></div><div class="availability-preview"></div></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-dismiss="modal"><lang class="lang_close_title">Close</lang></button><button class="btn btn-outline-primary availability-review" type="button" hidden><lang class="lang_review_changes">Review changes</lang></button><button class="btn btn-primary availability-confirm" type="button" hidden><lang class="lang_confirm_changes">Confirm changes</lang></button></div></div></div></div>').appendTo('body');
     var rows = [], changes = [], requestId = '', busy = false, permitted = false;
     var status = modal.find('.availability-status'), list = modal.find('.availability-rows');
     status.text(PosnicPro.i18n.t('lang_search_by_product_name_sku_or_barcode_to_g', 'Search by product name, SKU or barcode to get started.'));
@@ -6399,7 +6416,7 @@ PosnicPro.items.availability = function () {
         var count = rows.filter(function (r) {
             return list.find('input[data-item-id="' + r.id + '"]').prop('checked') !== (r.availableForSale !== false);
         }).length;
-        modal.find('.availability-review').prop('hidden', !permitted || !count).text('Review availability changes (' + count + ')');
+        modal.find('.availability-review').prop('hidden', !permitted || !count).text(PosnicPro.i18n.t('lang_review_availability_changes_count', 'Review availability changes ({count})').replace('{count}', String(count)));
     }
     list.on('change', 'input', resetReview);
     function load(after) {
@@ -6408,22 +6425,23 @@ PosnicPro.items.availability = function () {
             permitted = page.permissions && page.permissions.write;
             rows = rows.concat(page.rows);
             if (page.next) { load(page.next); return; }
-            list.empty(); status.text(rows.length ? rows.length + ' product(s) found. ' + (permitted ? PosnicPro.i18n.t('lang_change_available_for_sale_below_to_show_or', 'Change Available for sale below to show or hide a product.') : PosnicPro.i18n.t('lang_you_have_read_only_access_to_product_avail', 'You have read-only access to product availability.')) : 'No products found. Try another name, SKU or barcode.');
+            list.empty();
+            status.text(rows.length ? PosnicPro.i18n.t('lang_product_availability_search_results', '{count} product(s) found. {detail}').replace('{count}', String(rows.length)).replace('{detail}', permitted ? PosnicPro.i18n.t('lang_change_available_for_sale_below_to_show_or', 'Change Available for sale below to show or hide a product.') : PosnicPro.i18n.t('lang_you_have_read_only_access_to_product_avail', 'You have read-only access to product availability.')) : PosnicPro.i18n.t('lang_no_products_found_try_another_name_sku_or_bar', 'No products found. Try another name, SKU or barcode.'));
             var prices = new Set(rows.map(function (r) { return Math.round(r.price * (r.taxInclusive ? 1 : 1 + r.taxBps / 10000)); }));
             if (prices.size > 1) $('<p class="font-weight-bold text-warning"><lang class="lang_different_selling_prices_check_carefully">Different selling prices. Check carefully</lang></p>').appendTo(list);
             rows.forEach(function (r) {
                 var card = $('<div class="border rounded p-3 mb-2"></div>').appendTo(list);
                 if (r.image && /^(https?:\/\/|\/uploads\/)/.test(r.image)) $('<img width="48" height="48" class="mr-2" alt="">').attr('src', r.image).appendTo(card);
                 $('<strong></strong>').text(r.name).appendTo(card);
-                $('<p></p>').text('SKU: ' + (r.sku || '—') + ' · Barcode: ' + [r.barcode].concat(r.barcodes || []).filter(Boolean).join(', ')).appendTo(card);
-                $('<p></p>').text('Price including tax: ' + (Math.round(r.price * (r.taxInclusive ? 1 : 1 + r.taxBps / 10000)) / 100).toFixed(2) + ' · Stock: ' + (r.quantity === null ? '—' : r.quantity / 1000) + ' ' + r.unit + ' · Supplier: ' + (r.supplierName || '—')).appendTo(card);
+                $('<p></p>').text(PosnicPro.i18n.t('lang_sku_title', 'SKU') + ': ' + (r.sku || '—') + ' · ' + PosnicPro.i18n.t('lang_barcode_title', 'Barcode') + ': ' + ([r.barcode].concat(r.barcodes || []).filter(Boolean).join(', ') || '—')).appendTo(card);
+                $('<p></p>').text(PosnicPro.i18n.t('lang_price_including_tax', 'Price including tax') + ': ' + (Math.round(r.price * (r.taxInclusive ? 1 : 1 + r.taxBps / 10000)) / 100).toFixed(2) + ' · ' + PosnicPro.i18n.t('lang_stock', 'Stock') + ': ' + (r.quantity === null ? '—' : r.quantity / 1000) + ' ' + r.unit + ' · ' + PosnicPro.i18n.t('lang_supplier_title', 'Supplier') + ': ' + (r.supplierName || '—')).appendTo(card);
                 var label = $('<label class="d-flex align-items-center"></label>').appendTo(card);
                 $('<input type="checkbox" class="mr-2">').attr('data-item-id', r.id).prop('checked', r.availableForSale !== false).prop('disabled', !permitted).appendTo(label);
-                label.append(document.createTextNode('Available for sale'));
+                label.append(document.createTextNode(PosnicPro.i18n.t('lang_available_for_sale', 'Available for sale')));
             });
         }, function () { status.text(PosnicPro.i18n.t('lang_could_not_reach_server_no_changes_confirme', 'Could not reach server. No changes confirmed.')); });
     }
-    modal.find('form').on('submit', function (e) { e.preventDefault(); if (busy) return; rows = []; list.empty(); resetReview(); status.text('Searching products…'); load(''); });
+    modal.find('form').on('submit', function (e) { e.preventDefault(); if (busy) return; rows = []; list.empty(); resetReview(); status.text(PosnicPro.i18n.t('lang_searching_products', 'Searching products…')); load(''); });
     modal.find('.availability-review').on('click', function () {
         if (busy || !permitted) return;
         changes = []; var preview = modal.find('.availability-preview').empty();
@@ -6440,11 +6458,11 @@ PosnicPro.items.availability = function () {
     });
     modal.find('.availability-confirm').on('click', function () {
         if (busy || !changes.length || !permitted) return;
-        busy = true; modal.find('button,input').prop('disabled', true); status.text('Waiting for server confirmation…');
+        busy = true; modal.find('button,input').prop('disabled', true); status.text(PosnicPro.i18n.t('lang_waiting_for_server_confirmation', 'Waiting for server confirmation…'));
         PosnicPro.post({url:'mobile/v1/inventory/availability', data:JSON.stringify({id:requestId, changes:changes})}, function (result) {
             busy = false; modal.find('button,input').prop('disabled', false);
             if (!Array.isArray(result.results)) { status.text(PosnicPro.i18n.t('lang_not_confirmed_retry_the_same_request', 'Not confirmed. Retry the same request.')); return; }
-            status.text(result.results.some(function (r) { return r.state !== 'confirmed'; }) ? 'Some records changed meanwhile. Search again and review those records.' : 'Availability saved. Hidden products no longer appear for sale; their stock and history are kept.');
+            status.text(result.results.some(function (r) { return r.state !== 'confirmed'; }) ? PosnicPro.i18n.t('lang_some_records_changed_meanwhile_search_agai', 'Some records changed meanwhile. Search again and review those records.') : PosnicPro.i18n.t('lang_availability_saved_hidden_products_no_long', 'Availability saved. Hidden products no longer appear for sale; their stock and history are kept.'));
             rows = []; list.empty(); resetReview();
         }, function () { busy = false; modal.find('button,input').prop('disabled', false); status.text(PosnicPro.i18n.t('lang_not_confirmed_retry_the_same_change_will_n', 'Not confirmed. Retry; the same change will not be applied twice.')); });
     });

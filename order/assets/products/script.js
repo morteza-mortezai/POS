@@ -27,9 +27,9 @@
     });
 
     document.addEventListener("DOMContentLoaded", async () => {
-        await loadProducts();
         await openDB();
         await paintShop();
+        await loadProducts();
         /* Shown only once this phone has ordered something: an empty history
            is a button that teaches nothing. */
         const history = el("top-history");

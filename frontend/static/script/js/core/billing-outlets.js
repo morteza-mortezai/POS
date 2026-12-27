@@ -160,7 +160,7 @@
                 r.outlets.concat([{ name: 'Total', bills: r.bills, sales: r.sales, refunds: r.refunds, outstanding: r.outstanding }]).forEach(function (o) { html += '<tr><td>' + escape(o.name) + '</td><td>' + o.bills + '</td><td>' + money(o.sales) + '</td><td>' + money(o.refunds) + '</td><td>' + money(o.outstanding) + '</td></tr>'; });
                 html += '</tbody></table><h4><lang class="lang_payments_recorded_against_these_bills">Payments recorded against these bills</lang></h4><table class="table">';
                 r.payments.forEach(function (p) { html += '<tr><td>' + escape(p.name) + '</td><td>' + money(p.amount) + '</td></tr>'; });
-                html += '</table><p>' + escape(r.settlementBasis) + '</p><p>Prepared at ' + escape(new Date(r.generatedAt).toLocaleString()) + '</p>';
+                html += '</table><p>' + escape(r.settlementBasis) + '</p><p>Prepared at ' + escape(PosnicPro.displayDateTime(r.generatedAt)) + '</p>';
                 if (r.closings && r.closings.length) {
                     html += '<h4><lang class="lang_register_handover_closed_on_this_date">Register handover - closed on this date</lang></h4><table class="table"><tr><th><lang class="lang_register">Register</lang></th><th><lang class="lang_expected_cash">Expected cash</lang></th><th><lang class="lang_counted_cash">Counted cash</lang></th></tr>';
                     r.closings.forEach(function (c) { html += '<tr><td>' + escape(c.name) + '</td><td>' + (c.expected == null ? 'Unavailable' : money(c.expected)) + '</td><td>' + (c.counted == null ? 'Not counted' : money(c.counted)) + '</td></tr>'; });

@@ -24,6 +24,21 @@ function withModule(module, run) {
 $(document).ready(function () {
     var DEFAULT_HASH = 'dashboard';
     var RECORD_ID = 1;
+    crossroads.addRoute('lowstockitems/filter/at', function () {
+        withModule('lowstockitems', function () {
+            PosnicPro.lowstockitems.showDataTablePage('lowstockitems', { at: true });
+        });
+    });
+    crossroads.addRoute('lowstockitems/filter/below', function () {
+        withModule('lowstockitems', function () {
+            PosnicPro.lowstockitems.showDataTablePage('lowstockitems', { below: true });
+        });
+    });
+    crossroads.addRoute('expiryreport/range/{from}/{through}', function (from, through) {
+        withModule('expiryreport', function () {
+            PosnicPro.expiryreport.showDataTablePage('expiryreport', {from: from === 'any' ? '' : from, through: through});
+        });
+    });
     crossroads.addRoute('{module}/new', function (module) {
         withModule(module, function () { PosnicPro[module].showAdd(); });
     });
@@ -125,6 +140,9 @@ $(document).ready(function () {
         if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(target) || !/^[A-Za-z0-9_-]{1,96}$/.test(recordId)) return;
         withModule('extensions', function () { PosnicPro.extensions.showDetails(extensionId, null, {target: target, id: recordId}); });
     });
+    crossroads.addRoute('extensions/installation', function () {
+        withModule('extensions', function () { PosnicPro.extensions.showDataTablePage('installation'); });
+    });
     crossroads.addRoute('{module}/{id}', function (module, id) {
         RECORD_ID = id;
         withModule(module, function () { PosnicPro[module].showDetails(id); });
@@ -170,7 +188,7 @@ $(document).ready(function () {
         });
     });
     crossroads.addRoute('{page}/new/{name}', function (module, name) {
-        withModule(module, function () { PosnicPro[module].triggerAddNew(module); });
+        withModule(module, function () { PosnicPro[module].triggerAddNew(module, name); });
     });
     crossroads.addRoute('{page}/default/{name}', function (module, name) {
         withModule(module, function () { PosnicPro[module].triggerDefault(name); });

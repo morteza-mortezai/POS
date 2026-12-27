@@ -1660,7 +1660,7 @@ dialog.sheet:has(.sheet-gallery:not([hidden])) .sheet-handle {
 .sheet-close {
   position: absolute;
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
   z-index: 1;
   width: 36px;
   height: 36px;
@@ -5797,7 +5797,7 @@ dialog.sheet.assistant:has(.assistant-order:not([hidden])) .assistant-log:has([d
 
 .menu-index-btn {
   position: fixed;
-  right: 16px;
+  inset-inline-end: 16px;
   /* Above the bill bar when there is one; the bar is fixed at the bottom
      and about 72px tall, plus the phone's own home indicator. */
   bottom: calc(88px + env(safe-area-inset-bottom, 0px));
@@ -5807,7 +5807,8 @@ dialog.sheet.assistant:has(.assistant-order:not([hidden])) .assistant-log:has([d
   align-items: center;
   gap: 7px;
   min-height: 44px;
-  padding: 10px 18px 10px 15px;
+  padding-block: 10px;
+  padding-inline: 15px 18px;
   border: 0;
   border-radius: 999px;
   background: var(--accent);
@@ -5879,7 +5880,7 @@ dialog.sheet.assistant:has(.assistant-order:not([hidden])) .assistant-log:has([d
   background: var(--surface);
   color: var(--ink);
   font-size: 15px;
-  text-align: left;
+  text-align: start;
   overflow: hidden;
   cursor: pointer;
 }
@@ -6095,4 +6096,157 @@ dialog.sheet.assistant:has(.assistant-order:not([hidden])) .assistant-log:has([d
 /* Nothing left to show is not a button worth pressing. */
 .filters-apply:disabled {
   opacity: 0.5;
+}
+
+/* ----------------------------------------------------- right-to-left pages
+ *
+ * Persian is the default on these pages. dir on <html> drives bidi and
+ * grid/flex flow; the rules here flip what was written with left and right
+ * before logical properties reached this bundle.
+ */
+[dir="rtl"] .shop-place {
+  margin-right: 8px;
+  margin-left: 0;
+}
+
+[dir="rtl"] .badge {
+  right: auto;
+  left: 0;
+}
+
+[dir="rtl"] .search-back {
+  margin-right: -8px;
+  margin-left: 0;
+}
+
+[dir="rtl"] .search-input {
+  padding: 10px 40px 10px 44px;
+}
+
+[dir="rtl"] .search-icon {
+  right: 14px;
+  left: auto;
+}
+
+[dir="rtl"] .search-clear,
+[dir="rtl"] .search-mic {
+  right: auto;
+  left: 2px;
+}
+
+[dir="rtl"] .order-sort {
+  padding-right: 10px;
+  padding-left: 28px;
+  background-position: left 10px center;
+}
+
+[dir="rtl"] .order-result-count {
+  text-align: left;
+}
+
+[dir="rtl"] .category-item.has-items {
+  padding-left: 24px;
+  padding-right: 14px;
+}
+
+[dir="rtl"] .category-item.has-items::after {
+  right: auto;
+  left: -4px;
+}
+
+[dir="rtl"] .fixed-categories .category-item.has-items,
+[dir="rtl"] .category-rail .category-item.has-items {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+[dir="rtl"] .category-rail .category-item.has-items::after {
+  margin-right: auto;
+  margin-left: 0;
+}
+
+[dir="rtl"] .section-row .fixed-categories .category-scroll-container {
+  padding-left: 4px;
+  padding-right: 0;
+}
+
+[dir="rtl"] .attract-lang {
+  right: auto;
+  left: 16px;
+}
+
+[dir="rtl"] .assistant-hint {
+  right: auto;
+  left: 88px;
+}
+
+[dir="rtl"] .assistant-hint::before {
+  right: auto;
+  left: 18px;
+  border-right: 1px solid var(--line);
+  border-left: 0;
+}
+
+[dir="rtl"] .assistant-hint-open {
+  padding: 10px 12px 10px 6px;
+  text-align: right;
+}
+
+[dir="rtl"] .progress {
+  text-align: right;
+}
+
+[dir="rtl"] .progress-trail li {
+  padding: 0 22px 10px 0;
+}
+
+[dir="rtl"] .progress-trail li::before {
+  right: 2px;
+  left: auto;
+}
+
+[dir="rtl"] .progress-trail li:not(:last-child)::after {
+  right: 6px;
+  left: auto;
+}
+
+[dir="rtl"] .progress-at {
+  margin-right: auto;
+  margin-left: 0;
+}
+
+[dir="rtl"] .progress-next {
+  margin: 10px 22px 0 0;
+}
+
+[dir="rtl"] .checkout-btn svg {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .assistant-confirm,
+[dir="rtl"] .history-open {
+  text-align: right;
+}
+
+[dir="rtl"] .history-line-note {
+  padding-right: 2.2em;
+  padding-left: 0;
+}
+
+[dir="rtl"] .history-total {
+  text-align: left;
+}
+
+[dir="rtl"] .menu-index .sheet-title {
+  text-align: right;
+}
+
+@media (min-width: 1024px) {
+  [dir="rtl"] .category-rail .category-item {
+    text-align: right;
+  }
+
+  [dir="rtl"] .category-rail .category-item.active {
+    box-shadow: inset -3px 0 0 var(--ink);
+  }
 }

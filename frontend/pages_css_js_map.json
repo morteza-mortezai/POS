@@ -134,6 +134,7 @@
             "static/script/js/modules/js/items_v2.js",
             "static/script/js/modules/js/lowstock.js",
             "static/script/js/modules/js/inventory_counts.js",
+        "static/script/js/core/quick-stock.js",
             "static/script/js/modules/js/receiving_add.js",
             "static/script/js/modules/js/receiving_view.js",
             "static/script/js/modules/js/weight-bridge.js",
@@ -141,6 +142,9 @@
             "../api/src/helpers/billing-search.js",
             "../api/src/helpers/sale-payment-summary.js",
             "static/script/js/modules/js/restaurant-sale-details.js",
+            "static/script/js/modules/js/cash-denominations.js",
+            "static/script/js/modules/js/salesperson.js",
+            "static/script/js/modules/js/sales-team.js",
             "static/script/js/modules/js/sales.js",
             "static/script/js/modules/js/payment-correction.js",
             "static/script/js/modules/js/order-recovery.js",
@@ -151,6 +155,7 @@
             "../src/receipt-page-layout.js",
             "static/script/js/core/receipt-design-labels.js",
             "static/script/js/core/receipt-designer.js",
+            "static/script/js/core/printer-catalog.js",
             "static/script/js/core/print-settings.js",
             "../api/src/helpers/printable-menu-design.js",
             "static/script/js/core/printable-menu-renderer.js",
@@ -276,7 +281,8 @@
             "static/style/css/custom.css",
             "static/style/css/theme-variables.css",
             "static/style/css/modules/font.css",
-            "static/style/css/modules/sales.css"
+            "static/style/css/modules/sales.css",
+            "static/style/css/rtl.css"
         ]
     },
     "customersearch": {
@@ -323,7 +329,8 @@
             "static/style/scss/style.scss",
             "static/style/css/modules/font.css",
             "static/style/css/modules/sales.css",
-            "static/script/js/plugins/rangeslider/ion.rangeSlider.css"
+            "static/script/js/plugins/rangeslider/ion.rangeSlider.css",
+            "static/style/css/rtl.css"
         ]
     },
     "customersMailPrint": {

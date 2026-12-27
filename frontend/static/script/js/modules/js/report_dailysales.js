@@ -41,6 +41,26 @@ PosnicPro.quickreport = {
     $('#daily-meal-filter').toggle(branch.restaurant_enabled === true);
     if (!branch.restaurant_enabled) this.meal = 'full';
   },
+  formatPeriodLabel: function (label) {
+    var t = PosnicPro.i18n.t.bind(PosnicPro.i18n);
+    var text = String(label || '').trim();
+    if (!text) return t('lang_all_day', 'All day');
+    var full = text.match(/^Full day · (.+)$/);
+    if (full) return t('lang_all_day', 'All day') + ' · ' + full[1];
+    var custom = text.match(/^Custom time · (.+?) to (.+?)( \(next day\))? · (.+)$/);
+    if (custom) {
+      var overnight = custom[3]
+        ? ' ' + t('lang_continues_next_day', '(next day)')
+        : '';
+      return t('lang_custom_time', 'Custom time') + ' · ' + custom[1] + '–' + custom[2] + overnight + ' · ' + custom[4];
+    }
+    return text
+      .replace(/ \(next day\)/g, ' ' + t('lang_continues_next_day', '(next day)'))
+      .replace(/times vary by day/g, t('lang_times_vary_by_day', 'times vary by day'));
+  },
+  showPeriodLabel: function (label) {
+    $('#daily-meal-status, #daily-report-period').text(PosnicPro.quickreport.formatPeriodLabel(label));
+  },
   chooseMeal: function (meal) {
     this.meal = meal;
     $('#daily-serving-period').val(meal === 'full' ? '' : meal === 'custom' ? '__custom' : meal.replace(/^period:/, ''));
@@ -167,9 +187,13 @@ PosnicPro.quickreport = {
           PosnicPro.convertDate(branchData.date || "")
         );
         PosnicPro.quickreport.renderPeriods(branchData);
-        $('#daily-report-period, #daily-meal-status').text(branchData.period_label || 'Full day');
-        $("#daily_report_fromdate").text(startDate);
-        $("#daily_report_todate").text(endDate);
+        var periodLabel = PosnicPro.quickreport.formatPeriodLabel(branchData.period_label);
+        PosnicPro.quickreport.showPeriodLabel(branchData.period_label);
+        $('#daily-report-period').toggle(branchData.restaurant_enabled !== true);
+        var fromDisplay = PosnicPro.convertDate(branchData.from_date || startDate);
+        var toDisplay = PosnicPro.convertDate(branchData.to_date || endDate);
+        $("#daily_report_fromdate").text(fromDisplay);
+        $("#daily_report_todate").text(toDisplay);
         $("#daily_report_branchname").html(esc(branchData.branch_name));
         $("#daily_report_branchaddress").html(esc(branchData.branch_address));
         $("#daily_report_branchphone").html(esc(branchData.branch_phone));
@@ -185,13 +209,13 @@ PosnicPro.quickreport = {
           "salesPeriod",
         ];
         var branchDataRow = [
-          branchData.from_date,
-          branchData.to_date,
+          fromDisplay,
+          toDisplay,
           branchData.branch_name,
           branchData.branch_address,
           branchData.branch_phone,
           branchData.branch_email,
-          branchData.period_label,
+          periodLabel,
         ];
 
         // ---- Products ----
@@ -409,9 +433,9 @@ PosnicPro.quickreport = {
          */
         PosnicPro.quickreport.lastReport = {
           branch: branchData,
-          period: branchData.period_label || 'Full day',
-          from: startDate,
-          to: endDate,
+          period: periodLabel,
+          from: fromDisplay,
+          to: toDisplay,
           qty: safeNum(qty),
           subtotal: safeNum(price),
           total: safeNum(total),
@@ -825,7 +849,9 @@ PosnicPro.quickreport = {
       address: b.branch_address || b.address || '',
       phone: b.branch_telephone || b.phone || '',
       title: PosnicPro.i18n.t('lang_day_end_summary', 'Day-End Summary'),
-      range: (report.from && report.to) ? report.from + ' - ' + report.to + ' · ' + (report.period || 'Full day') : '',
+      range: (report.from && report.to)
+        ? report.from + ' - ' + report.to + ' · ' + (report.period || PosnicPro.i18n.t('lang_all_day', 'All day'))
+        : '',
       filename: 'day-end-summary'
     };
   },
@@ -918,8 +944,8 @@ PosnicPro.quickreport = {
       meta: [
         { label: PosnicPro.i18n.t('lang_from', 'From'), value: report.from },
         { label: PosnicPro.i18n.t('lang_to_2', 'To'), value: report.to },
-        { label: PosnicPro.i18n.t('lang_sales_period', 'Sales period'), value: report.period || 'Full day' },
-        { label: PosnicPro.i18n.t('lang_printed_2', 'Printed'), value: new Date().toLocaleString('en-IN') },
+        { label: PosnicPro.i18n.t('lang_sales_period', 'Sales period'), value: report.period || PosnicPro.i18n.t('lang_all_day', 'All day') },
+        { label: PosnicPro.i18n.t('lang_printed_2', 'Printed'), value: PosnicPro.displayDateTime(new Date()) },
         { label: PosnicPro.i18n.t('lang_by', 'By'), value: PosnicPro.local.get('loginuser_name') || '' }
       ],
       sections: [
@@ -1088,7 +1114,7 @@ PosnicPro.quickreport = {
       return;
     }
     // quick email check (client-side only; server still validates)
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!PosnicPro.validateEmail(email)) {
       PosnicPro.alert("error", "Enter a valid email address");
       return;
     }

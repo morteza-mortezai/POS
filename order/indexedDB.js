@@ -25,6 +25,20 @@ let products = Object.create(null);
    read by the renderer, which draws the heading of every section rather than
    one chip's label. */
 let categoryNames = new Map();
+const UNCATEGORIZED_SECTION_KEY = "uncategorized";
+
+function productCategoryKey(product) {
+    const raw = product && product.category_name;
+    if (raw == null || String(raw).trim() === "") return UNCATEGORIZED_SECTION_KEY;
+    return String(raw).toLowerCase().replace(/\s/g, "_");
+}
+
+function productCategoryLabel(key, shopName) {
+    if (key === UNCATEGORIZED_SECTION_KEY) return t("Uncategorized");
+    const name = shopName != null ? String(shopName).trim() : "";
+    return name || String(key);
+}
+
 const checkoutSingleFlight = KioskCore.createSingleFlight();
 
 function getOrCreateOrderAttemptId() {
@@ -100,7 +114,20 @@ let orderProcessingActive = false;
  * Stored with the branch row so every page - the menu, the order, paying -
  * writes a price the same way without asking the server again.
  */
-const shop = { name: "", currency: "", currencyCode: "", kind: "restaurant", notes: false, assistant: false, fulfilment: [], payment: {}, charges: {} };
+const shop = {
+    name: "",
+    currency: "",
+    currencyCode: "",
+    currencyText: "",
+    currencyAmountUnit: "",
+    currencyDigits: null,
+    kind: "restaurant",
+    notes: false,
+    assistant: false,
+    fulfilment: [],
+    payment: {},
+    charges: {},
+};
 
 async function rememberShop() {
     try {
@@ -109,6 +136,10 @@ async function rememberShop() {
         shop.name = String(branch.name || "");
         shop.currency = String(branch.currency || "");
         shop.currencyCode = String(branch.currency_code || "");
+        shop.currencyText = String(branch.currency_text || "");
+        shop.currencyAmountUnit = String(branch.currency_amount_unit || "");
+        const digits = branch.currency_digits ?? branch.currencyDigits;
+        shop.currencyDigits = Number.isInteger(digits) ? digits : null;
         /* What kind of shop, which decides the words and the questions. */
         shop.kind = branch.kind === "retail" ? "retail" : "restaurant";
         shop.notes = branch.notes === true;
@@ -144,18 +175,51 @@ async function rememberShop() {
     return shop;
 }
 
+function pageLang() {
+    try {
+        return String(document.documentElement.lang || "");
+    } catch (e) {
+        return "";
+    }
+}
+
+function ghazalCustomerDefault() {
+    const lang = pageLang();
+    return lang === "fa" || lang.startsWith("fa-");
+}
+
+function shopUsesToman() {
+    if (String(shop.currencyAmountUnit || "").toLowerCase() === "toman") return true;
+    const text = [shop.currencyText, shop.currency, shop.currencyCode].filter(Boolean).join(" ");
+    return /toman|تومان/i.test(text);
+}
+
 /*
  * A price, in the shop's own money.
  *
- * A SYMBOL sits against the number - "₹280", the way every bill in the
- * country writes it - and a CODE or a word keeps its space: "Rs 280". The
- * rupee is the fallback for a shop that has not said, because this product
- * grew up in India and a blank beside a price is worse than a guess.
+ * Iranian shops (Ghazal) store and display Toman: grouped digits and تومان
+ * after the amount. Elsewhere a symbol usually sits before the number, and a
+ * code keeps a space: "Rs 280". When the branch row is not loaded yet, Persian
+ * customer pages default to Toman; other locales default to rupees.
  */
 function money(amount) {
     const n = Number(amount) || 0;
+    const toman = shopUsesToman() || (!shop.currency && ghazalCustomerDefault());
+    if (toman) {
+        const digits =
+            Number.isInteger(shop.currencyDigits) && shop.currencyDigits >= 0 && shop.currencyDigits <= 4
+                ? shop.currencyDigits
+                : 0;
+        const locale = ghazalCustomerDefault() ? pageLang() || "fa-IR" : "fa-IR";
+        const formatted = n.toLocaleString(locale, {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+        });
+        const suffix = shop.currency || "تومان";
+        return formatted + "\u00a0" + suffix;
+    }
     const text = n % 1 === 0 ? String(n) : n.toFixed(2);
-    const unit = shop.currency || "₹";
+    const unit = shop.currency || (ghazalCustomerDefault() ? "تومان" : "₹");
     return /^[A-Za-z]/.test(unit) ? unit + " " + text : unit + text;
 }
 
@@ -577,19 +641,9 @@ async function saveData(storeName, newData) {
 
 async function syncChangedProducts(newProducts) {
     const db = await getDB();
-    const comparableFields = [
-        "id",
-        "name",
-        "available_quantity",
-        "price",
-        "discount_price",
-        "tax_price",
-        "img",
-        "category_name",
-        "available",
-        "description",
-        "diet"
-    ];
+    // Compare the whole normalized product. Only fields patched in place
+    // below can skip rebuilding the card, filters and detail controls.
+    const patchable = new Set(['price', 'tax_price', 'discount_price', 'available_quantity']);
 
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -629,12 +683,16 @@ async function syncChangedProducts(newProducts) {
                     return;
                 }
 
-                const hasChanged = comparableFields.some(field => !Object.is(existingProduct[field], incomingProduct[field]));
+                const fields = new Set([...Object.keys(existingProduct), ...Object.keys(incomingProduct)]);
+                const changed = [...fields].filter(key =>
+                    JSON.stringify(existingProduct[key]) !== JSON.stringify(incomingProduct[key]));
+                const hasChanged = changed.length > 0;
                 if (hasChanged) {
                     store.put(incomingProduct);
                     changes.updated += 1;
                     changes.upsertedIds.push(id);
-                    if (existingProduct.category_name !== incomingProduct.category_name) {
+                    if (changed.some(key => !patchable.has(key)) ||
+                        waitingForTodaysPrice(existingProduct) !== waitingForTodaysPrice(incomingProduct)) {
                         changes.structuralChange = true;
                     }
                 }
@@ -1167,6 +1225,9 @@ async function fetchAndStoreBranch(branchId, redirect = true, options = {}) {
                 name: storeInfo.name || "",
                 currency: storeInfo.currency || "",
                 currency_code: storeInfo.currency_code || "",
+                currency_text: storeInfo.currency_text || "",
+                currency_amount_unit: storeInfo.currency_amount_unit || "",
+                currency_digits: storeInfo.currency_digits ?? storeInfo.currencyDigits,
                 /* A restaurant or a shop, whether the kitchen takes a note,
                    and how the food may travel. */
                 kind: storeInfo.kind === "retail" ? "retail" : "restaurant",
@@ -1296,6 +1357,7 @@ async function validateCartWithProducts(updatedProducts, renderUI = true) {
                     img: updatedProduct.img,
                     icon: updatedProduct.icon || "",
                     diet: updatedProduct.diet || "",
+                    parcel_charge: updatedProduct.parcel_charge,
                     price: updatedProduct.price,
                     tax_price: updatedProduct.tax_price,
                     /*
@@ -1461,6 +1523,10 @@ async function renderCart(cartData = null) {
         $("#bill-tax-row").prop("hidden", totalTax <= 0);
         $("#bill-items-row").prop("hidden", totalTax <= 0);
         $("#bill").toggleClass("bill-plain", totalTax <= 0);
+        const parcel = ["takeaway", "pickup"].includes(localStorage.getItem("order_fulfilment")) ? KioskCore.parcelTotal(cartData) : 0;
+        $("#bill-parcel-row").prop("hidden", !parcel);
+        $("#bill-parcel").text(money(parcel));
+        totalPrice += parcel;
         $("#bill-total").text(money(totalPrice));
         /*
          * THE SUMS ONLY WHERE THERE ARE SUMS.
@@ -1470,7 +1536,7 @@ async function renderCart(cartData = null) {
          * twice, in two shapes, on a screen that was otherwise half empty.
          * It earns its place the moment there is a breakdown to break down.
          */
-        $("#bill").prop("hidden", totalTax <= 0);
+        $("#bill").prop("hidden", totalTax <= 0 && !parcel);
 
         /*
          * WHERE IT IS GOING, at the moment of committing to it.
@@ -1698,7 +1764,7 @@ async function patchVisibleProductsFromData(updatedProducts = [], changedProduct
 
     products = Object.create(null);
     updatedProducts.forEach(product => {
-        const categoryKey = (product.category_name || "").toLowerCase().replace(/\s/g, "_");
+        const categoryKey = productCategoryKey(product);
         if (!products[categoryKey]) products[categoryKey] = [];
         products[categoryKey].push(product);
     });
@@ -1709,7 +1775,7 @@ async function patchVisibleProductsFromData(updatedProducts = [], changedProduct
         const $card = $(".product-card").filter((_, card) => String($(card).attr("data-id")) === String(product.id));
         if (!$card.length) return;
 
-        $card.find(".product-price").text(money(product.price));
+        $card.find(".product-price").text(waitingForTodaysPrice(product) ? t("Market price") : money(product.price));
         $card.find(".product-name").text(String(product.name || "Unknown"));
         $card.attr("data-available", product.available === false ? "false" : "true");
         const $image = $card.find(".product-media img").first();
@@ -1726,6 +1792,8 @@ async function loadProducts() {
     if (!document.getElementById("category-list") || !document.getElementById("product-list")) {
         return;
     }
+
+    await rememberShop();
 
     console.log("🔄 Loading products from IndexedDB...");
     const originals = await getData("products");
@@ -1774,11 +1842,11 @@ async function loadProducts() {
     const categories = new Map();
 
     storedProducts.forEach(product => {
-        const categoryName = String(product.category_name || "Uncategorized");
-        const categoryKey = categoryName.toLowerCase().replace(/\s/g, "_");
+        const categoryKey = productCategoryKey(product);
+        const shopCategoryName = product.category_name ? String(product.category_name).trim() : "";
         if (!products[categoryKey]) products[categoryKey] = [];
         products[categoryKey].push(product);
-        categories.set(categoryKey, categoryName);
+        categories.set(categoryKey, shopCategoryName);
     });
     categoryNames = categories;
 
@@ -1787,12 +1855,12 @@ async function loadProducts() {
        keyboard and a screen reader get them too. */
     const $categoryList = $("#category-list").empty();
     const $categoryRail = $("#category-rail").empty();
-    categories.forEach((categoryName, categoryKey) => {
+    categories.forEach((shopCategoryName, categoryKey) => {
         const chip = $("<button>")
             .attr("type", "button")
             .addClass("category-item")
             .attr("data-category", categoryKey)
-            .text(categoryName);
+            .text(productCategoryLabel(categoryKey, shopCategoryName));
         chip.appendTo($categoryList);
         if ($categoryRail.length) chip.clone().appendTo($categoryRail);
     });
@@ -1908,6 +1976,7 @@ function catalogueItem(item, categoryName) {
         default_language: item.default_language || '',
         translations: Array.isArray(item.translations) ? item.translations : [],
         available_quantity: item.available_quantity || 0,
+        parcel_charge: Number(item.parcel_charge) || 0,
         price: parseFloat(item.final_price) || 0,
         discount_price: parseFloat(item.discount_price) || 0,
         tax_price: parseFloat(item.tax_price) || 0,
@@ -3018,7 +3087,7 @@ async function checkBranchAndRedirect() {
     }
 }
 
-// ✅ Refresh IndexedDB every 1 minute without redirect
+// Refresh visible ordering screens and catch up immediately after reconnect.
 (async () => {
     await loadEnvConfig();
 
@@ -3026,8 +3095,8 @@ async function checkBranchAndRedirect() {
     await checkBranchAndRedirect();
 
     let isBackgroundRefreshRunning = false;
-    setInterval(async () => {
-        if (isBackgroundRefreshRunning) return;
+    async function refreshCatalogue() {
+        if (document.hidden || isBackgroundRefreshRunning) return;
         isBackgroundRefreshRunning = true;
         console.log("🔄 Checking for product updates...");
         try {
@@ -3038,7 +3107,10 @@ async function checkBranchAndRedirect() {
         } finally {
             isBackgroundRefreshRunning = false;
         }
-    }, 10000);
+    }
+    setInterval(refreshCatalogue, 10000);
+    window.addEventListener("online", refreshCatalogue);
+    document.addEventListener("visibilitychange", refreshCatalogue);
 })();
 
 // ✅ Run branch check on page load
@@ -3890,7 +3962,7 @@ async function refreshProductView() {
         var sections = Object.keys(products).map(function (key) {
             var items = orderViewList(products[key] || []);
             list = list.concat(items);
-            return { key: key, name: categoryNames.get(key) || key, items: items };
+            return { key: key, name: productCategoryLabel(key, categoryNames.get(key)), items: items };
         });
         await renderWholeMenu(sections);
 

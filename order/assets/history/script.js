@@ -216,6 +216,7 @@
     }
 
     function money(amount) {
+        if (typeof window.money === "function") return window.money(amount);
         const n = Number(amount) || 0;
         const text = n % 1 === 0 ? String(n) : n.toFixed(2);
         return (window.__posnicCurrency || "\u20b9") + text;

@@ -1,0 +1,534 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const source = read('frontend/static/script/js/modules/js/registers.js');
+function screen(realHelpers = false) {
+  const dom = new JSDOM(read('frontend/modules/settings_write.html'), { runScripts: 'outside-only' });
+  const w = dom.window;
+  w.eval(read('frontend/static/script/js/jquery.min.js'));
+  const $ = w.jQuery;
+  // Rendering plugins unrelated to request lifecycle; jQuery and settings DOM are real.
+  $.fn.editable = function () { return this; };
+  $.fn.number = function (value) { return this.text(Number(value).toFixed(2)); };
+  const requests = [], writes = [], storage = new Map();
+  w.console.log = () => {};
+  w.console.error = () => {};
+  w.PosnicPro = { local: { get: k => storage.get(k), set: (k,v) => storage.set(k,v) },
+    get: (params, success, failure) => requests.push({ params, success, failure }),
+    request: (...args) => writes.push(args), i18n: { t: (k, fallback) => fallback } };
+  const method = source.slice(source.indexOf('    cashReportRegister: function'), source.indexOf('    viewDenomination: function'));
+  w.eval('PosnicPro.registers = {' + method + '};');
+  const close = source.slice(source.indexOf('    registercloseFormSubmit: function'), source.indexOf('    printRegisterscreen: function'));
+  w.eval('Object.assign(PosnicPro.registers, {' + close + '});');
+  Object.assign(w.PosnicPro.registers, { initRegisterDenominationButtons() {}, viewDenomination() {}, checkDenominationAccess() {} });
+  if (realHelpers) {
+    for (const file of ['bootstrap.min.js', 'jquery.number.min.js', 'plugins/bootstrap-xeditable/js/bootstrap-editable.min.js']) {
+      w.eval(read('frontend/static/script/js/' + file));
+    }
+    w.PosnicPro.sales = {};
+    const sales = read('frontend/static/script/js/modules/js/sales.js');
+    w.eval(read('frontend/static/script/js/modules/js/cash-denominations.js'));
+    w.eval(sales.slice(sales.indexOf('PosnicPro.sales.defaultDenominations = function'), sales.indexOf('/* A sale carries a register session')));
+    w.eval(source);
+  }
+  return { $, requests, writes, storage, registers: w.PosnicPro.registers, dom };
+}
+function data(overrides = {}) {
+  return Object.assign({ _id: 'session', register_id: 'till', register_name: 'Test till',
+    current_user: 'Test owner', opening_float: 5, payment_note: '',
+    cashInOutDetail: [], countedAmount: [], register_sales: [], paymentTally: { Cash: 15 } }, overrides);
+}
+function respond(s, value) { s.requests.at(-1).success({ type: 'success', data: value }); }
+function loaded(s) {
+  assert.equal(s.$('.loadingSpinner').length, 0);
+  assert.equal(s.$('.register-load-error').length, 0);
+  assert.equal(s.registers.reportReady, true);
+  assert.equal(s.$('#register_cloeButton').prop('disabled'), false);
+}
+function failed(s) {
+  assert.equal(s.$('.loadingSpinner').length, 0);
+  assert.equal(s.$('.register-load-error').length, 1);
+  assert.equal(s.$('.register_details_data').css('display'), 'none');
+  assert.equal(s.$('#register_cloeButton').prop('disabled'), true);
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 0);
+}
+test('invoice collections reconcile as receipts without counting another sale', () => {
+  const s = screen();
+  s.registers.cashReportRegister('till');
+  respond(s, data({opening_float:100,invoice_collections:[{amount:15},{amount:'35'}],paymentTally:{Cash:115,Card:35}}));
+  loaded(s);
+  assert.equal(s.$('#register_total_sales').text(),'0.00');
+  assert.equal(s.$('#payment_receive').text(),'50.00');
+  assert.equal(s.$('#net_receipt').text(),'50.00');
+  s.dom.window.close();
+});
+
+test('invoice counter preserves the same payment and session for a retry only', () => {
+  const s = screen(), w = s.dom.window;
+  const invoice = read('frontend/static/script/js/modules/js/invoices.js');
+  s.$('body').append(read('frontend/modules/invoices.html'));
+  w.PosnicPro.post = (...args) => s.writes.push(args);
+  w.PosnicPro.alert = () => {};
+  w.eval('PosnicPro.invoices = {' + invoice.slice(invoice.indexOf('    payOpen: function'),invoice.indexOf('    /* From the quote page:')) + '};');
+  const ui = w.PosnicPro.invoices;
+  ui._current = {_id:'invoice',balance:50,payment_revision:2};
+  ui._booked = () => true;
+  ui._money = String;
+  s.storage.set('cash_register_id','drawer-A');
+  ui.payOpen();
+  s.$('#ie_pay_amount').val('15');
+  ui.payConfirm();
+  ui.payConfirm();
+  assert.equal(s.writes.length,1);
+  const body = JSON.parse(s.writes[0][0].data);
+  assert.deepEqual([body.method,body.amount,body.register_id,body.payment_revision],['Cash',15,'drawer-A',2]);
+  s.writes[0][2]({responseText:''});
+  s.storage.set('cash_register_id','drawer-B');
+  ui.payConfirm();
+  assert.deepEqual(JSON.parse(s.writes[1][0].data),body);
+  s.writes[1][2]({responseText:''});
+  ui.payOpen();
+  ui.payConfirm();
+  const next = JSON.parse(s.writes[2][0].data);
+  assert.notEqual(next.request_id,body.request_id);
+  assert.equal(next.register_id,'drawer-B');
+  w.close();
+});
+
+test('numeric and legacy string amounts render identical accurate totals', () => {
+  for (const stringify of [v => v, String]) {
+    const s = screen();
+    s.registers.cashReportRegister('till');
+    const payload = data({ opening_float: stringify(5),
+      cashInOutDetail: [{cashin_amount: stringify(10), cashout_amount: stringify(2)}],
+      countedAmount: [{paymenttype: 'cash', value: stringify(25)}],
+      register_sales: [{registerItems_return_total: stringify(2), register_amount: stringify(12), register_paymentmode: 'Cash'}],
+      paymentTally: {Cash: stringify(25), Card: stringify(3)} });
+    const original = JSON.stringify(payload);
+    respond(s, payload);
+    loaded(s);
+    assert.equal(s.$('#register_refund').text(), '2.00');
+    assert.equal(s.$('#register_total_sales').text(), '15.00');
+    assert.equal(s.$('#payment_receive').text(), '17.00');
+    assert.equal(s.$('#counted_cash_amount').text(), '25.00');
+    assert.equal(JSON.stringify(payload), original, 'do not mutate API data');
+    s.dom.window.close();
+  }
+});
+test('invalid amounts never display partial editable totals or allow close', () => {
+  for (const value of ['bad', '', null, {}, 'Infinity']) {
+    const s = screen();
+    s.registers.cashReportRegister('till');
+    respond(s, data({countedAmount: [{paymenttype:'cash', value}]}));
+    failed(s);
+    s.dom.window.close();
+  }
+});
+test('failed response, malformed data and non-JSON HTTP failure stop loading and allow retry', () => {
+  for (const fail of [r => r.success({type:'error'}), r => r.success(null),
+    r => r.success({type:'success',data:null}), r => r.failure({responseText:'<html>Error</html>'}),
+    r => r.failure({statusText:'timeout'})]) {
+    const s = screen();
+    s.registers.cashReportRegister('till');
+    assert.equal(s.requests[0].params.timeout, 20000);
+    fail(s.requests[0]);
+    failed(s);
+    s.$('.register-load-error button').trigger('click');
+    assert.equal(s.requests.length, 2);
+    assert.equal(s.$('.loadingSpinner').length, 1);
+    respond(s, data());
+    loaded(s);
+    s.dom.window.close();
+  }
+});
+test('late response from previous selection cannot replace current register or remove its loader', () => {
+  const s = screen();
+  s.registers.cashReportRegister('old-till');
+  s.registers.cashReportRegister('new-till');
+  s.requests[0].success({type:'success', data:data({_id:'old-session'})});
+  assert.equal(s.$('.loadingSpinner').length, 1);
+  assert.equal(s.storage.get('cash_register_id'), undefined);
+  respond(s, data({_id:'new-session'}));
+  loaded(s);
+  s.requests[0].failure({});
+  assert.equal(s.storage.get('cash_register_id'), 'new-session');
+  loaded(s);
+  s.dom.window.close();
+});
+
+test('a rendering plugin failure leaves no spinner or partially usable close form', () => {
+  const s = screen();
+  s.registers.initRegisterDenominationButtons = () => { throw new Error('plugin failed'); };
+  s.registers.cashReportRegister('till');
+  respond(s, data());
+  failed(s);
+  s.dom.window.close();
+});
+
+test('refresh disables closing until the new report succeeds, then uses its session ID', () => {
+  const s = screen();
+  s.registers.cashReportRegister('old-till');
+  respond(s, data({_id: 'old-session'}));
+  s.registers.cashReportRegister('new-till');
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 0);
+  respond(s, data({_id: 'new-session'}));
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 1);
+  assert.equal(JSON.parse(s.writes[0][0].data).cash_register_id, 'new-session');
+  s.dom.window.close();
+});
+
+test('real denomination and editable plugins load a normal report', () => {
+  const s = screen(true);
+  s.registers.cashReportRegister('till');
+  respond(s, data());
+  loaded(s);
+  s.dom.window.close();
+});
+
+test('valid multi-payment reports do not require an unused single-payment amount', () => {
+  const s = screen(true);
+  s.registers.cashReportRegister('till');
+  respond(s, data({register_sales:[{multi_payment:{cash:10,card:5}, registerItems_return_total:0}], paymentTally:{Cash:15,Card:5}}));
+  loaded(s);
+  assert.equal(s.$('#register_total_sales').text(), '15.00');
+  s.dom.window.close();
+});
+
+test('HTTP errors expose escaped server detail and retry submits a new request', () => {
+  const s = screen();
+  s.registers.cashReportRegister('till');
+  s.requests[0].failure({status:404,responseJSON:{message:'Register is not opened <script>bad()</script>'}});
+  failed(s);
+  assert.equal(s.$('.register-load-detail script').length, 0);
+  assert.match(s.$('.register-load-detail').text(), /Register is not opened/);
+  s.$('.register-load-error button').trigger('click');
+  assert.equal(s.requests.length, 2);
+  respond(s, data());
+  loaded(s);
+  s.dom.window.close();
+});
+
+test('one-sided movements render and repeated close submits once', () => {
+  const s = screen();
+  s.registers.cashReportRegister('till');
+  respond(s, data({cashInOutDetail: [{cashin_amount: 5}, {cashout_amount: 12}]}));
+  loaded(s);
+  s.registers.registercloseFormSubmit();
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 1);
+  s.dom.window.close();
+});
+
+test('a branch change or another tab selecting a different shift prevents stale close', () => {
+  const s = screen();
+  s.registers.cashReportRegister('till');
+  respond(s, data());
+  s.storage.set('cash_register_id', 'other');
+  s.registers.registercloseFormSubmit();
+  s.storage.set('cash_register_id', 'session');
+  s.storage.set('branch_id_set', 'another-branch');
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 0);
+  s.dom.window.close();
+});
+
+test('an absent count stays unknown and explicit zero requires a discrepancy reason', () => {
+  for (const counted of [false, true]) {
+    const s = screen();
+    s.registers.cashReportRegister('till');
+    respond(s, data({countedAmount: counted ? [{paymenttype:'cash',value:0}] : []}));
+    loaded(s);
+    const difference = s.$('#diffrent_cash_amount').text();
+    if (counted) {
+      assert.ok(Number(difference) < 0);
+      s.dom.window.PosnicPro.alert = () => {};
+      s.registers.registercloseFormSubmit();
+      assert.equal(s.writes.length, 0);
+      s.$('#register_close_reason').val('Count verified twice');
+      s.registers.registercloseFormSubmit();
+      assert.equal(JSON.parse(s.writes[0][0].data).closing_reason, 'Count verified twice');
+    } else {
+      assert.equal(difference, '—');
+      assert.equal(s.$('#counted_cash_amount').text(), '—');
+    }
+    s.dom.window.close();
+  }
+});
+
+test('range CSV keeps cash variance separate from split card and cheque', () => {
+  const s = screen();
+  const w = s.dom.window;
+  const $ = s.$;
+  $('#register_report_value,.view_register_report_daterange').remove();
+  $('body').append('<input id="register_report_value" value="till"><input class="view_register_report_daterange" value="a-b">');
+  $.fn.select2 = () => [{element:{attributes:{'data-register-id':{value:'till'}}}}];
+  let csv;
+  w.PosnicPro.JSONToCSVConvertor = rows => { csv = rows[0]; };
+  const report = read('frontend/static/script/js/modules/js/report_registers.js');
+  w.eval(report.slice(report.indexOf('PosnicPro.registerproductreport = {'), report.indexOf('    registerProductTabClick: function')) + '};');
+  w.PosnicPro.registerproductreport.registerproductreportTable('CSV');
+  s.requests[0].success({type:'success',data:{
+    common_details:{opening_float:100,expected_cash:138,counted_amount:136.5,difference:-1.5,digits:2,transactions:3,refunds:7,collections:15},
+    cash_details:[{cashin_amount:5,cashout_amount:12}],
+    sale_details:[{payment_mode:'Cash',sale_total:45},{payment_mode:'CreditCard',sale_total:30}]
+  }});
+  assert.deepEqual([csv.totalSale,csv.paymentReceived,csv.netSale],[60,82,75]);
+  assert.deepEqual([csv.expectedAmount,csv.actualAmount,csv.difference,csv.cash,csv.card,csv.cheque,csv['no.of.transaction']],[138,136.5,-1.5,45,30,0,3]);
+  s.dom.window.close();
+});
+
+test('branch change and daily reminders lead to reconciliation without posting a close', () => {
+  const dom = new JSDOM(read('frontend/modules/register_write.html'), {
+    runScripts: 'outside-only', url: 'https://example.invalid/dashboard.html#/dashboard',
+  });
+  try {
+    const w = dom.window;
+    const attempts = [];
+    w.PosnicPro = { registers: {
+      registercloseFormSubmit: () => attempts.push('close'),
+      branchChangeCloseRegisterFormSubmit: () => attempts.push('branch'),
+    } };
+    for (const id of ['branch_register_swipe', 'register_time_track']) {
+      w.location.hash = '#/dashboard';
+      const button = w.document.querySelector('#' + id + ' .modal-footer button:last-child');
+      w.eval(button.getAttribute('onclick'));
+      assert.deepEqual(attempts, []);
+      assert.equal(w.location.hash, '#/registers');
+    }
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('a pending or unconfirmed count cannot be closed with the previous value', () => {
+  const s = screen();
+  s.$.fn.editable = function (options) {
+    if (typeof options === 'object') this.data('editor', options);
+    return this;
+  };
+  s.registers.cashReportRegister('till');
+  respond(s, data());
+  const editor = s.$('#counted_cash_amount').data('editor');
+  editor.url({value:'12'});
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 1);
+  assert.equal(s.$('#register_cloeButton').prop('disabled'), true);
+  let scrolled = null;
+  s.dom.window.HTMLElement.prototype.scrollIntoView = function (options) {
+    scrolled = [this.classList.contains('register-load-error'), options.block];
+  };
+  s.writes[0][2]({status:0});
+  assert.deepEqual(scrolled, [true, 'center']);
+  assert.equal(s.dom.window.document.activeElement, s.$('.register-load-error button')[0]);
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 1);
+  s.$('.register-load-error button').trigger('click');
+  assert.equal(s.requests.length, 2);
+  respond(s, data({countedAmount:[{paymenttype:'cash', value:12}]}));
+  loaded(s);
+  s.$('#register_close_reason').val('Recounted');
+  s.registers.registercloseFormSubmit();
+  assert.deepEqual(JSON.parse(s.writes[1][0].data).reviewed_cash, {expected:15, counted:12});
+  s.dom.window.close();
+});
+
+test('an old count callback cannot unlock a different report, and saved zero is reviewed', () => {
+  const s = screen();
+  s.$.fn.editable = function (options) {
+    if (typeof options === 'object') this.data('editor', options);
+    return this;
+  };
+  for (const id of ['first','second']) {
+    s.registers.cashReportRegister(id);
+    respond(s, data({_id:id, register_id:id}));
+    s.$('#counted_cash_amount').data('editor').url({value:'0'});
+  }
+  s.writes[0][1]({type:'success'});
+  s.registers.registercloseFormSubmit();
+  assert.equal(s.writes.length, 2);
+  assert.equal(s.$('#register_cloeButton').prop('disabled'), true);
+  s.writes[1][1]({type:'success'});
+  loaded(s);
+  s.$('#register_close_reason').val('Zero confirmed');
+  s.registers.registercloseFormSubmit();
+  const close = JSON.parse(s.writes[2][0].data);
+  assert.equal(close.cash_register_id, 'second');
+  assert.deepEqual(close.reviewed_cash, {expected:15, counted:0});
+  s.dom.window.close();
+});
+
+test('visible report CSV includes signed cash variance, distinct card and unknown counts', async () => {
+  const s = screen();
+  const { $, dom } = s;
+  const w = dom.window;
+  w.eval(read('frontend/static/script/js/jquery.number.min.js'));
+  const app = w.PosnicPro;
+  const core = read('frontend/static/script/js/core/PosnicPro.js');
+  const report = read('frontend/static/script/js/modules/js/report_registers.js');
+  $('body').html(read('frontend/modules/registerReport.html'));
+  // jsdom has no viewport. Supply layout only for the active report table.
+  Object.defineProperty($('#view_registerreport')[0], 'offsetWidth', { value: 800 });
+  $('#register_report_value').html('<option data-register-id="till" value="till">Test</option>');
+  $('.view_register_report_daterange').val('a-b');
+  $.fn.select2 = () => [{ element: $('#register_report_value option')[0] }];
+  w.eval('Object.assign(PosnicPro, {' +
+    core.slice(core.indexOf('    appendReportTableBody: function'), core.indexOf('    appendViewDataTableBody: function')) +
+    core.slice(core.indexOf('    reportExport: {'), core.indexOf('    reportPages: [')) + '});');
+  w.eval(report.slice(0, report.indexOf('PosnicPro.registerproductreport = {')));
+  app.paging = () => {};
+  app.convertDate = () => 'Today';
+  s.storage.set('currencySign', 'INR');
+  w.Blob = Blob;
+  let file;
+  app.reportExport._download = blob => { file = blob; };
+  app.registerreport.registerreportTable();
+  const row = {id:'one', register_name:'Test', opening_float:100, register_amount:138,
+    counted_cash:136.5, difference:-1.5, digits:2, tenders:[{method:'card',expected:30}]};
+  respond(s, { list:[row, {...row, id:'two', counted_cash:null, difference:null, tenders:[]}],
+    total:2, total_pages:1, current_page:1, per_page:5, data:[] });
+  app.reportExport.csv('#registerreport_new', {filename:'test'});
+  const lines = (await file.text()).split(/\r?\n/).filter(line => line.includes(','));
+  assert.match(lines[0], /Counted,Difference,Card/i);
+  assert.match(lines[1], /INR 138\.00,INR 136\.50,INR -1\.50,INR 30\.00$/);
+  assert.match(lines[2], /INR 138\.00,—,—,—$/);
+  dom.window.close();
+});
+
+test('carried totals are visible without attributing them to the cashier or offering reversal', () => {
+  const s = screen();
+  s.registers.cashReportRegister('till');
+  respond(s, data({cashInOutDetail: [
+    {legacy_summary:true, cashin_amount:'15.75', cashout_amount:4.25},
+    {cashout_amount:10}
+  ]}));
+  loaded(s);
+  const rows = s.$('.cashinout-row');
+  assert.equal(rows.length, 3);
+  assert.match(rows.eq(0).text(), /15\.75/);
+  assert.match(rows.eq(1).text(), /4\.25/);
+  assert.doesNotMatch(rows.slice(0,2).text(), /Test owner/);
+  assert.equal(rows.find('.delete-cashinout-btn').length, 1);
+  assert.equal(rows.find('.delete-cashinout-btn').closest('tr').attr('data-index'), '1');
+  s.dom.window.close();
+});
+
+test('report picker rejects late outlet loads and retries without showing another till', () => {
+  const s = screen();
+  const { $, dom, requests, storage } = s;
+  const w = dom.window;
+  const app = w.PosnicPro;
+  $('body').html(read('frontend/modules/registerReport.html'));
+  const source = read('frontend/static/script/js/modules/js/report_registers.js');
+  w.eval(source.slice(0, source.indexOf('$(document).ready')));
+  let loads = 0;
+  app.registerreport.registerreportTable = () => { loads++; };
+  app.registerproductreport.registerproductreportTable = () => assert.fail('hidden summary requested');
+  storage.set('branch_id_set', 'one');
+  app.registerroot.registerLoad();
+  storage.set('branch_id_set', 'two');
+  app.registerroot.registerLoad();
+  assert.equal(requests[1].params.data.branch, 'two');
+  const response = name => ({ type: 'success', data: [{ register_id: name, register_name: name }] });
+  requests[1].success(response('QA <North>'));
+  requests[0].success(response('Wrong'));
+  assert.equal($('#register_report_value option').text(), 'QA <North>');
+  assert.equal(loads, 1);
+  app.registerroot.registerLoad();
+  requests[2].failure({});
+  assert.equal($('#register_report_value option').length, 0);
+  $('.register-report-error button').first().trigger('click');
+  assert.equal(requests.length, 4);
+  requests[3].success({ type: 'success', data: [] });
+  assert.equal(loads, 1);
+  assert.equal($('.register-report-error').length, 0);
+  dom.window.close();
+});
+
+test('a late summary cannot export or render after a branch change, even for the same register id', () => {
+  const { $, dom, requests, storage } = screen();
+  const w = dom.window;
+  const app = w.PosnicPro;
+  $('body').html(read('frontend/modules/registerReport.html'));
+  const source = read('frontend/static/script/js/modules/js/report_registers.js');
+  w.eval(source.slice(0, source.indexOf('$(document).ready')));
+  // Some layouts omit the optional summary tab.
+  $('#registerreport_new').append('<div class="loader-table-register"></div>');
+  $('#register_report_value').append(new w.Option('Till', 'till', true, true));
+  $('#register_report_value option').attr('data-register-id', 'till');
+  $('.view_register_report_daterange').val('a-b');
+  $.fn.select2 = () => [{ element: $('#register_report_value option')[0] }];
+  storage.set('branch_id_set', 'one');
+  app.registerproductreport.registerReportCsv();
+  storage.set('branch_id_set', 'two');
+  requests[0].success({ type: 'success', get data() { throw Error('stale response consumed'); } });
+  assert.equal($('.loader-table-register .loadingSpinner').length, 0);
+  app.registerproductreport.registerproductreportTable();
+  requests[1].failure({});
+  $('.loader-table-register .register-report-error button').trigger('click');
+  assert.equal(requests.length, 3);
+  requests[2].success({ type: 'success', data: { common_details: {} } });
+  assert.equal($('.loader-table-register .register-report-error,.loader-table-register .loadingSpinner').length, 0);
+  dom.window.close();
+});
+
+test('the report register search browses 12 tills and supports partial search, arrows, Enter and Escape', () => {
+  const { $, dom, requests, storage } = screen();
+  const w = dom.window;
+  const app = w.PosnicPro;
+  $('body').html(read('frontend/modules/registerReport.html'));
+  w.eval(read('frontend/static/script/js/plugins/select2/select2.min.js'));
+  const source = read('frontend/static/script/js/modules/js/report_registers.js');
+  w.eval(source.slice(0, source.indexOf('$(document).ready')));
+  app.registerreport.registerreportTable = () => {};
+  const panel = $('<dialog open class="lf-report-dialog">').appendTo('body');
+  const fields = $('<div class="lf-dialog-fields">').appendTo(panel);
+  const label = $('<label for="register_report_value">Select Register</label>').appendTo(fields);
+  app.i18n.t = (key, fallback) => key === 'lang_select_register' ? 'اختر الصندوق' : fallback;
+  const picker = $('#register_report_value').appendTo(fields).select2({ width: '100%', dropdownParent: panel });
+  $('<footer>').appendTo(panel);
+  const css = read('frontend/static/style/css/custom.css');
+  $('<style>').text(css.slice(css.indexOf('.lf-report-dialog .lf-entity'), css.indexOf('@container', css.indexOf('.lf-report-dialog .lf-entity')))).appendTo('head');
+  storage.set('branch_id_set', 'QA');
+  storage.set('RegisterId', '3');
+  app.registerroot.registerLoad();
+  requests[0].success({ type: 'success', data: Array.from({ length: 12 }, (_, i) =>
+    ({ register_id: String(i + 1), register_name: 'Counter ' + (i + 1) + ' QA' })) });
+  assert.equal(label.text(), 'اختر الصندوق');
+  assert.equal(picker.attr('aria-label'), label.text());
+  assert.equal(picker.val(), '3');
+  const open = () => { $('.select2-selection').trigger($.Event('mousedown', { which: 1 })); };
+  const key = which => $('.select2-search__field').trigger($.Event('keydown', { which, keyCode: which }));
+  const options = () => $('.select2-results__option[aria-selected]');
+  open();
+  assert.equal(options().length, 12);
+  // The native modal clips a floating menu beyond its bottom edge.
+  const menu = panel.children('.select2-container--open');
+  assert.equal(menu.length, 1);
+  assert.equal(menu.css('position'), 'static');
+  assert.equal(menu.find('.select2-dropdown').css('position'), 'static');
+  assert.equal(panel.find('footer').css('order'), '1');
+  $('.select2-search__field').val('TER 1').trigger('input');
+  assert.equal(options().length, 4);
+  key(40);
+  key(27);
+  assert.equal(picker.val(), '3');
+  open();
+  // Touch keyboards and paste can insert an entire query without a keydown.
+  $('.select2-search__field').val('ter 1').trigger('input');
+  assert.equal(options().length, 4);
+  key(40);
+  key(13);
+  assert.equal(picker.val(), '10');
+  open();
+  options().last().trigger('mouseup');
+  assert.equal(picker.val(), '12');
+  dom.window.close();
+});

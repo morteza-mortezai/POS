@@ -41,7 +41,7 @@
             '.item{display:flex;gap:8px;border-top:1px dashed;padding:4px 0}.name{flex:1;min-width:0;overflow-wrap:anywhere}.qty{white-space:nowrap;font-weight:bold}.note{font-size:11px}.cancel .name{text-decoration:line-through}' +
             '</style></head><body>' + sale.print_jobs.map(function (job) {
                 var date = job.timestamp || sale.updated_date || sale.created_date;
-                var dateText = date && !isNaN(new Date(date).getTime()) ? new Date(date).toLocaleString() : date || '';
+                var dateText = date && !isNaN(new Date(date).getTime()) ? PosnicPro.displayDateTime(date) : date || '';
                 return '<section><h1>' + esc(titles[job.type] || titles.new) + '</h1><p>' + esc(sale.sales_id || '') + '</p><p>' + esc(dateText) + '</p>' +
                     (sale.table_number ? '<p>' + esc(PosnicPro.i18n.t('lang_kot_print_table', 'Table')) + ': ' + esc(sale.table_number) + '</p>' : '') +
                     (sale.dine_type ? '<p>' + esc(PosnicPro.wording ? PosnicPro.wording.orderType(sale.dine_type) : sale.dine_type) + '</p>' : '') +

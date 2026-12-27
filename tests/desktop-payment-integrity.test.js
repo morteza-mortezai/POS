@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const source = fs.readFileSync(path.join(__dirname, '../frontend/static/script/js/modules/js/sales.js'), 'utf8');
-const { attachSalesMoneyHelpers } = require('./helpers/posnic-money-stub');
 function setup(status = 'Unpaid', payments = { Upi: 250 }) {
   const dom = new JSDOM('<div id="payment_id"></div><input id="Partial_amount" value="262.50"><input id="unpaid_payment_toggle" type="checkbox" checked><button id="save_btn"></button><span id="return_balance_amount"></span><input id="sales_new_customer_partial_balance">', { url: 'http://localhost/', runScripts: 'outside-only' });
   const win = dom.window;
@@ -14,11 +13,11 @@ function setup(status = 'Unpaid', payments = { Upi: 250 }) {
   win.$ = win.jQuery = $;
   win.PosnicTaxEngine = require('../frontend/static/script/js/core/tax-engine');
   win.setTimeout = (fn) => fn();
-  win.PosnicPro = { local: { get: () => 'Rs.' }, configPaymentType: [{ payment_value: 'Upi' }], alert: (_type, message) => { win.lastError = message; }, sales: {
+  win.PosnicPro = { i18n: { t: (_, fallback) => fallback }, authority: require('./helpers/ui-authority'), local: { get: () => 'Rs.' }, configPaymentType: [{ payment_value: 'Upi' }], alert: (_type, message) => { win.lastError = message; }, sales: {
     extraDiscount: { sale_new_tot: 262.5 }, EditRecentSaleParams: { sales_total: 262.5, payment_status: status, multi_payment: payments }, paymentOnlyMode: true
   } };
-  attachSalesMoneyHelpers(win, source, { sign: 'Rs.', digits: 2 });
-  for (const name of ['sub', 'paymentMethodEnabled', 'showPaymentMode', 'showMultiPaymentMode', 'getPaymentObject', 'payableCap', 'initPaymentValidation', 'openTenderModel']) {
+  win.eval(source.slice(source.indexOf('PosnicPro.sales.updateParcelCharge ='), source.indexOf('PosnicPro.sales.chargesTotal =')));
+  for (const name of ['sub', 'paymentMethodEnabled', 'splitHelp', 'showPaymentMode', 'showMultiPaymentMode', 'getPaymentObject', 'payableCap', 'initPaymentValidation', 'openTenderModel']) {
     const start = source.indexOf('    ' + name + ': function');
     const end = source.indexOf('\n    },', start);
     assert.ok(start >= 0 && end > start);
@@ -27,9 +26,27 @@ function setup(status = 'Unpaid', payments = { Upi: 250 }) {
   return { dom, win, $, sales: win.PosnicPro.sales };
 }
 
+test('Cash + UPI shortcut selects cash, then applies the remainder to UPI', () => {
+  const { dom, win, $, sales } = setup('Unpaid', { Cash: 262.5 });
+  sales.showMultiPaymentMode();
+  $('.split-help button').trigger('click');
+  assert.equal(win.document.activeElement.id, 'cash_input');
+  $('#cash_input').val('100').trigger('input');
+  $('#upi_input').closest('.payment-method-card').find('button').trigger('click');
+  assert.equal($('#upi_input').val(), '162.50');
+  assert.equal($('#cash_input').val(), '100');
+  assert.equal($('#save_btn').prop('disabled'), false);
+  win.PosnicPro.configPaymentType[0].enabled = false;
+  sales.showMultiPaymentMode();
+  assert.equal($('.split-help, #upi_input').length, 0);
+  dom.window.close();
+});
+
 test('split payment keeps configured method spelling in the submitted ledger', () => {
   const { dom, win, $, sales } = setup('Unpaid', { Cash: 262.5 });
   win.PosnicPro.configPaymentType = [{ payment_value: 'QA Card' }, { payment_value: 'UPI' }];
+  $('body').append('<span id="tendered_payment_method">Cash</span><span id="tendered_payment">262.50</span>');
+  win.PosnicPro.i18n = { t: key => key === 'lang_total' ? 'Totaal' : key };
   // Include the real delegated handler: selecting a tender rewrites radio values.
   const handlerStart = source.indexOf('$(document).on(\'change\', \'.payment_mode\'');
   const handlerEnd = source.indexOf('\n});', handlerStart) + 4;
@@ -41,11 +58,15 @@ test('split payment keeps configured method spelling in the submitted ledger', (
   $('#qacard_input').val('100').trigger('input');
   $('#upi_input').closest('.payment-method-card').find('button').trigger('click');
   $('#UPI').prop('checked', true).trigger('change');
+  assert.equal($('#tendered_payment_method').text(), 'Totaal');
+  assert.equal($('#tendered_payment').text(), '262.50');
   assert.equal($('#Cash').val(), 'UPI');
   assert.deepEqual(JSON.parse(JSON.stringify(sales.getPaymentObject())), {
     Cash: 100, 'QA Card': 100, UPI: 62.5
   });
   assert.equal($('#save_btn').prop('disabled'), false);
+  $('<input class="payment_mode" id="Card">').appendTo('body').trigger('change');
+  assert.equal($('#tendered_payment_method').text(), 'Card');
   dom.window.close();
 });
 test('unpaid bill renders full taxed UPI amount and method switching preserves it', () => {
@@ -193,6 +214,10 @@ function savedOrderSetup() {
   load('PosnicPro.sales', 'addSalesLineItems');
   sales.parkedMenu = {};
   load('PosnicPro.sales.parkedMenu', 'paidOnResume');
+  const mount = source.indexOf('PosnicPro.sales.mountSalesperson = function');
+  const barcode = source.indexOf('PosnicPro.sales.addByBarcode = function', mount);
+  assert.ok(mount >= 0 && barcode > mount);
+  win.eval(source.slice(mount, barcode));
   load('PosnicPro.sales.recentMenu', 'editItems');
   load('PosnicPro.sales.calculation', 'salesTableRowCart');
   load('PosnicPro.sales.calculation', 'extraDiscoundCalculation');
@@ -397,7 +422,7 @@ test('saved receipt lists every discount, charge and split tender with pretax li
   assert.equal(sheet.find('test').length,0);
   assert.match(sheet.find('tbody tr').eq(0).text(),/45\.00.*45\.00/);
   assert.match(sheet.find('tbody tr').eq(1).text(),/28\.57.*28\.57/);
-  const sum=sheet.find('tfoot tr.q-sub td:last-child').get().reduce((n,td)=>n+win.PosnicPro.parseMoneyText($(td).text()),0);
+  const sum=sheet.find('tfoot tr.q-sub td:last-child').get().reduce((n,td)=>n+Number($(td).text().replace(/[^\d.-]/g,'')),0);
   assert.equal(Math.round(sum*100)/100,95.32);
   assert.match(sheet.find('.q-footer').text(),/Cash.*20\.00.*Card.*30\.00.*UPI.*45\.32/);
 });
@@ -420,6 +445,7 @@ test('successful-sale reset clears charges before the next customer is billed', 
   win.eval(source.slice(start,end));
   sales.charges=[{name:'Previous service',amount:20,taxed:true,tax_amount:.05}];
   sales._chargeTaxShown=true;
+  sales.saleDoneTimer={start(){}};
   sales.customerViewDisplay=()=>{};
   sales.chargesTotal=()=>sales.charges.reduce((n,c)=>n+c.amount,0);
   sales.chargesTax=()=>sales.charges.reduce((n,c)=>n+c.tax_amount,0);

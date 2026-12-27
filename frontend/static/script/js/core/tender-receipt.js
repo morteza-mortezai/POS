@@ -6,11 +6,16 @@
     var resizeObserver;
     var refreshTimer;
     var cartObserver;
+    function tenderOpen() {
+        // A closed sidebar is translated offscreen but still has a layout box.
+        var panel = document.getElementById('infobar-settings-sidebar-tender-details');
+        return !panel || (panel.classList.contains('sidebarview') && $('#tenderpage').is(':visible'));
+    }
     function refreshVisible() {
-        if (!$('#tender_receipt_preview').is(':visible')) return;
+        if ($('#newsalespage').is(':visible') || !tenderOpen() || !$('#tender_receipt_preview').is(':visible')) return;
         ++revision; // Invalidate an older response as soon as the cart changes.
         clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(function () { PosnicPro.tenderReceipt.show(); }, 120);
+        refreshTimer = setTimeout(function () { if (tenderOpen() && !$('#newsalespage').is(':visible')) PosnicPro.tenderReceipt.show(); }, 120);
     }
     function watchCart() {
         $(document).off('.tenderReceiptFresh').on('input.tenderReceiptFresh change.tenderReceiptFresh',
@@ -49,6 +54,7 @@
             var tax = read('addSalesGstTax_');
             var cached = (sale.SaleTableLineItems || {})[id] || {};
             items.push({
+                receipt_mrp: cached.receipt_mrp,
                 item_name: name,
                 item_price: $('#addSalesLineItemSellingPrice_' + id).length
                     ? read('addSalesLineItemSellingPrice_') : read('addSalesLineItemPrice_'),
@@ -90,7 +96,8 @@
             gst: PosnicPro.local.get('gst_action'),
             sales_description: $('#sales_description').val() || '',
             table_number: sale.saleProcess === 'KOT' && PosnicPro.kotorder ? PosnicPro.kotorder.kotTableNumber || '' : '',
-            dine_type: sale.saleProcess === 'KOT' && PosnicPro.kotorder ? PosnicPro.kotorder.kotOrderType || '' : sale.dineType || '',
+            // Retail submits no dining type. Its hidden restaurant control defaults to Dine-in.
+            dine_type: sale.saleProcess === 'KOT' && PosnicPro.kotorder ? PosnicPro.kotorder.kotOrderType || '' : '',
             charges: (sale.charges || []).map(function (charge) {
                 return $.extend({}, charge, {
                     tax_amount: sale.chargeTax ? sale.chargeTax.amountFor(charge) : 0,
@@ -113,7 +120,7 @@
         $('<div id="receipt_wrapper" class="row manage-table">').html(template).appendTo(body);
         var fields = {
             print_store_name: branch.branch_name, print_store_gst: branch.branch_gstin_number,
-            print_store_address: branch.printing_address, print_store_email: branch.store_email,
+            print_store_email: branch.store_email,
             print_store_telephone: branch.store_telephone, print_store_alternativephone: branch.store_alternativephone,
             print_store_city: branch.city, print_store_country: branch.country,
             print_store_state: branch.state, print_store_pincode: branch.pincode
@@ -121,7 +128,8 @@
         Object.keys(fields).forEach(function (key) { root.find('.' + key).text(fields[key] || ''); });
         // Settings stores the editor's text as encoded HTML. Decode it exactly
         // as Settings does, preserving the shop's line breaks.
-        root.find('.header-content').text($('<div>').html(branch.header_print || '').text());
+        var header = $('<div>').html(branch.header_print || '').text();
+        root.find('.header-content').text(window.PosnicReceiptDesign.optionalStoreText(header));
         root.find('.footer-content').text($('<div>').html(branch.footer_print || 'Thank you for shopping...!').text());
         PosnicPro.sales.view.renderSaleDocument(data, 'sale', true, root, layout);
         if (!data.sales_id) { root.find('.print_view_id, .invoice-policy, .barcodeValue').hide(); }
@@ -269,6 +277,10 @@
             if (PosnicPro.sales.SaleAction === 'return') {
                 box.empty().hide(); $('#tender_amount_list').show(); return;
             }
+            // Save clears the cart while the cashier is choosing how to share
+            // this receipt. A late branch or stylesheet response still belongs
+            // to the bill that opened the payment screen.
+            var snapshot = cartData({});
             var message = $('<div class="text-muted text-center" role="status">')
                 .text(PosnicPro.i18n.t('lang_loading_print_preview', 'Loading print preview…'));
             box.empty().append(message).show();
@@ -280,7 +292,7 @@
                 $('#tender_amount_list').show();
             }
             PosnicPro.get({ url: 'branches/getOneStore', data: 'id=' + encodeURIComponent(PosnicPro.local.get('branch_id_set')) }, function (response) {
-                if (current !== revision) { return; }
+                if (current !== revision || !tenderOpen()) { return; }
                 if (!response || response.type !== 'success' || !response.data) { failed(); return; }
                 var branch = response.data;
                 var layout = branch.print_type === 'a4' ? 'a4' : (['58', '80', '112'].indexOf(branch.print_width) !== -1 ? branch.print_width : '80');
@@ -288,7 +300,7 @@
                 var printer = window.electronAPI && window.electronAPI.printer;
                 if (!branch.receipt_designs && layout !== 'a4' && printer && printer.previewReceipt && PosnicPro.receiptData) {
                     try {
-                        var html = documentFor(branch, cartData(branch), layout);
+                        var html = documentFor(branch, $.extend({}, branch, snapshot), layout);
                         printer.previewReceipt(rawData(html), {
                             paperWidth: layout,
                             symbolGlyphs: PosnicPro.local.get('receipt_symbol_glyphs') !== 'false'
@@ -301,7 +313,7 @@
                 (branch.receipt_designs ? $.Deferred().resolve('').promise() : styles(layout)).then(function (css) {
                     if (current !== revision) { return; }
                     try {
-                        var data = cartData(branch);
+                        var data = $.extend({}, branch, snapshot);
                         mount(box, documentFor(branch, data, layout), css, layout);
                     } catch (error) {
                         console.warn('[receipt preview]', error.message);
