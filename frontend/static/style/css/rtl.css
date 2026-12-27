@@ -257,6 +257,15 @@
 
 [dir="rtl"] .dropdown-menu { text-align: right; }
 [dir="rtl"] .dropdown-menu-right { right: auto; left: 0; }
+
+/* List footers: previous/next track reading direction; mixed page text stays readable. */
+[dir="rtl"] .q-pager {
+    flex-direction: row-reverse;
+}
+[dir="rtl"] .q-pg-count {
+    unicode-bidi: plaintext;
+    text-align: center;
+}
 /* Master-detail dossier toolbars: align the menu to the toggle's end edge. */
 [dir="rtl"] .p-doc-toolbar .btn-group .dropdown-menu { right: 0; left: auto; }
 

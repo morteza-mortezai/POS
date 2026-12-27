@@ -725,8 +725,7 @@ PosnicPro.items = {
         var self = PosnicPro.items;
         var p = self._page, size = self.PAGE_SIZE;
         var pages = Math.ceil(total / size) || 1;
-        var label = total + ' ' + (total === 1 ? PosnicPro.i18n.t('lang_item', 'item') : PosnicPro.i18n.t('lang_items', 'items'));
-        if (pages > 1) { label = 'Page ' + p + ' of ' + pages + ' \u00b7 ' + label; }
+        var label = PosnicPro.listPager.summary(p, pages, total, 'lang_item', 'lang_items', 'item', 'items');
         var btn = function (to, text, off, cls) {
             return '<button type="button" class="btn btn-sm ' + (cls || 'btn-secondary-rgba') + ' q-pg-btn"' + (off ? ' disabled' : '')
                 + ' onclick="PosnicPro.items.goPage(' + to + ');">' + text + '</button>';
@@ -740,7 +739,7 @@ PosnicPro.items = {
                 html += '<span class="q-pg-num">' + btn(n, n, false, n === p ? 'btn-primary-rgba' : 'btn-secondary-rgba') + '</span>';
             }
         }
-        html += '<span class="q-pg-count">' + label + '</span>';
+        html += '<span class="q-pg-count" dir="auto">' + label + '</span>';
         if (pages > 1) { html += btn(p + 1, '&raquo;', p >= pages); }
         $('#items_list_paging').html(html);
     },
@@ -823,6 +822,9 @@ PosnicPro.items = {
         if (key === 'inclusive') { return PosnicPro.i18n.t('lang_tax_type_inclusive', 'inclusive'); }
         return type;
     },
+    docArrow: function () {
+        return (PosnicPro.i18n && PosnicPro.i18n.rtl && PosnicPro.i18n.rtl(PosnicPro.i18n.code())) ? '\u2190' : '\u2192';
+    },
     creationOperationLabel: function (operation) {
         var known = {
             add_item: PosnicPro.i18n.t('lang_add_item', 'Add item'),
@@ -896,14 +898,14 @@ PosnicPro.items = {
             + '<span class="p-doc-title">' + esc(d.name) + '</span>'
             + (low ? '<span class="rs-pill unpaid"><lang class="lang_low_stock">Low stock</lang></span>' : '')
             + '<span class="ml-auto"></span>'
-            + '<button type="button" class="btn btn-sm btn-light" data-module="item" data-access="write" onclick="hasher.setHash(\'items/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i>Edit</button>'
+            + '<button type="button" class="btn btn-sm btn-light" data-module="item" data-access="write" onclick="hasher.setHash(\'items/' + esc(id) + '/edit\');"><i class="feather icon-edit-2 mr-1"></i><lang class="lang_edit_title">Edit</lang></button>'
             + '<div class="btn-group">'
             + '<button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><lang class="lang_tab_more">More</lang></button>'
             + '<div class="' + dropMenuClass + '">'
             + '<a class="dropdown-item" data-module="item" data-access="write" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/clone\');"><i class="feather icon-copy mr-2"></i><lang class="lang_clone">Clone</lang></a>'
             + (real(d.barcode_id) ? '<a class="dropdown-item" href="javascript:void(0)" onclick="hasher.setHash(\'items/' + esc(id) + '/barcode\');"><i class="feather icon-align-justify mr-2"></i><lang class="lang_barcode_labels">Barcode labels</lang></a>' : '')
             + '<div class="dropdown-divider"></div>'
-            + '<a class="dropdown-item text-danger" data-module="item" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.items.deleteAsk();"><i class="feather icon-trash mr-2"></i>Delete</a>'
+            + '<a class="dropdown-item text-danger" data-module="item" data-access="delete" href="javascript:void(0)" onclick="PosnicPro.items.deleteAsk();"><i class="feather icon-trash mr-2"></i><lang class="lang_delete">Delete</lang></a>'
             + '</div></div>'
             + '<button type="button" class="btn btn-sm btn-light" title="Close and show the full list" data-t-title="lang_close_and_show_the_full_list" aria-label="Close" data-t-aria-label="lang_close_title" onclick="PosnicPro.items.closeDoc();"><i class="feather icon-x"></i></button>'
             + '</div>';
@@ -920,7 +922,7 @@ PosnicPro.items = {
             + '<div class="s-stat-label">' + (tracked
                 ? '<lang class="lang_in_stock">In Stock</lang>' + (low ? ' \u00b7 <lang class="lang_low_stock">Low stock</lang>' : '')
                 : '<lang class="lang_not_tracked">Not tracked</lang>') + '</div></div>'
-            + '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.items.displayMoney(sell) + '</div>'
+            + '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.formatMoney(sell) + '</div>'
             + '<div class="s-stat-label"><lang class="lang_selling_price_2">Selling price</lang></div></div>'
             + (cost > 0
                 ? '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + cost.toFixed(2) + '</div>'
@@ -939,9 +941,12 @@ PosnicPro.items = {
             + '</div>';
         var pricingBits = '';
         if (real(d.tax_name) || Number(d.tax) > 0) {
-            pricingBits += '<div class="q-muted">Tax: ' + esc(d.tax_name || (d.tax + '%')) + (d.tax_type ? ' (' + esc(d.tax_type) + ')' : '') + '</div>';
+            pricingBits += '<div class="q-muted">' + esc(PosnicPro.i18n.t('lang_tax', 'Tax:')) + ' '
+                + esc(d.tax_name || (d.tax + '%')) + (d.tax_type ? ' (' + esc(PosnicPro.items.formatTaxType(d.tax_type)) + ')' : '') + '</div>';
         }
-        if (real(d.supplier_name)) { pricingBits += '<div class="q-muted">Supplier: ' + esc(d.supplier_name) + '</div>'; }
+        if (real(d.supplier_name)) {
+            pricingBits += '<div class="q-muted">' + esc(PosnicPro.i18n.t('lang_supplier_title', 'Supplier')) + ': ' + esc(d.supplier_name) + '</div>';
+        }
         var pricing = '<div class="q-block"><div class="q-label"><lang class="lang_pricing_supply">Pricing &amp; supply</lang></div>'
             + '<div>MRP ' + cur + '&nbsp;' + (Number(d.mrp_price || d.selling_price) || 0).toFixed(2) + '</div>'
             + pricingBits
@@ -997,14 +1002,15 @@ PosnicPro.items = {
             var html = '<table class="q-items s-doc-purchases-table"><thead><tr>'
                 + '<th><lang class="lang_movement">Movement</lang></th><th><lang class="lang_reference_title">Reference</lang></th><th class="text-right"><lang class="lang_change">Change</lang></th><th class="text-right"><lang class="lang_balance">Balance</lang></th>'
                 + '</tr></thead><tbody>';
+            var rangeArrow = PosnicPro.items.docArrow();
             list.forEach(function (r) {
                 var n = Number(r.count) || 0;
                 html += '<tr>'
-                    + '<td>' + esc(r.process) + '</td>'
+                    + '<td>' + esc(PosnicPro.items.formatStockProcess(r.process)) + '</td>'
                     + '<td class="q-muted" style="white-space:normal;overflow-wrap:anywhere">' + esc(r.reference || '-') + '</td>'
                     + '<td class="text-right" style="color:' + (n < 0 ? 'var(--theme-danger-color, #c0392b)' : 'var(--theme-success-color, #1a7f37)') + ';">'
                     + (n > 0 ? '+' : '') + n + '</td>'
-                    + '<td class="text-right q-muted">' + esc(r.opening_balance) + ' \u2192 ' + esc(r.closing_balance) + '</td>'
+                    + '<td class="text-right q-muted">' + esc(r.opening_balance) + ' ' + rangeArrow + ' ' + esc(r.closing_balance) + '</td>'
                     + '</tr>';
             });
             html += '</tbody></table>';
@@ -1013,7 +1019,7 @@ PosnicPro.items = {
                to the item (owner: "let him search in inventory logs"). */
             html += '<div style="margin-top:8px; font-size:13px;">'
                 + '<a href="javascript:void(0)" onclick="PosnicPro.stocklogs.openForItem(' + JSON.stringify(String(d.name || '')).replace(/"/g, '&quot;') + ');">'
-                + 'All movements for this item &rarr;</a></div>';
+                + '<lang class="lang_all_movements_for_this_item">All movements for this item</lang> ' + PosnicPro.items.docArrow() + '</a></div>';
             $('#i_doc_moves').html(html);
             PosnicPro.items.applyItemDocI18n($('#i_doc_moves')[0]);
         }, function () {

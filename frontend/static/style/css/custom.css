@@ -6508,7 +6508,10 @@ tr.s-doc-purchase-row:hover td { background: rgba(9, 105, 218, 0.05); }
 .purchases-split .p-col-created,
 .purchases-split .p-col-expected { display: none; }
 .p-col-progress { display: inline; }
-.purchases-split .q-pg-num { display: none; }
+/* The rail is 330px wide; page buttons plus a translated "page N of M · X items"
+   line wrap onto two rows. Prev/next and the summary are enough — the summary
+   already names the page number. */
+.master-detail > .md-rail .q-pg-num { display: none; }
 /* Panes scroll INSIDE, below their toolbar, so dropdown menus stay
    unclipped and a long document's total is always reachable (owner: "not
    able to scroll bottom"). Phones fall back to the page scroll. */

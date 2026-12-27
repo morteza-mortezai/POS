@@ -7223,6 +7223,29 @@ $(document).on('click', '.ls-sort-opt', function () {
     if (typeof reg.onChange === 'function') { reg.onChange(reg._v); }
 });
 
+/* Shared list pager copy — page N of M and total entity counts in the
+   shopkeeper's language (placeholders {page}, {pages}, {count}, {unit}). */
+PosnicPro.listPager = {
+    entityCount: function (total, singularKey, pluralKey, singularEn, pluralEn) {
+        var unit = total === 1
+            ? PosnicPro.i18n.t(singularKey, singularEn)
+            : PosnicPro.i18n.t(pluralKey, pluralEn);
+        return PosnicPro.i18n.t('lang_list_entity_count', '{count} {unit}')
+            .replace('{count}', String(total))
+            .replace('{unit}', unit);
+    },
+    summary: function (page, pages, total, singularKey, pluralKey, singularEn, pluralEn) {
+        var count = PosnicPro.listPager.entityCount(total, singularKey, pluralKey, singularEn, pluralEn);
+        if (pages <= 1) { return count; }
+        var pageOf = PosnicPro.i18n.t('lang_list_page_of', 'Page {page} of {pages}')
+            .replace('{page}', String(page))
+            .replace('{pages}', String(pages));
+        return PosnicPro.i18n.t('lang_list_page_and_count', '{pageOf} · {count}')
+            .replace('{pageOf}', pageOf)
+            .replace('{count}', count);
+    }
+};
+
 /* Tax Payable (#/taxpayable, PURCHASE_TAX_PLAN P4) - months of output vs
  * input tax and the net owed, credits in the statutory order (server math,
  * tested in tax-netting). Regime-aware: single-head shops see one column
