@@ -47,7 +47,13 @@ function intentFrom(text) {
     /\bprice overrides?\b/i.test(text)
   )
     return 'override_activity';
-  if (/\bsensitive (?:operations?|actions?|events?)\b/i.test(text)) return 'sensitive_activity';
+  if (
+    /\bsensitive (?:operations?|actions?|events?)\b/i.test(text) ||
+    /^(?:(?:can|could|would) you )?(?:please )?(?:list|show|find|display)(?: me)? (?:the |all )?(?:secure|sensitive|restricted) (?:tasks|operations|actions|events) (?:(?:performed|carried out|done) by |(?:that )?)(?:employees?|staff(?: members?)?|cashiers?|operators?)(?: (?:carry out|carried out|perform|performed|do|did))?(?: today| yesterday| (?:this|last) (?:week|month|year))?[?.!]*$/i.test(
+      text.trim().replace(/\s+/g, ' ')
+    )
+  )
+    return 'sensitive_activity';
   if (/\boperational audit\b/i.test(text)) return 'operational_audit';
   if (
     /\b(?:employee|staff|team|cashier|operator)s? (?:activity|activities|action log)\b/i.test(
@@ -259,8 +265,16 @@ async function read(req, model, range, period, intent, question, followup) {
     }
     for (const g of groups.values())
       if (g.count >= 3) rows.push([g.day, name(g.id), String(g.count), String(g.refs.size)]);
-    answer =
-      rows.length + ' employee-days flagged across ' + events.length + ' recorded price overrides';
+    answer = !events.length
+      ? 'No manual price changes were recorded for this period'
+      : !groups.size
+        ? 'No recorded price changes could be linked to an employee'
+        : !rows.length
+          ? 'No employee had three or more recorded price changes on the same day'
+          : rows.length +
+            ' employee-days flagged across ' +
+            events.length +
+            ' recorded price overrides';
     note =
       'Review threshold is three or more overrides per employee per local day. Receipts count distinct recorded references. Unassigned events are excluded from flags. A flag alone does not establish misconduct.';
   } else {

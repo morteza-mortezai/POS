@@ -86,12 +86,21 @@ function permittedDirections(user, route, text, workflow, features) {
   }
   if (
     workflow?.readOnlyGuide &&
-    !workflow.actionAccess.some((permission) => moduleAccessAllowed(user, ...permission))
+    (!workflow.actionAccess.some((permission) => moduleAccessAllowed(user, ...permission)) ||
+      (workflow.posPermission &&
+        user.access?.pos?.[workflow.posPermission] === false &&
+        !require('../../utils/account-authority').moduleAdminType(user.usertype || user.role)))
   )
     return workflow.readOnlyGuide;
   return text;
 }
+function expiryDirections(question) {
+  return /^(?:how (?:to|(?:do|can|should) (?:i|we))|where (?:do|can) (?:i|we)) (?:record|log|report|enter|write off|remove|mark) (?:an? |the |some )?(?:expired (?:items?|products?|stock|inventory)|(?:items?|products?|stock) (?:as expired|that (?:has|have) (?:expired|passed (?:its |their |the )?(?:expiry|expiration) dates?)))$/.test(
+    directionQuestion(question)
+  );
+}
 function directionDestination(question) {
+  if (expiryDirections(question)) return 'expired stock entry';
   const topic = directionQuestion(question);
   if (
     /^(?:where (?:do|can|should) (?:i|we)|how (?:to|(?:do|can) (?:i|we))|(?:in )?which (?:page|section|screen) (?:do|can) (?:i|we)) (?:configure|set up|enable|add|enter|change|update) (?:my |our |the |branch )*upi(?: id| payments?)?$/.test(
@@ -237,6 +246,18 @@ function pageDirections(question, user, features, destination = directionDestina
 async function answer(req, question, extensions = visibleExtensions) {
   if (privateCredentialQuestion(question)) return null;
   if (
+    req.assistAccess?.state === 'community' &&
+    !req.assistAccess.cloud &&
+    require('../ai-assist-customer-visits').multiMethodRequest(question)
+  )
+    return pageDirections(question, req.user, req.assistFeatureValues, 'customer payment methods');
+  if (
+    req.assistAccess?.state === 'community' &&
+    !req.assistAccess.cloud &&
+    require('../ai-assist-team-metrics').productivity(question)
+  )
+    return pageDirections(question, req.user, req.assistFeatureValues, 'cashier activity measures');
+  if (
     /\b(contact|reach|email|get in touch with)\s+(?:posnic\s+|your\s+|the\s+)?support\b|\b(report|submit|file|raise)\s+(?:an? |this )?(bug|issue|support ticket)\b/i.test(
       question
     )
@@ -374,4 +395,12 @@ function needsDirections(question) {
     ) && !/\b(?:excerpts?|passages?|sources?|verbatim|documentation)\b/i.test(question)
   );
 }
-module.exports = { answer, supportGuide, needsDirections, pageDirections, mobileReport };
+module.exports = {
+  expiryDirections,
+  answer,
+  supportGuide,
+  needsDirections,
+  pageDirections,
+  mobileReport,
+  canNavigate,
+};

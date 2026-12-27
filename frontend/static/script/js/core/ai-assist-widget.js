@@ -2742,7 +2742,8 @@ $(function () {
                             if (!event.ctrlKey && !event.metaKey && !event.shiftKey) setOpen(false);
                         });
                     } else if (column === 0 && typeof orderId === 'string' && /^[a-f0-9]{24}$/i.test(orderId)) {
-                        $('<a>').attr('href','#/purchaseorders/'+orderId).text(value).appendTo(cell);
+                        const target = intent === 'supplier_balances' && scope?.on_account ? '#/receivings/' : '#/purchaseorders/';
+                        $('<a>').attr('href',target+orderId).text(value).appendTo(cell);
                         if(view.paymentRows?.[index]===true)supplierPayment(cell,orderId,scope,card,view);
                     } else if (column === 0 && typeof itemId === 'string' && /^[a-f0-9]{24}$/i.test(itemId)) {
                         $('<a>').attr('href', '#/items/' + itemId).text(value).appendTo(cell);
@@ -5794,7 +5795,7 @@ $(function () {
         $('<strong>').text(report.heading).appendTo(card);
         if(report.printed && report.printNote) $('<small>').css({display:'block',marginTop:'4px'}).text(report.printNote).appendTo(card);
         const wrap=$('<div class="assist-transactions-scroll">').appendTo(card);
-        const invoiceRows=report.outstanding||report.entries.some(row=>row.invoiceNumber);
+        const invoiceRows=report.periodList||report.outstanding||report.entries.some(row=>row.invoiceNumber);
         if(invoiceRows)wrap.addClass('assist-invoice-receipts');
         const table=$('<table>').appendTo(wrap), head=$('<tr>').appendTo($('<thead>').appendTo(table));
         for(const label of [i18n.t('lang_receipt_title','Receipt'),i18n.t('lang_date_title','Date'),...(report.periodList && !report.outstanding?[i18n.t('lang_payment_method','Payment method')]:[]),i18n.t('lang_total','Total'),...(report.outstanding?[i18n.t('lang_balance_due_2','Balance due')]:[])])$('<th scope="col">').text(label).appendTo(head);
@@ -6538,13 +6539,15 @@ $(function () {
                 for(const [label,value] of [
                     [i18n.t('lang_sku','SKU'),item.itemid],
                     [i18n.t('lang_selling_price','Selling Price'),item.selling_price],
-                    [i18n.t('lang_stock','Stock'),item.available_quantity],
+                    [i18n.t('lang_stock','Stock'),item.track_inventory===false?i18n.t('lang_not_tracked','Not tracked'):item.available_quantity],
                     [i18n.t('lang_tax','Tax :'),item.tax!=null && String(item.tax).trim()!==''?item.tax+'%':null]
                 ]){
                     if(value==null||value==='')continue;
                     $('<dt>').text(label).appendTo(list);
                     $('<dd>').text(value).appendTo(list);
                 }
+                host[0].scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+                card[0].scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
             }catch(error){if(revision===turn)line(error.message);}
         });
     }
@@ -10099,6 +10102,7 @@ $(function () {
             $('<button type="button" data-pending-change data-park-action>').text(i18n.t('lang_confirm_hold', 'Confirm hold')).hide().appendTo(choices).on('click',()=>reply('hold'));
             $('<button type="button" data-park-action>').text(i18n.t('lang_back_to_checkout', 'Back to checkout')).hide().appendTo(choices).on('click',()=>reply('back'));
         }
+        if(bill?.can_hold && bill.hold_requested)chooseHold(true);
         refreshApprovalButtons();
     }
     function kitchenDish(result,row){
@@ -10990,7 +10994,7 @@ $(function () {
                 // Do not interrupt someone composing a follow-up or navigating away.
                 const fromComposer=keyboardChoice && document.activeElement===input[0] &&
                     !input.val() && !queue.length && !panel.prop('hidden');
-                if(fromComposer || document.activeElement===pending[0]){
+                if(!r.receipt_summary?.hold_requested && (fromComposer || document.activeElement===pending[0])){
                     const cash=feed.find('.assist-sale-review .assist-cash-tender input:enabled').last();
                     (cash.length?cash:input).trigger('focus');
                 }
@@ -11328,6 +11332,8 @@ $(function () {
                     /^Compare (\d{1,3}(?:\.\d{1,2})?)% as tax$/.exec(r.suggestions[0])?.[1];
                 const quoteChoice=quoteRate && Number(quoteRate)<=100 &&
                     r.suggestions[1]==='Compare '+quoteRate+'% as discount';
+                const creditMenu=r.intent==='help' && r.credit_choice?.kind==='menu' && r.suggestions.length===3;
+                if(creditMenu)choices.attr({role:'group','aria-label':r.answer});
                 if(quoteChoice)choices.attr({'data-quote-percentage':'',role:'group','aria-label':r.answer});
                 const cashierPicker=r.intent==='employee_sales' && r.employee_options?.length &&
                     r.suggestions.every(prompt=>r.employee_options.some(o=>o.name===prompt));
@@ -11377,6 +11383,13 @@ $(function () {
                         if(revision!==turn||conversation!==r.conversation_id||sending)return;
                         if((mergeChoice || catalogFilter) && r.catalog_branch!==String(PosnicPro.local.get('branch_id_set')))return;
                         if((profileSwitch||contact||cashierPicker) && r.scope?.branch_id!==String(PosnicPro.local.get('branch_id_set')))return;
+                        if(creditMenu){
+                            if(queue.length || editing || !choices[0].isConnected ||
+                                r.credit_choice.branch!==String(PosnicPro.local.get('branch_id_set')))return;
+                            choices.remove();
+                            input.trigger('focus');
+                            enqueue({text:prompt,cards:[]});renderQueue();drain();return;
+                        }
                         if(quoteChoice){
                             if(queue.length || !choices[0].isConnected ||
                                 r.scope?.branch_id!==String(PosnicPro.local.get('branch_id_set')))return;

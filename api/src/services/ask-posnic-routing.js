@@ -641,9 +641,18 @@ function invoiceSearch(question) {
   const openText = time ? text.slice(0, time.index) : text;
   const combined = customerProductSearch(openText, time?.[1]);
   if (combined) return combined;
+  // Keep the whole invoice subject and customer filter. A list of balances
+  // cannot identify individual receipts that still need payment.
+  const subject = openText.replace(
+    /^(?:please )?(?:(?:find|locate|show|list|get)(?: me)? |which |are there )(?:any |all |the )?/i,
+    ''
+  );
   const open =
-    /^(?:(?:please )?(?:find|show|list|get)(?: me)?\s+)?(?:all\s+)?(?:unpaid|outstanding)\s+(?:sales?\s+)?(?:invoices?|bills?|receipts?)(?:\s+for\s+(?:customer\s+)?(.+))?$/iu.exec(
-      openText
+    /^(?:all )?(?:unpaid|outstanding|unsettled) (?:sales? )?(?:invoices?|bills?|receipts?)(?: for (?:customer )?(.+))?$/iu.exec(
+      subject
+    ) ||
+    /^(?:sales? )?(?:invoices?|bills?|receipts?) (?:(?:that|which) )?(?:(?:are|is|remain|remains) (?:still )?(?:unpaid|outstanding|unsettled)|(?:(?:have not|has not|haven['’]t|hasn['’]t) been|(?:have|has) yet to be) (?:fully )?paid(?: yet)?)(?: for (?:customer )?(.+))?$/iu.exec(
+      subject
     );
   if (open) return { field: 'unpaid', customer: open[1], period: time?.[1] };
   const request =
@@ -1769,12 +1778,11 @@ async function clarify(question, kind, context, ask = ai.ask) {
     );
   const teamMetrics =
     teamComparison ||
+    require('./ai-assist-team-metrics').productivity(question) ||
     (/\b(?:cashiers?|staff|employees?|checkout operators?|salespeople|salespersons?)\b/i.test(
       question
     ) &&
-      /\b(?:productivity|performance|ticket size|average bill|per (?:selling |active )?day)\b/i.test(
-        question
-      ));
+      /\b(?:performance|ticket size|average bill|per (?:selling |active )?day)\b/i.test(question));
   // Product cost can be a deduction across the whole outlet. Distinguish
   // it from requests grouped by item before narrowing the report catalogue.
   const financeSubject = question.replace(/\bproduct costs?\b/gi, 'COGS');

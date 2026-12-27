@@ -1,5 +1,52 @@
 [
   {
+    "page": "sales",
+    "aliases": ["credit card receipts"],
+    "guide": "Open Sales History for the period.\nCheck for Credit Card payments, including split bills."
+  },
+  {
+    "page": "sales",
+    "aliases": ["customer credit receipts"],
+    "guide": "Open Sales History for the period.\nLook for sales recorded as Credit."
+  },
+  {
+    "page": "sales",
+    "aliases": ["customer payment methods"],
+    "guide": "Open Sales History for the period.\nCompare payment methods on each customer’s bills."
+  },
+  {
+    "page": "userreport",
+    "aliases": ["cashier activity measures"],
+    "guide": "Employee Reports → Sales by employee.\nCompare the same branch and dates."
+  },
+  {
+    "page": "inventorycounts",
+    "aliases": ["expired stock entry"],
+    "actionAccess": [["item", "write"]],
+    "readOnlyGuide": "Open Stock Counts → Spoilage / damage.\nAsk someone with item write access to record the expired stock.",
+    "guide": "Stock Counts → Spoilage / damage.\nNew entry → Add products. Set the quantity and choose Expired."
+  },
+  {
+    "page": "purchaseorders",
+    "aliases": ["on account purchases"],
+    "guide": "Open Purchases and check the receipts.\nLook for On account, including bills paid later."
+  },
+  {
+    "page": "purchaseorders",
+    "aliases": ["supplier payment entry"],
+    "actionAccess": [["pos", "supplier_bill_pay"]],
+    "readOnlyGuide": "Open the order in Purchases.\nAsk someone with supplier payment access to record it.",
+    "guide": "Purchases → order → Supplier invoices and payments.\nCheck amount → Record payment."
+  },
+  {
+    "page": "purchaseorders",
+    "aliases": ["partial purchase receipt"],
+    "posPermission": "purchase_receive",
+    "actionAccess": [["receiving", "write"]],
+    "readOnlyGuide": "Open Purchases to view the order.\nAsk someone with receiving access to receive it.",
+    "guide": "Open the order in Purchases. Choose Receive, then Partially if shown.\nEnter only what arrived. Set other lines to zero. Leave the rest open."
+  },
+  {
     "page": "lowstockitems",
     "aliases": ["close restock basket"],
     "guide": "Closing the Restock basket leaves stock unchanged.\nReopen it to review the quantities before finishing."
