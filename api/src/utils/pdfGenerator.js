@@ -100,6 +100,8 @@ function generateInvoicePDF(options) {
     saved.currencyCode || Number.isInteger(data.currencyDigits ?? data.currency_digits)
       ? saved.currencyDigits
       : outlet.currencyDigits;
+  const moneySetting = { ...saved, currencyDigits: digits };
+  const fmtMoney = (amount) => Money.roundMoney(amount, moneySetting).toFixed(digits);
   const storeName = branch?.branch_name || 'Store';
   const storeAddress = branch?.store_address || '';
   const storeEmail = branch?.store_email || '';
@@ -189,7 +191,7 @@ function generateInvoicePDF(options) {
   // renders as garbage, and "Rs." beats garbage on a customer's bill.
   const cur =
     hasDejavu || /^[\x20-\x7E]*$/.test(currency) ? currency : outlet.currencyCode || 'Rs.';
-  const money = (n) => `${cur} ${(Number(n) || 0).toFixed(digits)}`;
+  const money = (n) => `${cur} ${fmtMoney(n)}`;
 
   const INK = '#1f2328';
   const MUTED = '#57606a';
@@ -596,7 +598,21 @@ function generateReceivingPDF(options) {
   const hasDejavu = registerDejaVuSansCondensed(doc);
 
   // Get data
-  const currency = branch?.currency_type || '₹';
+  const Money = require('./currency');
+  const saved = Money.policy(data);
+  const outlet = Money.policy(branch || {});
+  const currency =
+    saved.currencyCode ||
+    branch?.currency_type ||
+    outlet.currencySymbol ||
+    outlet.currencyCode ||
+    '₹';
+  const digits =
+    saved.currencyCode || Number.isInteger(data.currencyDigits ?? data.currency_digits)
+      ? saved.currencyDigits
+      : outlet.currencyDigits;
+  const moneySetting = { ...saved, currencyDigits: digits };
+  const fmtMoney = (amount) => Money.roundMoney(amount, moneySetting).toFixed(digits);
   const storeName = branch?.branch_name || 'Store';
   const storeAddress = branch?.store_address || '';
   const storeEmail = branch?.store_email || '';
@@ -888,7 +904,7 @@ function generateReceivingPDF(options) {
     doc
       .fontSize(9)
       .fillColor('#000000')
-      .text(`${currency} ${price.toFixed(2)}`, col4 + 5, y + 4, {
+      .text(`${currency} ${fmtMoney(price)}`, col4 + 5, y + 4, {
         width: col4Width - 10,
         align: 'right',
       });
@@ -902,7 +918,7 @@ function generateReceivingPDF(options) {
     // Reset
     doc.fontSize(9).fillColor('#000000');
 
-    doc.text(`${currency} ${total.toFixed(2)}`, col5 + 5, y + 7, {
+    doc.text(`${currency} ${fmtMoney(total)}`, col5 + 5, y + 7, {
       width: col5Width - 10,
       align: 'right',
     });
@@ -953,7 +969,7 @@ function generateReceivingPDF(options) {
     width: col4Width - 10,
     align: 'right',
   });
-  doc.text(`${currency} ${subtotal.toFixed(2)}`, col5 + 5, y + 5, {
+  doc.text(`${currency} ${fmtMoney(subtotal)}`, col5 + 5, y + 5, {
     width: col5Width - 10,
     align: 'right',
   });
@@ -970,7 +986,7 @@ function generateReceivingPDF(options) {
       width: col4Width - 10,
       align: 'right',
     });
-    doc.text(`${currency} ${tax.toFixed(2)}`, col5 + 5, y + 5, {
+    doc.text(`${currency} ${fmtMoney(tax)}`, col5 + 5, y + 5, {
       width: col5Width - 10,
       align: 'right',
     });
@@ -988,7 +1004,7 @@ function generateReceivingPDF(options) {
     width: col4Width - 10,
     align: 'right',
   });
-  doc.text(`${currency} ${grandTotal.toFixed(2)}`, col5 + 5, y + 5, {
+  doc.text(`${currency} ${fmtMoney(grandTotal)}`, col5 + 5, y + 5, {
     width: col5Width - 10,
     align: 'right',
   });

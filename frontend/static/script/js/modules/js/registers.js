@@ -163,7 +163,7 @@ PosnicPro.registers = {
                 var data = response.data;
                 PosnicPro.record_id = id;
                 $('#register_view_name').text(data.register_name);
-                $('#register_view_amount').text(data.register_amount.toFixed(2));
+                $('#register_view_amount').text(PosnicPro.formatMoneyAmount(data.register_amount));
                 $('#register_view_branch_name').text(data.branch_name);
                 $('#register_view_sale_id').text(data.sales_id);
                 var updateDate = PosnicPro.convertDate(data.date);
@@ -896,10 +896,10 @@ PosnicPro.registers = {
         if ($('#counted_cash_amount').text() !== '') {
             let cash_Amount = isNaN(val) ? 0 : val
             var diffrent_cash = parseFloat(cash_Amount) - parseFloat($('#expected_cash_amount').html());
-            $('#diffrent_cash_amount').html(diffrent_cash.toFixed(2));
+            $('#diffrent_cash_amount').html(PosnicPro.formatMoneyAmount(diffrent_cash));
         } else if (($('#counted_cash_amount').text() == '') && $('#expected_cash_amount').html() !== '') {
             var diffrent_cash = -$('#expected_cash_amount').html();
-            $('#diffrent_cash_amount').html(diffrent_cash.toFixed(2));
+            $('#diffrent_cash_amount').html(PosnicPro.formatMoneyAmount(diffrent_cash));
         } else {
             $('#diffrent_cash_amount').html('0.00');
         }
@@ -908,10 +908,10 @@ PosnicPro.registers = {
         if ($('#counted_card_amount').text() !== '') {
             let card_Amount = isNaN(val) ? 0 : val
             var diffrent_card = parseFloat(card_Amount) - parseFloat($('#expected_card_amount').html());
-            $('#diffrent_card_amount').html(diffrent_card.toFixed(2));
+            $('#diffrent_card_amount').html(PosnicPro.formatMoneyAmount(diffrent_card));
         } else if (($('#counted_card_amount').text() == '') && $('#expected_card_amount').html() !== '') {
             var diffrent_card = -$('#expected_card_amount').html();
-            $('#diffrent_card_amount').html(diffrent_card.toFixed(2));
+            $('#diffrent_card_amount').html(PosnicPro.formatMoneyAmount(diffrent_card));
         } else {
             $('#diffrent_card_amount').html('0.00');
         }
@@ -920,10 +920,10 @@ PosnicPro.registers = {
         if ($('#counted_cheque_amount').text() !== '') {
             let cheque_Amount = isNaN(chequevalue) ? 0 : chequevalue
             var diffrent_cheque = parseFloat(cheque_Amount) - parseFloat($('#expected_cheque_amount').html());
-            $('#diffrent_cheque_amount').html(diffrent_cheque.toFixed(2));
+            $('#diffrent_cheque_amount').html(PosnicPro.formatMoneyAmount(diffrent_cheque));
         } else if (($('#counted_cheque_amount').text() == '') && $('#expected_cheque_amount').html() !== '') {
             var diffrent_cheque = -$('#expected_cheque_amount').html();
-            $('#diffrent_cheque_amount').html(diffrent_cheque.toFixed(2));
+            $('#diffrent_cheque_amount').html(PosnicPro.formatMoneyAmount(diffrent_cheque));
         } else {
             $('#diffrent_cheque_amount').html('0.00');
         }
@@ -975,7 +975,7 @@ PosnicPro.registers = {
         $('.totaldenom_value').each(function () {
             granadTotal += parseFloat(this.innerHTML);
         });
-        $('#TotalCashValue').number(granadTotal, 2);
+        $('#TotalCashValue').number(granadTotal, PosnicPro.moneyDigits());
     },
     addCashcalculation: function () {
         $(".infobar-settings-sidebar-overlay").css({"background": "rgba(0,0,0,0.4)", "position": "fixed"});
@@ -1054,12 +1054,12 @@ PosnicPro.registers = {
                             '<td class="col-sm-1"><span>x</span></td>' +
                             '<td id="denom_value_' + id + '" class="col-sm-4"><input class="form-control border-control" id="inputdenom_value_' + id + '" type="number" name="countcash_value[]" value=' + value + ' onkeypress="return PosnicPro.isNumber(event)" onchange="PosnicPro.registers.cashdenomValueCheck(this.value,' + data_item + ',\'' + id + '\');"  min="0" step="1" minlength="1" maxlength="20" placeholder="0"></td>' +
                             '<td class="col-sm-1"><span>=</span></td>' +
-                            '<td class="text-right">' + currency + '</td><td id="denom_amount_' + id + '" class="col-sm-3"><div class="totaldenom_value" name="totalDenomAmonut[]" id="total_' + id + '">' + parseFloat(row.amount).toFixed(2) + '</td></tr>';
+                            '<td class="text-right">' + currency + '</td><td id="denom_amount_' + id + '" class="col-sm-3"><div class="totaldenom_value" name="totalDenomAmonut[]" id="total_' + id + '">' + PosnicPro.formatMoneyAmount(parseFloat(row.amount)) + '</td></tr>';
                     $('#denom_append tbody').append(trow);
 
                 }
-                $('#TotalCashValue').number(total, 2);
-                $('span.number').number(true, 2);
+                $('#TotalCashValue').number(total, PosnicPro.moneyDigits());
+                $('span.number').number(true, PosnicPro.moneyDigits());
             } else {
                 PosnicPro.alert(response.type, response.message);
             }

@@ -212,7 +212,7 @@
 
   function money(amount) {
     var n = Number(amount) || 0;
-    var text = n % 1 === 0 ? String(n) : n.toFixed(2);
+    var text = n % 1 === 0 ? String(n) : n.toFixed(PosnicPro.moneyDigits());
     var unit = state.currency;
     if (!unit) return text;
     return /^[A-Za-z]/.test(unit) ? unit + " " + text : unit + text;
@@ -614,10 +614,18 @@
   function render(data) {
     state.categories = (data.categories || []).map(function (category) {
       var items = category.items || [];
-      if (window.i18n && window.i18n.registerItems) window.i18n.registerItems(items);
-      return Object.assign({}, category, { items: items.map(function (item) {
-        return window.PosnicItemText ? window.PosnicItemText.display(item, window.i18n && window.i18n.lang) : item;
-      }) });
+      if (window.i18n && window.i18n.registerItems)
+        window.i18n.registerItems(items);
+      return Object.assign({}, category, {
+        items: items.map(function (item) {
+          return window.PosnicItemText
+            ? window.PosnicItemText.display(
+                item,
+                window.i18n && window.i18n.lang,
+              )
+            : item;
+        }),
+      });
     });
     state.currency = (data.store && data.store.currency) || "";
     state.flat = [];
@@ -946,7 +954,13 @@
 
         if (ok && q) {
           var hit = scoreItem(q, {
-            name: [item.name, item.original_name].concat((item.translations || []).map(function (row) { return row.name || ''; })).join(' '),
+            name: [item.name, item.original_name]
+              .concat(
+                (item.translations || []).map(function (row) {
+                  return row.name || "";
+                }),
+              )
+              .join(" "),
             description: item.description,
             category: item.categoryName,
           });

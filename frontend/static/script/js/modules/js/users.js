@@ -219,7 +219,7 @@ PosnicPro.users = {
             }
             var totals = new Map();
             var rows = list.map(function (r) {
-                var digits = Number.isInteger(r.currencyDigits) && r.currencyDigits >= 0 && r.currencyDigits <= 4 ? r.currencyDigits : 2;
+                var digits = PosnicPro.recordCurrencyDigits(r);
                 var code = typeof r.currencyCode === 'string' && /^[A-Z]{3}$/.test(r.currencyCode) ? r.currencyCode : '';
                 var label = code || cur;
                 var amount = Number(r.items_total) || 0;
@@ -1661,7 +1661,14 @@ PosnicPro.users = {
                         PosnicPro.local.set('timezone', response.data['branch_timezone']);
                         PosnicPro.local.set('timeformat', response.data['branch_timeformat']);
                         PosnicPro.local.set('currencySign', response.data['currency_type']);
-                        PosnicPro.local.set('checkout_digits_' + response.data.branchId, String(response.data.checkout_currency_digits ?? 2));
+                        PosnicPro.local.set(
+                          'checkout_digits_' + response.data.branchId,
+                          String(
+                            response.data.checkout_currency_digits != null
+                              ? response.data.checkout_currency_digits
+                              : PosnicPro.moneyDigits()
+                          )
+                        );
                         PosnicPro.local.set('userplan', response.data['plan']);
                         PosnicPro.users.insertLocalStorage(response);
                         PosnicPro.rememberMoneyPolicy(

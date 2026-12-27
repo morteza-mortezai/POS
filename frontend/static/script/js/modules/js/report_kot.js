@@ -1012,13 +1012,13 @@ PosnicPro.kotitemreport = {
 
                 tableRowsHtml += '<td class="text-right">' + dCurrency + ' ' + PosnicPro.formatMoneyAmount(amountWithoutTax) + '</td>';
 
-                tableRowsHtml += '<td class="text-right">' + (tableData.totalDiscount > 0.005 ? dCurrency + ' ' + tableData.totalDiscount.toFixed(2) : '-') + '</td>';
+                tableRowsHtml += '<td class="text-right">' + (tableData.totalDiscount > 0.005 ? PosnicPro.formatMoney(tableData.totalDiscount) : '-') + '</td>';
 
-                tableRowsHtml += '<td class="text-right">' + (tableData.totalTax > 0.005 ? dCurrency + ' ' + tableData.totalTax.toFixed(2) : '-') + '</td>';
+                tableRowsHtml += '<td class="text-right">' + (tableData.totalTax > 0.005 ? PosnicPro.formatMoney(tableData.totalTax) : '-') + '</td>';
 
                 tableRowsHtml += '<td class="text-right">' + dCurrency + ' ' + PosnicPro.formatMoneyAmount(subtotal) + '</td>';
 
-                tableRowsHtml += '<td class="text-right">' + (tableData.totalExtraDiscount > 0.005 ? dCurrency + ' ' + tableData.totalExtraDiscount.toFixed(2) : '-') + '</td>';
+                tableRowsHtml += '<td class="text-right">' + (tableData.totalExtraDiscount > 0.005 ? PosnicPro.formatMoney(tableData.totalExtraDiscount) : '-') + '</td>';
 
                 tableRowsHtml += '<td class="text-right">' + dCurrency + ' ' + PosnicPro.formatMoneyAmount(netTotal) + '</td>';
 
@@ -1188,13 +1188,13 @@ PosnicPro.kotitemreport = {
 
                         tableRowsHtml += '<td class="text-right">' + dCurrency + ' ' + PosnicPro.formatMoneyAmount(itemAmount) + '</td>';
 
-                        tableRowsHtml += '<td class="text-right">' + (itemDisc > 0.005 ? dCurrency + ' ' + itemDisc.toFixed(2) : '-') + '</td>';
+                        tableRowsHtml += '<td class="text-right">' + (itemDisc > 0.005 ? PosnicPro.formatMoney(itemDisc) : '-') + '</td>';
 
-                        tableRowsHtml += '<td class="text-right">' + (itemTax > 0.005 ? dCurrency + ' ' + itemTax.toFixed(2) : '-') + '</td>';
+                        tableRowsHtml += '<td class="text-right">' + (itemTax > 0.005 ? PosnicPro.formatMoney(itemTax) : '-') + '</td>';
 
                         if (si === 0) {
 
-                            tableRowsHtml += '<td class="text-right" rowspan="' + rowSpan + '">' + (saleExtraDiscount > 0.005 ? dCurrency + ' ' + saleExtraDiscount.toFixed(2) : '-') + '</td>';
+                            tableRowsHtml += '<td class="text-right" rowspan="' + rowSpan + '">' + (saleExtraDiscount > 0.005 ? PosnicPro.formatMoney(saleExtraDiscount) : '-') + '</td>';
 
                             tableRowsHtml += '<td class="text-center" rowspan="' + rowSpan + '">' + salePaxDisplay + '</td>';
 
@@ -1350,13 +1350,13 @@ PosnicPro.kotitemreport = {
 
                 '<td class="text-right">' + dCurrency + ' ' + PosnicPro.formatMoneyAmount(grandTotalWithoutTax) + '</td>' +
 
-                '<td class="text-right">' + (grandTotalDiscount > 0.005 ? dCurrency + ' ' + grandTotalDiscount.toFixed(2) : '-') + '</td>' +
+                '<td class="text-right">' + (grandTotalDiscount > 0.005 ? PosnicPro.formatMoney(grandTotalDiscount) : '-') + '</td>' +
 
-                '<td class="text-right">' + (grandTotalTax > 0.005 ? dCurrency + ' ' + grandTotalTax.toFixed(2) : '-') + '</td>' +
+                '<td class="text-right">' + (grandTotalTax > 0.005 ? PosnicPro.formatMoney(grandTotalTax) : '-') + '</td>' +
 
                 '<td class="text-right">' + dCurrency + ' ' + (grandTotalWithoutTax - grandTotalDiscount + PosnicPro.formatMoneyAmount(grandTotalTax)) + '</td>' +
 
-                '<td class="text-right">' + (grandTotalExtraDiscount > 0.005 ? dCurrency + ' ' + grandTotalExtraDiscount.toFixed(2) : '-') + '</td>' +
+                '<td class="text-right">' + (grandTotalExtraDiscount > 0.005 ? PosnicPro.formatMoney(grandTotalExtraDiscount) : '-') + '</td>' +
 
                 '<td class="text-right">' + dCurrency + ' ' + PosnicPro.formatMoneyAmount(grandTotal) + '</td>' +
 
@@ -2459,11 +2459,11 @@ PosnicPro.kotitemreport = {
 
                             // Format display values. Tax / Discount columns should show '-' when there is no value.
 
-                            var displayWithoutTax = currencySign + ' ' + rowWithoutTax.toFixed(2);
+                            var displayWithoutTax = PosnicPro.formatMoney(rowWithoutTax);
 
                             var displayTax = (Math.abs(rowTax) > 0.005)
 
-                                ? (currencySign + ' ' + rowTax.toFixed(2))
+                                ? (PosnicPro.formatMoney(rowTax))
 
                                 : '-';
 
@@ -2525,7 +2525,7 @@ PosnicPro.kotitemreport = {
 
                             var displayItemDiscount = (Math.abs(itemDiscount) > 0.005)
 
-                                ? (currencySign + ' ' + itemDiscount.toFixed(2))
+                                ? (PosnicPro.formatMoney(itemDiscount))
 
                                 : '-';
 
@@ -2533,11 +2533,11 @@ PosnicPro.kotitemreport = {
 
                             var displayExtraDiscount = (Math.abs(extraDiscount) > 0.005)
 
-                                ? (currencySign + ' ' + extraDiscount.toFixed(2))
+                                ? (PosnicPro.formatMoney(extraDiscount))
 
                                 : '-';
 
-                            var displayWithTax = currencySign + ' ' + rowTotalWithTax.toFixed(2);
+                            var displayWithTax = PosnicPro.formatMoney(rowTotalWithTax);
 
                             
 
@@ -2623,7 +2623,7 @@ PosnicPro.kotitemreport = {
 
                             }
 
-                            var displayRoundOff = currencySign + ' ' + roundOff.toFixed(2);
+                            var displayRoundOff = PosnicPro.formatMoney(roundOff);
 
 
 
@@ -2707,17 +2707,17 @@ PosnicPro.kotitemreport = {
 
                         // Overall totals (for entire date range, not just current page)
 
-                        var totalWithoutTaxText = currencySign + ' ' + totalWithoutTaxAll.toFixed(2);
+                        var totalWithoutTaxText = PosnicPro.formatMoney(totalWithoutTaxAll);
 
-                        var taxTotalText = currencySign + ' ' + taxTotalAll.toFixed(2);
+                        var taxTotalText = PosnicPro.formatMoney(taxTotalAll);
 
-                        var totalDiscountText = currencySign + ' ' + totalDiscountAll.toFixed(2);
+                        var totalDiscountText = PosnicPro.formatMoney(totalDiscountAll);
 
-                        var totalItemDiscountText = currencySign + ' ' + totalItemDiscountAll.toFixed(2);
+                        var totalItemDiscountText = PosnicPro.formatMoney(totalItemDiscountAll);
 
-                        var totalExtraDiscountText = currencySign + ' ' + totalExtraDiscountAll.toFixed(2);
+                        var totalExtraDiscountText = PosnicPro.formatMoney(totalExtraDiscountAll);
 
-                        var totalWithTaxText = currencySign + ' ' + totalWithTaxAll.toFixed(2);
+                        var totalWithTaxText = PosnicPro.formatMoney(totalWithTaxAll);
 
                         var totalQtyText = totalQtyAll > 0 ? totalQtyAll : '';
 
@@ -3013,7 +3013,7 @@ PosnicPro.kotitemreport = {
 
                                             var labelCommon = (methodCommon || '').toString().trim() || 'N/A';
 
-                                            linesCommon.push(labelCommon + ' ' + dCurrency + ' ' + mAmtCommon.toFixed(2));
+                                            linesCommon.push(labelCommon + ' ' + PosnicPro.formatMoney(mAmtCommon));
 
                                         }
 
@@ -3033,7 +3033,7 @@ PosnicPro.kotitemreport = {
 
                                         if (pmodeCommon && saleTotalCommon > 0) {
 
-                                            salePaymentText = pmodeCommon + ' ' + dCurrency + ' ' + saleTotalCommon.toFixed(2);
+                                            salePaymentText = pmodeCommon + ' ' + PosnicPro.formatMoney(saleTotalCommon);
 
                                         }
 
@@ -3043,7 +3043,7 @@ PosnicPro.kotitemreport = {
 
                                     var displayExtraDiscCommon = (Math.abs(extraDiscCommon) > 0.005)
 
-                                        ? ('-' + dCurrency + ' ' + extraDiscCommon.toFixed(2))
+                                        ? ('-' + PosnicPro.formatMoney(extraDiscCommon))
 
                                         : '-';
 
@@ -3097,7 +3097,7 @@ PosnicPro.kotitemreport = {
 
                                     totalAmountForTableFormula += saleFinalTotal;
 
-                                    var displaySaleTotal = dCurrency + ' ' + saleFinalTotal.toFixed(2);
+                                    var displaySaleTotal = PosnicPro.formatMoney(saleFinalTotal);
 
 
 
@@ -3139,17 +3139,17 @@ PosnicPro.kotitemreport = {
 
 
 
-                                        var displayAmount = dCurrency + ' ' + amount.toFixed(2);
+                                        var displayAmount = PosnicPro.formatMoney(amount);
 
                                         var displayTax = (Math.abs(tax) > 0.005)
 
-                                            ? (dCurrency + ' ' + tax.toFixed(2))
+                                            ? (PosnicPro.formatMoney(tax))
 
                                             : '-';
 
                                         var displayDisc = (Math.abs(disc) > 0.005)
 
-                                            ? ('-' + dCurrency + ' ' + disc.toFixed(2))
+                                            ? ('-' + PosnicPro.formatMoney(disc))
 
                                             : '-';
 
@@ -3311,7 +3311,7 @@ PosnicPro.kotitemreport = {
 
                                 }
 
-                                var displayTableTotal = dCurrency + ' ' + roundedTableTotal.toFixed(2);
+                                var displayTableTotal = PosnicPro.formatMoney(roundedTableTotal);
 
                                 // Total Amount column is the 10th cell in the main row:
 
@@ -3514,7 +3514,7 @@ PosnicPro.kotitemreport = {
 
 
 
-                            var tenderTotalText = currencySign + ' ' + tenderTotal.toFixed(2);
+                            var tenderTotalText = PosnicPro.formatMoney(tenderTotal);
 
                             $('#view_kotsalestender_total').text(tenderTotalText);
 
@@ -3636,7 +3636,7 @@ PosnicPro.kotitemreport = {
 
 
 
-                                var displayAmount = currencySign + ' ' + dAmount.toFixed(2);
+                                var displayAmount = PosnicPro.formatMoney(dAmount);
 
 
 

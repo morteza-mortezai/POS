@@ -22,12 +22,7 @@
         value.amount_unit
     );
     if (explicit) return explicit;
-    const text = [
-      value.currency_text,
-      value.currency_type,
-      value.currency,
-      value.currencyCode,
-    ]
+    const text = [value.currency_text, value.currency_type, value.currency, value.currencyCode]
       .filter(Boolean)
       .join(' ');
     if (/toman|تومان/i.test(text)) return CURRENCY_AMOUNT_UNIT_TOMAN;
@@ -42,6 +37,9 @@
     return undefined;
   }
 
+  const supported = new Set(
+    Intl.supportedValuesOf ? [...Intl.supportedValuesOf('currency'), 'CLF', 'UYW'] : []
+  );
   function policy(value = {}) {
     if (typeof value === 'string') value = { currency: value };
     const text = [
@@ -53,15 +51,17 @@
     ]
       .filter(Boolean)
       .join(' ');
-    const supported = new Set(
-      Intl.supportedValuesOf ? [...Intl.supportedValuesOf('currency'), 'CLF', 'UYW'] : []
-    );
+    // Historical checkout labels can contain a retired ISO code that Intl no longer lists.
+    const declared = value.currencyCode || value.currency_code;
+    const catalogCode = String(value.currency || '').match(/\/\s*([A-Z]{3})\b/);
     const code =
+      (/^[A-Z]{3}$/.test(declared || '') && declared) ||
+      catalogCode?.[1] ||
       (text.match(/\b[A-Z]{3}\b/g) || []).find((part) => !supported.size || supported.has(part)) ||
       '';
     const amountUnit = inferAmountUnit(value);
     const explicit = value.currencyDigits ?? value.currency_digits;
-    let digits =
+    const digits =
       Number.isInteger(explicit) && explicit >= 0 && explicit <= 4
         ? explicit
         : amountUnit === CURRENCY_AMOUNT_UNIT_TOMAN
@@ -93,10 +93,25 @@
       factor: 10 ** digits,
     };
   }
+  // Legacy tills can store just the Indian rupee sign. Use it only for
+  // new counter receipts, never to reinterpret an old bill or journal.
+  function counterPolicy(branch = {}) {
+    const money = policy(branch);
+    if (
+      !money.currencyCode &&
+      money.currencySymbol === '₹' &&
+      !branch.currencyCode &&
+      !branch.currency_code &&
+      (!branch.currency || branch.currency === '₹')
+    ) {
+      money.currencyCode = 'INR';
+    }
+    return money;
+  }
   // Existing persisted bills used hundredths. Never reinterpret old journals
   // using today's branch settings or a newly inferred currency precision.
   function snapshot(value = {}) {
-    return policy({ ...value, currencyDigits: value.currencyDigits ?? 2 });
+    return policy({ ...value, currencyDigits: value.currencyDigits ?? value.currency_digits ?? 2 });
   }
   function toMinor(value, setting = {}) {
     const digits = policy(setting).currencyDigits;
@@ -122,6 +137,35 @@
     return value / policy(setting).factor;
   }
 
+  /** Half-up rounding to branch currency precision (major units). */
+  function roundMoney(value, setting = {}) {
+    const p = policy(setting);
+    return fromMinor(toMinor(value, p), p);
+  }
+
+  /** Digits on a stored bill/row, else active branch policy. */
+  function recordCurrencyDigits(record = {}, fallbackSetting = {}) {
+    const d = record.currencyDigits ?? record.currency_digits;
+    if (Number.isInteger(d) && d >= 0 && d <= 4) return d;
+    return policy(fallbackSetting).currencyDigits;
+  }
+
+  /** HTML `step` for currency number inputs (not quantities or percentages). */
+  function moneyInputStep(setting = {}) {
+    const digits = policy(setting).currencyDigits;
+    if (!digits) return '1';
+    const step = 1 / 10 ** digits;
+    const text = step.toFixed(digits);
+    return text.replace(/\.?0+$/, '') || '1';
+  }
+
+  /** Sale integrity slack for a currency scale (whole units, paisa, fils, …). */
+  function toleranceForDigits(digits) {
+    const d = Number.isInteger(digits) && digits >= 0 ? digits : 2;
+    if (d === 2) return 0.011; // legacy INR/paisa float slack in money-invariants
+    return 0.5 / 10 ** d + 1e-9;
+  }
+
   /** Convert stored Toman major/minor amounts to Rial minor for IRR-only integrations. */
   function toIntegrationMinor(value, setting = {}) {
     const p = policy(setting);
@@ -142,7 +186,7 @@
   function formatMoney(value, setting = {}, options = {}) {
     const p = policy(setting);
     const amount = Number(value);
-    const safe = Number.isFinite(amount) ? amount : 0;
+    const safe = Number.isFinite(amount) ? roundMoney(amount, p) : 0;
     const locale = displayLocale(setting, options);
     const omitSuffix = options.omitSuffix === true || options.suffix === false;
     const digits = Number.isInteger(options.fractionDigits)
@@ -164,7 +208,7 @@
     if (p.currencyAmountUnit === CURRENCY_AMOUNT_UNIT_TOMAN) {
       return formatMoney(value, setting, { locale: locale ?? displayLocale(setting) });
     }
-    const amount = Number(value) || 0;
+    const amount = Number.isFinite(Number(value)) ? roundMoney(value, p) : 0;
     const options = {
       minimumFractionDigits: p.currencyDigits,
       maximumFractionDigits: p.currencyDigits,
@@ -177,14 +221,18 @@
       }).format(amount);
     return p.currencySymbol + new Intl.NumberFormat(locale, options).format(amount);
   }
-
   const api = {
     CURRENCY_AMOUNT_UNIT_TOMAN,
     INTEGRATION_CURRENCY_IRR,
     policy,
+    counterPolicy,
     snapshot,
     toMinor,
     fromMinor,
+    roundMoney,
+    recordCurrencyDigits,
+    moneyInputStep,
+    toleranceForDigits,
     toIntegrationMinor,
     fromIntegrationMinor,
     formatMoney,
@@ -224,7 +272,8 @@
         'posnic.money.' + (branchId || host.localStorage.getItem('branch_id') || ''),
         JSON.stringify(policy(value))
       );
-    api.display = (value) => format(value, api.current(), host.document?.documentElement.lang || undefined);
+    api.display = (value) =>
+      format(value, api.current(), host.document?.documentElement.lang || undefined);
     api.html = (value) =>
       api
         .display(value)
@@ -233,10 +282,14 @@
           (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
         );
     host.CaptainMoney = api;
-    if (host.jQuery && typeof host.jQuery.number === 'function' && !host.jQuery.number.__posnicMoney) {
+    if (
+      host.jQuery &&
+      typeof host.jQuery.number === 'function' &&
+      !host.jQuery.number.__posnicMoney
+    ) {
       const numericFormat = host.jQuery.number;
       host.jQuery.number = function (value, decimals) {
-        var digits = api.current().currencyDigits;
+        const digits = api.current().currencyDigits;
         if (arguments.length < 2 || decimals === 2) {
           return numericFormat.call(
             this,

@@ -8448,7 +8448,7 @@ $(function () {
                     throw Error('Check the supplier order total.');
             }
             if(ids.size || left<0)throw Error('Check the purchase budget and selected products.');
-            budgetLabel='Drafts total · '+action.budget.currency+' '+((limit-left)/100).toFixed(2)+' of '+(limit/100).toFixed(2);
+            budgetLabel='Drafts total · '+action.budget.PosnicPro.formatMoney(((limit-left)/100))+' of '+(limit/100).toFixed(2);
         }
         if(itemIds){
             const requested=new Set(itemIds);
@@ -8621,7 +8621,7 @@ $(function () {
         if(!Number.isSafeInteger(sum) || sum/100!==payload.total || taxes/100!==payload.tax_total)return null;
         return {version:1,title:'Quotation · '+payload.customer_name,layout:'visitHistory',
             columns:['Product','Qty','Unit price','Tax','Total'],rows,
-            note:'Total '+payload.total.toFixed(2)+' including '+payload.tax_total.toFixed(2)+' tax. No payment or stock change.'};
+            note:'Total '+ PosnicPro.formatMoneyAmount(payload.total) +' including '+ PosnicPro.formatMoneyAmount(payload.tax_total) +' tax. No payment or stock change.'};
     }
     function reviewSingleAction(host,row,revision,current,reopen){
         const count=row.type==='stock_count';
@@ -10700,7 +10700,7 @@ $(function () {
         }else if(kind==='budget_coupon'){
             const limit=amount('Total budget'),each=amount('Off per bill');
             command=()=>Number(each.val())<=Number(limit.val())?
-                'Create a promotion with a budget of '+Number(limit.val()).toFixed(2)+' giving '+Number(each.val()).toFixed(2)+' off per bill':null;
+                'Create a promotion with a budget of '+ PosnicPro.formatMoneyAmount(Number(limit.val())) +' giving '+ PosnicPro.formatMoneyAmount(Number(each.val())) +' off per bill':null;
         }else if(kind==='seasonal_coupon'){
             const id=code(),rate=pct(),start=field('Start date',{type:'date'}),end=field('End date',{type:'date'});
             start.on('change',()=>end.attr('min',start.val()));
@@ -11915,7 +11915,7 @@ $(function () {
                     $('<strong>').text(view.number+' · Draft invoice').appendTo(card);
                     for(const [name,qty,price] of view.rows)
                         $('<div>').text(name+' · '+qty+' × '+price).appendTo(card);
-                    $('<strong>').text('Total '+view.total.toFixed(2)+' · Tax '+view.tax.toFixed(2)).appendTo(card);
+                    $('<strong>').text('Total '+ PosnicPro.formatMoneyAmount(view.total) +' · Tax '+view.tax.toFixed(2)).appendTo(card);
                 }
                 const check=$('<div role="status" hidden>').appendTo(feed);
                 const controls=$('<div class="assist-record-actions assist-conversion-actions">').appendTo(feed);

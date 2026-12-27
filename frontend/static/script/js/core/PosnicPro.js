@@ -1074,10 +1074,47 @@ PosnicPro = {
       return CaptainMoney.policy(Object.assign({}, PosnicPro._branchMoneySetting(), override || {}));
     }
     var sign = PosnicPro.local.get('currencySign') || '';
-    return { currencyDigits: 2, currencySymbol: sign, currency: sign };
+    var raw = PosnicPro.local.get('currencyDigits');
+    var n = raw === '' || raw == null ? NaN : parseInt(raw, 10);
+    var digits = Number.isInteger(n) && n >= 0 && n <= 4 ? n : 2;
+    return { currencyDigits: digits, currencySymbol: sign, currency: sign };
   },
   moneyDigits: function () {
     return PosnicPro.moneyPolicy().currencyDigits;
+  },
+  /** Digits on a stored bill/row, else active branch policy. */
+  recordCurrencyDigits: function (record) {
+    if (typeof window.CaptainMoney !== 'undefined') {
+      return CaptainMoney.recordCurrencyDigits(record || {}, PosnicPro._branchMoneySetting());
+    }
+    var d = record && (record.currencyDigits != null ? record.currencyDigits : record.currency_digits);
+    if (Number.isInteger(d) && d >= 0 && d <= 4) return d;
+    return PosnicPro.moneyDigits();
+  },
+  roundMoney: function (amount, override) {
+    if (typeof window.CaptainMoney !== 'undefined') {
+      return CaptainMoney.roundMoney(amount, Object.assign({}, PosnicPro._branchMoneySetting(), override || {}));
+    }
+    var digits = PosnicPro.moneyDigits();
+    var factor = Math.pow(10, digits);
+    return Math.round((Number(amount) || 0) * factor) / factor;
+  },
+  /** Rounded numeric string for inputs/tables (no currency suffix). */
+  formatMoneyFixed: function (amount, options) {
+    options = options || {};
+    var digits =
+      options.digits != null
+        ? options.digits
+        : options.record
+          ? PosnicPro.recordCurrencyDigits(options.record)
+          : PosnicPro.moneyDigits();
+    return PosnicPro.roundMoney(amount, options.record || options.setting).toFixed(digits);
+  },
+  moneyInputStep: function (override) {
+    if (typeof window.CaptainMoney !== 'undefined') {
+      return CaptainMoney.moneyInputStep(Object.assign({}, PosnicPro._branchMoneySetting(), override || {}));
+    }
+    return PosnicPro.moneyDigits() ? (1 / Math.pow(10, PosnicPro.moneyDigits())).toString() : '1';
   },
   rememberMoneyPolicy: function (branch, branchId) {
     var from = branch || {};
@@ -1096,6 +1133,14 @@ PosnicPro = {
       PosnicPro.local.set('currencyDigits', String(policy.currencyDigits));
       CaptainMoney.remember(setting, branchId || PosnicPro.local.get('branch_id'));
     }
+    PosnicPro.applyMoneyInputSteps();
+  },
+  applyMoneyInputSteps: function () {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    var step = PosnicPro.moneyInputStep();
+    document.querySelectorAll('input[data-posnic-money]').forEach(function (el) {
+      el.setAttribute('step', step);
+    });
   },
   formatMoney: function (amount, options) {
     options = options || {};

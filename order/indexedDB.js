@@ -202,14 +202,22 @@ function shopUsesToman() {
  * code keeps a space: "Rs 280". When the branch row is not loaded yet, Persian
  * customer pages default to Toman; other locales default to rupees.
  */
+function shopMoneyDigits() {
+    if (
+        Number.isInteger(shop.currencyDigits) &&
+        shop.currencyDigits >= 0 &&
+        shop.currencyDigits <= 4
+    ) {
+        return shop.currencyDigits;
+    }
+    return shopUsesToman() || ghazalCustomerDefault() ? 0 : 2;
+}
+
 function money(amount) {
     const n = Number(amount) || 0;
     const toman = shopUsesToman() || (!shop.currency && ghazalCustomerDefault());
     if (toman) {
-        const digits =
-            Number.isInteger(shop.currencyDigits) && shop.currencyDigits >= 0 && shop.currencyDigits <= 4
-                ? shop.currencyDigits
-                : 0;
+        const digits = shopMoneyDigits();
         const locale = ghazalCustomerDefault() ? pageLang() || "fa-IR" : "fa-IR";
         const formatted = n.toLocaleString(locale, {
             minimumFractionDigits: digits,
@@ -218,7 +226,7 @@ function money(amount) {
         const suffix = shop.currency || "تومان";
         return formatted + "\u00a0" + suffix;
     }
-    const text = n % 1 === 0 ? String(n) : n.toFixed(2);
+    const text = n % 1 === 0 ? String(n) : n.toFixed(shopMoneyDigits());
     const unit = shop.currency || (ghazalCustomerDefault() ? "تومان" : "₹");
     return /^[A-Za-z]/.test(unit) ? unit + " " + text : unit + text;
 }

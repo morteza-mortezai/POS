@@ -650,7 +650,7 @@ async function createRazorPayMobile(amount, branchId, number) {
             "Content-Type": "application/json",
             "Accept": "application/json"
         },
-        body: JSON.stringify({ amount: amount.toFixed(2), branchId, number, idempotencyKey: orderAttemptId })
+        body: JSON.stringify({ amount: amount.toFixed(shopMoneyDigits()), branchId, number, idempotencyKey: orderAttemptId })
     });
 
     const result = await readJsonResponse(response, "Razorpay order creation");
@@ -782,7 +782,7 @@ async function createPhonepeMobile(amount, branchId, number) {
                 "Accept": "application/json",
             },
             body: JSON.stringify({
-                amount: amount.toFixed(2),
+                amount: amount.toFixed(shopMoneyDigits()),
                 brancheId: branchId,
                 mobileNumber: number,
                 idempotencyKey: orderAttemptId,

@@ -3,6 +3,11 @@
 const {
   policy,
   formatMoney,
+  roundMoney,
+  toMinor,
+  fromMinor,
+  moneyInputStep,
+  toleranceForDigits,
   toIntegrationMinor,
   fromIntegrationMinor,
   CURRENCY_AMOUNT_UNIT_TOMAN,
@@ -45,5 +50,30 @@ describe('currency policy — Ghazal Toman', () => {
     expect(policy({ currency_text: 'Iran Toman / IRR or تومان' }).currencyAmountUnit).toBe(
       CURRENCY_AMOUNT_UNIT_TOMAN
     );
+  });
+
+  test('roundMoney half-up at zero digits', () => {
+    expect(roundMoney(125.5, tomanBranch)).toBe(126);
+    expect(roundMoney(125, tomanBranch)).toBe(125);
+    expect(roundMoney(1250000.75, tomanBranch)).toBe(1250001);
+  });
+
+  test('formatMoney rounds before display at zero digits', () => {
+    const out = formatMoney(125.5, tomanBranch, { locale: 'en-US' });
+    expect(out).toMatch(/126/);
+    expect(out).not.toMatch(/\.5/);
+  });
+
+  test('moneyInputStep is whole units for Toman', () => {
+    expect(moneyInputStep(tomanBranch)).toBe('1');
+  });
+
+  test('toleranceForDigits scales with currency precision', () => {
+    expect(toleranceForDigits(0)).toBeLessThan(1);
+    expect(toleranceForDigits(2)).toBeCloseTo(0.011, 3);
+  });
+
+  test('toMinor/fromMinor round-trip at zero digits', () => {
+    expect(fromMinor(toMinor('1250000.75', tomanBranch), tomanBranch)).toBe(1250001);
   });
 });

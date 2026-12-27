@@ -51,9 +51,19 @@
 
 ## 6. Rounding policy
 
-- **Internal:** `toMinor` uses `BigInt` scaling with half-up at minor boundaries.
-- **Display:** format at render only; no rounding of intermediate line math.
+- **Internal:** `roundMoney`, `toMinor`, and `fromMinor` in `api/src/utils/currency.js` (browser twin `frontend/static/script/js/core/captain-money.js`) apply **half-up** rounding at the branch `currencyDigits` boundary (0 for Toman).
+- **Display:** `formatMoney` / `PosnicPro.formatMoney` round through `roundMoney` before `Intl` formatting so values like `125.50` render as `126` with zero digits.
+- **Inputs:** use `moneyInputStep()` / `PosnicPro.moneyInputStep()` on currency fields (`1` for Toman); do not change `step` on quantities, weights, or percentages.
+- **Snapshots:** printed bills and audits use `currencyDigits` stored on the sale (`snapshot()` defaults to 2 for legacy bills only when digits are missing).
 - **Toman:** no fractional display; cash tenders round at payment confirmation per existing sale/payment flows.
+
+### Developer checklist (new monetary fields)
+
+1. Read branch policy via `require('../utils/currency').policy(branch)` (API) or `PosnicPro.moneyPolicy()` (UI).
+2. Persist amounts in **major units** as today; round with `roundMoney` at write boundaries when the UI allows fractional typing.
+3. Format with `formatMoney` / `PosnicPro.formatMoney` — never hard-code `.toFixed(2)`.
+4. For historical rows, use `recordCurrencyDigits(sale)` / `PosnicPro.recordCurrencyDigits(sale)`.
+5. Integrity checks: `money-invariants` uses `toleranceForDigits(sale.currencyDigits)`.
 
 ## 7. Verification checklist
 

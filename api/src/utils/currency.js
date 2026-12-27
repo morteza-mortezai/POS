@@ -137,6 +137,35 @@
     return value / policy(setting).factor;
   }
 
+  /** Half-up rounding to branch currency precision (major units). */
+  function roundMoney(value, setting = {}) {
+    const p = policy(setting);
+    return fromMinor(toMinor(value, p), p);
+  }
+
+  /** Digits on a stored bill/row, else active branch policy. */
+  function recordCurrencyDigits(record = {}, fallbackSetting = {}) {
+    const d = record.currencyDigits ?? record.currency_digits;
+    if (Number.isInteger(d) && d >= 0 && d <= 4) return d;
+    return policy(fallbackSetting).currencyDigits;
+  }
+
+  /** HTML `step` for currency number inputs (not quantities or percentages). */
+  function moneyInputStep(setting = {}) {
+    const digits = policy(setting).currencyDigits;
+    if (!digits) return '1';
+    const step = 1 / 10 ** digits;
+    const text = step.toFixed(digits);
+    return text.replace(/\.?0+$/, '') || '1';
+  }
+
+  /** Sale integrity slack for a currency scale (whole units, paisa, fils, …). */
+  function toleranceForDigits(digits) {
+    const d = Number.isInteger(digits) && digits >= 0 ? digits : 2;
+    if (d === 2) return 0.011; // legacy INR/paisa float slack in money-invariants
+    return 0.5 / 10 ** d + 1e-9;
+  }
+
   /** Convert stored Toman major/minor amounts to Rial minor for IRR-only integrations. */
   function toIntegrationMinor(value, setting = {}) {
     const p = policy(setting);
@@ -157,7 +186,7 @@
   function formatMoney(value, setting = {}, options = {}) {
     const p = policy(setting);
     const amount = Number(value);
-    const safe = Number.isFinite(amount) ? amount : 0;
+    const safe = Number.isFinite(amount) ? roundMoney(amount, p) : 0;
     const locale = displayLocale(setting, options);
     const omitSuffix = options.omitSuffix === true || options.suffix === false;
     const digits = Number.isInteger(options.fractionDigits)
@@ -179,7 +208,7 @@
     if (p.currencyAmountUnit === CURRENCY_AMOUNT_UNIT_TOMAN) {
       return formatMoney(value, setting, { locale: locale ?? displayLocale(setting) });
     }
-    const amount = Number(value) || 0;
+    const amount = Number.isFinite(Number(value)) ? roundMoney(value, p) : 0;
     const options = {
       minimumFractionDigits: p.currencyDigits,
       maximumFractionDigits: p.currencyDigits,
@@ -200,6 +229,10 @@
     snapshot,
     toMinor,
     fromMinor,
+    roundMoney,
+    recordCurrencyDigits,
+    moneyInputStep,
+    toleranceForDigits,
     toIntegrationMinor,
     fromIntegrationMinor,
     formatMoney,

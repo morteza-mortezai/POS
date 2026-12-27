@@ -16,8 +16,15 @@
  * not self-explanatory at two in the morning when a total is out by 40 paise.
  */
 
-/* Money is compared to the paisa, with a hair of slack for float noise. */
-const TOLERANCE = 0.011;
+const { toleranceForDigits } = require('./currency');
+
+/* Default slack for legacy 2-decimal bills; zero-decimal Toman uses whole units. */
+const TOLERANCE = toleranceForDigits(2);
+
+function toleranceForSale(sale = {}) {
+  const d = sale.currencyDigits ?? sale.currency_digits;
+  return Number.isInteger(d) && d >= 0 && d <= 4 ? toleranceForDigits(d) : TOLERANCE;
+}
 
 const num = (v) => {
   const n = Number(v);
@@ -51,12 +58,13 @@ function checkSale(sale = {}) {
   const problems = [];
   const items = Array.isArray(sale.items) ? sale.items : [];
   const id = sale.sales_id || String(sale._id || '(unsaved)');
+  const tol = toleranceForSale(sale);
 
   // 1. Each line is its own arithmetic.
   items.forEach((line, index) => {
     const expected = expectedLineTotal(line);
     const stored = num(line.total_amount);
-    if (Math.abs(expected - stored) > TOLERANCE) {
+    if (Math.abs(expected - stored) > tol) {
       problems.push({
         sale: id,
         rule: 'line-total',
@@ -73,7 +81,7 @@ function checkSale(sale = {}) {
 
   // 2. The lines, plus whatever rounding the shop applied, are the item total.
   const withRounding = sumLines + num(sale.round_off);
-  if (Math.abs(withRounding - num(sale.items_total)) > TOLERANCE) {
+  if (Math.abs(withRounding - num(sale.items_total)) > tol) {
     problems.push({
       sale: id,
       rule: 'lines-vs-items-total',
@@ -85,7 +93,7 @@ function checkSale(sale = {}) {
   }
 
   // 3. The subtotal is the gross, before any discount.
-  if (num(sale.sales_sub_total) > 0 && Math.abs(gross - num(sale.sales_sub_total)) > TOLERANCE) {
+  if (num(sale.sales_sub_total) > 0 && Math.abs(gross - num(sale.sales_sub_total)) > tol) {
     problems.push({
       sale: id,
       rule: 'gross-vs-subtotal',
@@ -95,7 +103,7 @@ function checkSale(sale = {}) {
   }
 
   // 4. What the customer owes is what the items came to.
-  if (Math.abs(num(sale.items_total) - num(sale.sales_total)) > TOLERANCE) {
+  if (Math.abs(num(sale.items_total) - num(sale.sales_total)) > tol) {
     problems.push({
       sale: id,
       rule: 'items-vs-sales-total',
@@ -107,7 +115,7 @@ function checkSale(sale = {}) {
   // 5. Split payments add up to the sale.
   if (Array.isArray(sale.multi_payment) && sale.multi_payment.length) {
     const paid = sale.multi_payment.reduce((a, p) => a + num(p.amount), 0);
-    if (Math.abs(paid - num(sale.sales_total)) > TOLERANCE) {
+    if (Math.abs(paid - num(sale.sales_total)) > tol) {
       problems.push({
         sale: id,
         rule: 'payments-vs-total',

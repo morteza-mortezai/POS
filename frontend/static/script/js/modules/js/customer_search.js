@@ -12,7 +12,7 @@ function catalogPrice(data) {
     const tax = Number(data.tax) || 0;
     let taxType = data.tax_type;
     let taxPrice = (sellingPrice * tax) / (100 + tax);
-    var inclusive_price = sellingPrice - taxPrice.toFixed(catalogMoney?.currencyDigits ?? 2);
+    var inclusive_price = sellingPrice - taxPrice.toFixed(PosnicPro.moneyDigits());
     if (discountAmount > 0 && tax > 0) {
         var discountValue = 0;
         if (taxType === 'exclusive') {
@@ -86,13 +86,13 @@ PosnicPro.customersearch = {
                 const price = catalogPrice(samePrice ? quote : data);
                 const sellingPrice = Number(data.selling_price);
                 $('.hide-total-customer-search').show();
-                if (sellingPrice.toFixed(catalogMoney?.currencyDigits ?? 2) === price.toFixed(catalogMoney?.currencyDigits ?? 2)) {
+                if (sellingPrice.toFixed(PosnicPro.moneyDigits()) === price.toFixed(PosnicPro.moneyDigits())) {
                     $('.hide-total-customer-search').hide();
                 }
                 const currency = catalogCurrency();
                 $('.current-currency').text(currency);
-                $('#item_view_sellingprice').number(sellingPrice, catalogMoney?.currencyDigits ?? 2);
-                $('#item_view_sellingprice_discount').number(price, catalogMoney?.currencyDigits ?? 2);
+                $('#item_view_sellingprice').number(sellingPrice, PosnicPro.moneyDigits());
+                $('#item_view_sellingprice_discount').number(price, PosnicPro.moneyDigits());
                 if (data.track_inventory === false || Number(data.available_quantity) > 0) {
                     $('#available_stock_display').show();
                     $('#no_stock_display').hide();
@@ -215,7 +215,7 @@ $(function () {
 
             $('<span dir="auto">').text(item.item_name).appendTo(option);
             if (item.itemid) $('<small dir="ltr">').text(item.itemid).appendTo(option);
-            $('<bdi>').text([catalogCurrency(),catalogPrice(item).toFixed(catalogMoney?.currencyDigits ?? 2)].join(' ')).appendTo(option);
+            $('<bdi>').text([catalogCurrency(),catalogPrice(item).toFixed(PosnicPro.moneyDigits())].join(' ')).appendTo(option);
             option.onpointermove = e=>{
                 if (e.pointerType === 'mouse' && active !== i) highlight(i);
             };
@@ -241,7 +241,7 @@ $(function () {
         if (item.category_name) $('<small>').text(item.category_name).appendTo(button);
         $('<strong dir="auto">').text(item.item_name).appendTo(button);
         const symbol = catalogCurrency();
-        const money = value => (symbol ? symbol + ' ' : '') + Number(value).toFixed(catalogMoney?.currencyDigits ?? 2);
+        const money = value => (symbol ? symbol + ' ' : '') + Number(value).toFixed(PosnicPro.moneyDigits());
         const amount = catalogPrice(item);
         const price = document.createElement('bdi');
         if (amount < item.selling_price) $('<del>').text(money(item.selling_price)).appendTo(price);

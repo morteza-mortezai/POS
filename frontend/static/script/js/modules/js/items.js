@@ -71,7 +71,7 @@ PosnicPro.items = {
                 var p = response.data;
                 var unit = service ? ($('#item_service_unit').val() || 'fixed') : 'fixed';
                 var label = unit === 'hour' ? t('lang_item_pays_hour', 'Customer pays per hour: ') : unit === 'day' ? t('lang_item_pays_day', 'Customer pays per day: ') : t('lang_item_pays_one', 'Customer pays for one: ');
-                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + Number(p.total).toFixed(2) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + Number(p.base).toFixed(2) + ' − ' + Number(p.discount).toFixed(2) + ' + ' + Number(p.tax).toFixed(2));
+                target.text(label + ' ' + (PosnicPro.local.get('currencySign') || '') + ' ' + PosnicPro.formatMoneyAmount(Number(p.total)) + ' · ' + t('lang_item_price_parts', 'Base − discount + tax: ') + ' ' + PosnicPro.formatMoneyAmount(Number(p.base)) + ' − ' + PosnicPro.formatMoneyAmount(Number(p.discount)) + ' + ' + Number(p.tax).toFixed(2));
                 target.attr('title', t('lang_item_price_basis', 'Base price − item discount + tax. Before sale-level offers, charges and rounding.'));
             }, function () { if (seq === self._previewSequence) target.text(t('lang_item_price_unavailable', 'Price preview unavailable. Check the price and tax before saving.')); });
         }, 300);
@@ -720,8 +720,8 @@ PosnicPro.items = {
                     + '<td class="i-col-category">' + esc(r.category_name || '-') + '</td>'
                     + '<td class="i-col-supplier">' + esc(r.supplier_name || '-') + '</td>'
                     + '<td class="text-right i-col-stock">' + self.stockCell(r) + '</td>'
-                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? cur + '&nbsp;' + cost.toFixed(2) : '-') + '</td>'
-                    + '<td class="text-right i-col-price">' + cur + '&nbsp;' + sell.toFixed(2) + '</td>'
+                    + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? PosnicPro.formatMoney(cost) : '-') + '</td>'
+                    + '<td class="text-right i-col-price">' + cur + '&nbsp;' + PosnicPro.formatMoneyAmount(sell) + '</td>'
                     + '<td class="text-right i-col-margin">' + marginCell + '</td>'
                     + '<td class="text-right i-col-tax q-muted">' + taxCell + '</td>'
 
@@ -941,7 +941,7 @@ PosnicPro.items = {
             + '<div class="s-stat"><div class="s-stat-value">' + PosnicPro.formatMoney(sell) + '</div>'
             + '<div class="s-stat-label"><lang class="lang_selling_price_2">Selling price</lang></div></div>'
             + (cost > 0
-                ? '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + cost.toFixed(2) + '</div>'
+                ? '<div class="s-stat"><div class="s-stat-value">' + cur + '&nbsp;' + PosnicPro.formatMoneyAmount(cost) + '</div>'
                     + '<div class="s-stat-label"><lang class="lang_companyamount_title">Cost</lang></div></div>'
                 : '')
             + (margin !== null
@@ -964,7 +964,7 @@ PosnicPro.items = {
             pricingBits += '<div class="q-muted">' + esc(PosnicPro.i18n.t('lang_supplier_title', 'Supplier')) + ': ' + esc(d.supplier_name) + '</div>';
         }
         var pricing = '<div class="q-block"><div class="q-label"><lang class="lang_pricing_supply">Pricing &amp; supply</lang></div>'
-            + '<div>MRP ' + cur + '&nbsp;' + (Number(d.mrp_price || d.selling_price) || 0).toFixed(2) + '</div>'
+            + '<div>MRP ' + PosnicPro.formatMoney((Number(d.mrp_price || d.selling_price) || 0)) + '</div>'
             + pricingBits
             + '</div>';
         var record = '<div class="q-block"><div class="q-label"><lang class="lang_on_record">On record</lang></div>'
@@ -1794,9 +1794,9 @@ PosnicPro.items = {
             $('#stock-access-item').html(PosnicPro.i18n.t('lang_off_2', 'OFF'));
         }
 
-        $('#item_view_mrpprice').number(data.mrp_price, 2);
-        $('#item_view_companyprice').number(data.company_price, 2);
-        $('#item_view_sellingprice').number(data.selling_price, 2);
+        $('#item_view_mrpprice').number(data.mrp_price, PosnicPro.moneyDigits());
+        $('#item_view_companyprice').number(data.company_price, PosnicPro.moneyDigits());
+        $('#item_view_sellingprice').number(data.selling_price, PosnicPro.moneyDigits());
         var image_path = (data.image && data.image !== "item.svg") ? data.image : 'static/images/default/item.svg';
         $('.itemimageview').attr('src', image_path);
         $('.itemimageview').attr('onerror', "this.onerror=null;this.src='static/images/default/item.svg';");
@@ -2296,8 +2296,8 @@ PosnicPro.items = {
             var line = function (rows, label, limitLabel) {
                 if (!rows || !rows.length) return '';
                 var sample = rows.slice(0, 5).map(function (r) {
-                    return '<li>' + esc(r.name) + ': ' + currency + Number(r.new_value).toFixed(2) +
-                        ' <span class="dim">(' + limitLabel + ' ' + currency + Number(r.limit).toFixed(2) + ')</span></li>';
+                    return '<li>' + esc(r.name) + ': ' + currency + PosnicPro.formatMoneyAmount(Number(r.new_value)) +
+                        ' <span class="dim">(' + limitLabel + ' ' + currency + PosnicPro.formatMoneyAmount(Number(r.limit)) + ')</span></li>';
                 }).join('');
                 var more = rows.length > 5
                     ? '<li class="dim">' + fill('lang_bulk_price_preview_and_more', 'and {count} more', { count: rows.length - 5 }) + '</li>'
@@ -4358,9 +4358,9 @@ PosnicPro.itemdetails = {
                         // current time when no preformatted date is present.
                         let rawDate = row.string_date || row.date || row.created_date || row.updated_date;
                         let updateDate = rawDate ? PosnicPro.convertDate(rawDate) : '';
-                        let trow = '<tr> <td scope="row" data-label="#">' + row_no + '</td> <td data-label="Sale">' + row.sales_id + '</td> <td class="export-date" data-label="Date">' + updateDate + '</td> <td class="text-center" data-label="Process"><span class="' + process_class + '">' + (row.sale_process || 'Add') + '</span></td> <td class="text-center text-danger" data-label="Return qty">' + returnQty + '</td> <td class="text-right text-danger" data-label="Return total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowReturnTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td><td class="text-center text-success" data-label="Qty">' + salesQty + '</td><td class="text-right text-success" data-label="Total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowSaleTotal.toFixed(Number.isInteger(row.currencyDigits) && row.currencyDigits >= 0 && row.currencyDigits <= 4 ? row.currencyDigits : 2) + '</td></tr>';
+                        let trow = '<tr> <td scope="row" data-label="#">' + row_no + '</td> <td data-label="Sale">' + row.sales_id + '</td> <td class="export-date" data-label="Date">' + updateDate + '</td> <td class="text-center" data-label="Process"><span class="' + process_class + '">' + (row.sale_process || 'Add') + '</span></td> <td class="text-center text-danger" data-label="Return qty">' + returnQty + '</td> <td class="text-right text-danger" data-label="Return total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowReturnTotal.toFixed(PosnicPro.recordCurrencyDigits(row)) + '</td><td class="text-center text-success" data-label="Qty">' + salesQty + '</td><td class="text-right text-success" data-label="Total">' + (/^[A-Z]{3}$/.test(row.currencyCode || '') ? row.currencyCode : currency) + '&nbsp;' + rowSaleTotal.toFixed(PosnicPro.recordCurrencyDigits(row)) + '</td></tr>';
                         $('#view_itemdetails').children('tbody').append(trow);
-                        $('span.number').number(true, 2);
+                        $('span.number').number(true, PosnicPro.moneyDigits());
                     }
                     let total = 0;
                     $('.item_details_totalsale').html('0');
@@ -4389,13 +4389,13 @@ PosnicPro.itemdetails = {
                         response.data.return_amount !== undefined && response.data.return_amount !== null
                             ? Number(response.data.return_amount)
                             : returnTotalValue;
-                    $('.item_details_saletotalvalue').html(itemSaleValue.toFixed(2));
-                    $('.item_details_returntotalvalue').html(itemReturnValue.toFixed(2));
+                    $('.item_details_saletotalvalue').html(PosnicPro.formatMoneyAmount(itemSaleValue));
+                    $('.item_details_returntotalvalue').html(PosnicPro.formatMoneyAmount(itemReturnValue));
                     // Complete totals grouped by saved bill currency.
                     if (Array.isArray(response.data.currency_totals)) {
                         const formatTotals = field => response.data.currency_totals.map(group => {
                             const label = /^[A-Z]{3}$/.test(group.currencyCode || '') ? group.currencyCode : currency;
-                            const digits = Number.isInteger(group.currencyDigits) && group.currencyDigits >= 0 && group.currencyDigits <= 4 ? group.currencyDigits : 2;
+                            const digits = PosnicPro.recordCurrencyDigits(group);
                             return label + ' ' + (Number(group[field]) || 0).toFixed(digits);
                         }).join(' · ') || currency + ' 0.00';
                         $('.item_details_saletotalvalue').text(formatTotals('total'));
@@ -4516,7 +4516,7 @@ PosnicPro.itemdetails = {
                 .replace(/"/g, '&quot;');
         };
         var show = function (v, type) {
-            if (type === 'money') return currency + '&nbsp;' + (Number(v) || 0).toFixed(2);
+            if (type === 'money') return PosnicPro.formatMoney((Number(v) || 0));
             if (type === 'percent') return (Number(v) || 0) + '%';
             var t = esc(v);
             return t === '' ? '<span class="text-muted">-</span>' : t;
