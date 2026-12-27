@@ -1,4 +1,5 @@
 'use strict';
+const { localRegister } = require('../utils/register-authority');
 const { ObjectId } = require('mongodb');
 
 /** Optional attribution for legacy refunds. A supplied session must be open
@@ -26,6 +27,7 @@ async function verifiedReturnRegister(db, { sessionId, license, branchId, actorI
       branch_id: new ObjectId(String(branchId)),
       current_user_id: new ObjectId(String(actorId)),
       lock_device_id: deviceId,
+      ...localRegister,
       register_status: 'Opened',
       register_opendate: { $lte: at },
     },
@@ -49,6 +51,7 @@ async function reserveRefund(
     _id: new ObjectId(id),
     branch_id: invoice.branch_id,
     license: invoice.license,
+    ...localRegister,
     register_status: 'Opened',
     current_user_id: new ObjectId(String(actor)),
     lock_device_id: device,
@@ -133,7 +136,7 @@ async function reserveRefund(
       register_sales:
         session.register_sales === undefined ? { $exists: false } : { $eq: session.register_sales },
     },
-    { $push: { refund_locks: pending } },
+    { $currentDate: { updated_date: true }, $push: { refund_locks: pending } },
     options
   );
   if (!reserved.matchedCount) throw unavailable();
@@ -152,7 +155,10 @@ async function reserveRefund(
     cancel: () =>
       collection.updateOne(
         { ...scope, 'refund_locks.settlement_id': pending.settlement_id },
-        { $pull: { refund_locks: { settlement_id: pending.settlement_id } } },
+        {
+          $currentDate: { updated_date: true },
+          $pull: { refund_locks: { settlement_id: pending.settlement_id } },
+        },
         options
       ),
     settlement,
@@ -172,6 +178,7 @@ async function postRefund(collection, session, pending, settlement, options, rec
     ...scope,
     current_user_id: session.current_user_id,
     lock_device_id: session.lock_device_id,
+    ...localRegister,
     register_status: 'Opened',
     currencyDigits: session.currencyDigits ?? null,
     currencyCode: session.currencyCode ?? null,
@@ -207,7 +214,11 @@ async function postRefund(collection, session, pending, settlement, options, rec
     if (!pending.adjustment || pending.adjustment.register_amount !== -amount) return false;
     update.$push.register_sales = pending.adjustment;
   }
-  const result = await collection.updateOne(guard, update, options);
+  const result = await collection.updateOne(
+    guard,
+    { ...update, $currentDate: { updated_date: true } },
+    options
+  );
   if (result.matchedCount) return true;
   // The other publisher may already have finished, even if the till has closed.
   return Boolean(

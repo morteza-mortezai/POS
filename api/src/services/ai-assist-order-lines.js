@@ -1,8 +1,4 @@
 'use strict';
-const dashboard = require('../controllers/dashboard.controller');
-const drafts = require('./ask-posnic-sale-draft.service');
-const { activeCatalog, sellableCatalog, catalogMatches } = require('./ask-posnic-catalog');
-
 const units = 'one two three four five six seven eight nine'.split(' ');
 const small = [
   ...units,
@@ -45,7 +41,7 @@ const measuredLine = new RegExp(
 );
 function measure(text) {
   const hit = measuredLine.exec(text);
-  const units = hit && drafts.sellingUnit(hit[3]);
+  const units = hit && require('./ask-posnic-sale-draft.service').sellingUnit(hit[3]);
   if (units && ['kg', 'l'].includes(units[0]))
     return { quantity: measures.get(hit[1].toLowerCase()), query: hit[2], units };
 }
@@ -61,6 +57,16 @@ const spokenQuantity =
   units.join('|') +
   '))?';
 const quantity = '(?:' + numeric + '|an?|' + spokenQuantity + ')';
+// Only a complete count reply can resume the pending cash question. Keep
+// units, alternatives and relative adjustments out of an absolute quantity.
+const standaloneCount = new RegExp(
+  '^(?:just |make it )?(' +
+    numeric +
+    '|' +
+    spokenQuantity +
+    ')(?: of (?:them|those|these))?(?: please)?$',
+  'i'
+);
 const adjacentCount = new RegExp('(?:^|\\s)(' + quantity + ')(?:\\s*[x×])?\\s+$', 'i');
 const counted = new RegExp('^(' + quantity + ')(?:\\s*([x×]))?\\s+(.+)$', 'i');
 // Only explicit multiplication makes a trailing digit a quantity. Coke 300 stays intact.
@@ -84,6 +90,14 @@ function normalizedNumber(value) {
 }
 const separator = new RegExp(
   '(?:,\\s*(?:and\\s+)?|\\s+and\\s+)(?=' + quantity + '(?:\\s*[x×])?\\s+)',
+  'i'
+);
+const basketSeparator = new RegExp(
+  '(?:[,;]\\s*(?:and\\s+)?|\\s+and\\s+)(?=(?:' +
+    numeric +
+    '|' +
+    spokenQuantity +
+    ')(?:\\s*[x×])?\\s+)',
   'i'
 );
 const packageSize =
@@ -115,6 +129,10 @@ async function chatLines(
   text,
   { deferChoices = false, forSale = false, channel, lookupItem } = {}
 ) {
+  const dashboard = require('../controllers/dashboard.controller');
+  const drafts = require('./ask-posnic-sale-draft.service');
+  const { activeCatalog, sellableCatalog, catalogMatches } = require('./ask-posnic-catalog');
+
   let model, items;
   const cache = new Map();
   async function lookup(query) {
@@ -393,11 +411,52 @@ function cartQuantity(question) {
   };
 }
 
+// A displayed checkout can supply quantities and exact item IDs only.
+// Look up price, tax and stock again under the current operator's permissions.
+function checkoutLines(req, previous) {
+  const { branch_id, lines_text } = req.body.checkout_draft;
+  if (
+    (previous &&
+      previous.intent !== 'sale_checkout_action' &&
+      !(
+        previous.checkout_draft_active === true &&
+        (['price_estimate', 'item_availability'].includes(previous.intent) ||
+          (previous.intent === 'receipt_help' && previous.customer_pricing)) &&
+        previous.scope?.branch_id === branch_id &&
+        Array.isArray(previous.basket_context) &&
+        previous.basket_context.map(({ qty, id }) => qty + ' x ' + id).join('\n') === lines_text
+      )) ||
+    branch_id !== String(req.tenantContext.branchId) ||
+    typeof lines_text !== 'string' ||
+    lines_text.length > 8000 ||
+    !lines_text.split('\n').every((line) => /^\d+(?:\.\d+)? x [a-f\d]{24}$/i.test(line))
+  )
+    throw Object.assign(new Error('Review the basket again in the current outlet.'), {
+      statusCode: 409,
+    });
+  return lines_text;
+}
+
 module.exports = {
+  checkoutLines,
   cartQuantity,
   chatLines,
   spokenNumber,
+  // A new receipt needs a leading quantity on every line. Unlike an edit,
+  // a trailing number may be part of the product name.
+  splitCountedBasket(text) {
+    return text.split(basketSeparator).map((part) => {
+      const row = counted.exec(part.trim());
+      if (!row || /^an?$/i.test(row[1])) return null;
+      const qty = Number(normalizedNumber(row[1]));
+      return Number.isFinite(qty) && qty > 0 ? { qty, name: row[3].trim() } : null;
+    });
+  },
   adjacentCount: (prefix) => adjacentCount.exec(prefix)?.[1],
+  standaloneQuantity(text) {
+    const match = standaloneCount.exec(text);
+    return match ? Number(normalizedNumber(match[1])) : undefined;
+  },
   countedItem(text) {
     const head = text.match(counted) || text.match(compact);
     const tail = !head && tailCount(text);

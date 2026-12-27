@@ -61,11 +61,7 @@ function salesDeductions(text) {
   if (match) return match[1] && match[1] !== 'before' ? 'profit' : 'gross_profit';
 }
 
-function expenseBasis(question) {
-  const salesProfit =
-    /^(?:कोई |सभी )?(?:ऑपरेटिंग |परिचालन |दुकान के )?खर्च(?:े|ों)? (?:घटाए|निकाले|काटे) बिना,? (?:आज|कल) (?:की )?(?:सेल्स|बिक्री) (?:पर|में) (?:कुल )?(?:मुनाफ़?ा|लाभ) कितना (?:रहा|हुआ|है)[?!.।]*$/u;
-  if (salesProfit.test(question.normalize('NFC').trim().replace(/\s+/gu, ' ')))
-    return 'gross_profit';
+function tamilProfitBasis(question) {
   // Spoken Tamil can place the date on either side of the deduction.
   // Bind only an unfiltered outlet amount with a single day.
   const tamil =
@@ -74,6 +70,15 @@ function expenseBasis(question) {
     );
   if (tamil && Boolean(tamil[1]) !== Boolean(tamil[3]))
     return tamil[2].startsWith('கழிப்பதற்கு') ? 'gross_profit' : 'profit';
+}
+
+function expenseBasis(question) {
+  const salesProfit =
+    /^(?:कोई |सभी )?(?:ऑपरेटिंग |परिचालन |दुकान के )?खर्च(?:े|ों)? (?:घटाए|निकाले|काटे) बिना,? (?:आज|कल) (?:की )?(?:सेल्स|बिक्री) (?:पर|में) (?:कुल )?(?:मुनाफ़?ा|लाभ) कितना (?:रहा|हुआ|है)[?!.।]*$/u;
+  if (salesProfit.test(question.normalize('NFC').trim().replace(/\s+/gu, ' ')))
+    return 'gross_profit';
+  const tamil = tamilProfitBasis(question);
+  if (tamil) return tamil;
   const qualifier = spanishEarnings.exec(
     question.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ')
   );
@@ -95,6 +100,11 @@ function expenseBasis(question) {
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/[-\s]+/gu, ' ')
+    .replace(/\bhow much did (we|i|the shop) (?:really|actually) make\b/g, 'how much did $1 make')
+    .replace(
+      /\bafter (?:deducting |subtracting )?all costs(?= (?:today|yesterday|(?:this|last) (?:week|month|year))[?.!]*$|[?.!]*$)/,
+      'after expenses'
+    )
     // Only normalize exclusions of overheads. Product costs, tax and
     // specific expense categories cannot be substituted for all overheads.
     .replace(
@@ -175,4 +185,28 @@ function expenseBasis(question) {
   )
     return 'gross_profit';
 }
-module.exports = { incomeAfterCosts, earningsRatio, expenseBasis };
+// A basis-only reply can refine a report, but cannot supply a date,
+// employee, product or payment filter of its own.
+function basisReply(question) {
+  const text = question
+    .trim()
+    .toLowerCase()
+    .replace(/^(?:(?:and|but) )?(?:(?:what|how) about )?/, '')
+    .replace(/[?.!]+$/, '')
+    .replace(/\s+/g, ' ');
+  if (
+    /^(?:after|less|minus|after deducting|after subtracting) (?:all |the |our )?(?:costs and )?(?:operating |running |business )?(?:expenses|overheads)$/.test(
+      text
+    ) ||
+    /^(?:how much|what) (?:did (?:we|i)|do (?:we|i)) (?:actually )?(?:keep|take home)$/.test(text)
+  )
+    return 'profit';
+  if (
+    /^(?:before|excluding|without|before deducting|before subtracting) (?:all |the |our )?(?:operating |running |business )?(?:expenses|overheads)$/.test(
+      text
+    )
+  )
+    return 'gross_profit';
+  return null;
+}
+module.exports = { basisReply, incomeAfterCosts, earningsRatio, expenseBasis, tamilProfitBasis };

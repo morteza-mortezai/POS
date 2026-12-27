@@ -243,7 +243,19 @@ function createDesktopReportingWorker(
   };
 }
 function startDesktopReporting(db) {
-  if (process.env.GHAZAL_DESKTOP !== '1' || isMultiTenant()) return () => {};
+  const desktopRuntime = process.env.POSNIC_DESKTOP === '1' || process.env.GHAZAL_DESKTOP === '1';
+  if (!desktopRuntime || isMultiTenant()) return () => {};
+  // Electron embeds Express without api/server.js and its reporting migration.
+  // Build the same named indexes off the checkout path, never on a phone request.
+  if (process.env.POSNIC_BUSINESS_LOCAL_REPORTING === '1') {
+    void require('./business-cloud-reports')
+      .ensureCloudReportingIndexes(db)
+      .catch(() => {
+        process.emitWarning(
+          'Business sales indexes unavailable. Check local database indexes and restart.'
+        );
+      });
+  }
   const worker = createDesktopReportingWorker(db);
   const recovery = require('./business-decision-recovery').createDecisionRecovery(db);
   const timer = setInterval(() => {

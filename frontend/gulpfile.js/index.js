@@ -82,6 +82,14 @@ function copyRootPublicFiles() {
   ).pipe(dest(publicDir));
 }
 
+// The bundled editable CSS resolves ../img relative to public/style.
+function copyEditableImages() {
+  return src(
+    "static/style/plugins/bootstrap-xeditable/img/{clear.png,loading.gif}",
+    { encoding: false },
+  ).pipe(dest(`${publicDir}/img`));
+}
+
 function copyVendorScripts() {
   return src("static/script/vendor/**/*", {
     base: "static/script/vendor",
@@ -194,6 +202,7 @@ exports.default = function () {
     series(buildJs, fingerprintAssets, buildServiceWorker),
   );
   watch("static/script/vendor/**/*", copyVendorScripts);
+  watch("static/style/plugins/bootstrap-xeditable/img/*", copyEditableImages);
   watch(
     "pages_css_js_map.json",
     series(parallel(buildCss, buildJs), fingerprintAssets, buildServiceWorker),
@@ -451,6 +460,7 @@ const buildKeyboardSale = series(copyKeyboardSale, bundleKeyboardSale);
 exports.build = series(
   parallel(
     copyRootPublicFiles,
+    copyEditableImages,
     buildKeyboardSale,
     copyKeyboardPage,
     copyStatic,

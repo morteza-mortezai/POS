@@ -1,4 +1,5 @@
 'use strict';
+const { conversational, conversationalBody } = require('./ai-assist-request-prefix');
 
 // A snapshot can answer a question about current levels, never a transition
 // into low stock. Match the complete scope, including any trailing modifiers.
@@ -222,6 +223,16 @@ function quantityPattern(subject, { zeroStock, negativeStock, depletedStock }, t
 const tamilPresence = ' (?:உள்ள|இருக்கிற|இருக்கும்|இருக்குற|இருக்கற)';
 const quantityPatterns = [
   quantityPattern(
+    '(?:what|which) (?:items|products|skus) (?:have|with) ',
+    { zeroStock: '(?:exactly )?(?:zero|0) (?:stock|units)(?: left| on hand)?' },
+    '(?: right now| now| today)?'
+  ),
+  quantityPattern(
+    '(?:अभी |वर्तमान में )?',
+    { zeroStock: '(?:ठीक )?(?:शून्य|जीरो|0) (?:स्टॉक|स्टाक)' },
+    ' वाले (?:आइटम|उत्पाद|प्रोडक्ट्स) (?:कौन से हैं|दिखाओ|बताओ)'
+  ),
+  quantityPattern(
     '(?:(?:சருக்கு சரக்கா|ஒவ்வொன்றாக|பட்டியலாக) (?:சொல்லுங்க|காட்டுங்க),? )?' +
       '(?:இப்போதைக்கு |தற்போது |இப்போது |இப்போ )?(?:சரியாக )?(?:ஸ்டாக்|ஸ்டாக்கில்|ஸ்டாக்ல|ஹேண்ட்ல|கையிருப்பு|கையிருப்பில்|இருப்பில்) ',
     {
@@ -253,7 +264,8 @@ const quantityPatterns = [
   quantityPattern(
     '¿?qué (?:productos|artículos) ',
     {
-      zeroStock: 'tienen (?:(?:exactamente )?(?:cero|0) unidades en stock|stock cero)',
+      zeroStock:
+        'tienen (?:(?:exactamente )?(?:cero|0) (?:unidades en stock|existencias)|stock cero)',
       negativeStock: 'tienen (?:existencias negativas|stock negativo)',
       depletedStock: 'están (?:agotados|sin stock)',
     },
@@ -262,7 +274,8 @@ const quantityPatterns = [
   quantityPattern(
     'quais (?:produtos|itens) ',
     {
-      zeroStock: '(?:estão com|têm) estoque (?:zerado|zero)',
+      zeroStock:
+        '(?:estão com|têm) (?:estoque (?:zerado|zero)|(?:exatamente )?(?:zero|0) no estoque)',
       negativeStock: '(?:estão com|têm) estoque negativo',
       depletedStock: 'estão (?:sem estoque|esgotados)',
     },
@@ -283,7 +296,154 @@ const quantityPatterns = [
     depletedStock: 'sind (?:aktuell )?ausverkauft',
   }),
 ];
+// Count products, not units. Consume the whole stock condition before letting
+// either the catalog or the watchlist use a current-outlet report.
+function productCount(text) {
+  if (typeof text !== 'string') return;
+  const request = /^(?:how many|count(?: the)?|number of) (.+)$/.exec(text);
+  if (!request) return;
+  const body = request[1]
+    .replace(/ (?:right now|now|currently|today)$/, '')
+    .replace(/ (?:here|(?:at|in) this (?:outlet|branch|store))$/, '')
+    .replace(/ (?:do we have|are there)$/, '');
+  const match = /^(?:items|products|skus|goods) (.+)$/.exec(body);
+  const condition = match
+    ? match[1].replace(/^(?:(?:that|which) )?(?:are|have|with) (?:currently )?/, '')
+    : body.replace(/ (?:items|products|skus|goods)$/, '');
+  if (!match && condition === body) return;
+  if (
+    /^(?:low[ -](?:stock|inventory)|running low(?: on stock)?|running out of stock)$/.test(
+      condition
+    )
+  )
+    return { below: false };
+  if (/^(?:out[ -]of[ -]stock|sold[ -]out)$/.test(condition)) return { report: 'depletedStock' };
+  if (/^negative (?:stock|inventory|quantities)$/.test(condition))
+    return { report: 'negativeStock' };
+  if (/^(?:exactly )?(?:zero|0) (?:stock|inventory|units(?: left| on hand)?)$/.test(condition))
+    return { report: 'zeroStock' };
+  if (match) {
+    const comparison = 'which products are ' + condition;
+    if (exactLevels.some((pattern) => pattern.test(comparison)))
+      return { below: false, exact: true };
+    return englishLevel(comparison, comparison);
+  }
+}
+const countRequest = conversational(productCount, { report: true });
+// Relative requests identify a report, never a set of cached rows. Only the
+// immediately preceding answer in this user's outlet can supply the subject.
+function refinement(question) {
+  const text = conversationalBody(question).replace(/^(?:and|also) /, '');
+  if (
+    /^how (?:to|(?:do|can) (?:i|we)) (?:order more|restock|reorder)(?: (?:these|them|those|these items))?$/.test(
+      text
+    )
+  )
+    return { directions: true };
+  if (/^(?:yes|yes please|yes, please|sure|ok|okay)$/.test(text)) return { offer: true };
+  if (
+    /^(?:(?:which|what) ones(?: are they)?|show (?:me )?(?:them|those|the list)|list them|how many(?: are there)?)$/.test(
+      text
+    )
+  )
+    return { repeat: true, explicitList: /^(?:show|list) /.test(text) };
+  if (
+    /^(?:show me|show (?:me )?(?:the )?(?:items|products|list)|let me see(?: them)?|list them all)(?: please)?$/.test(
+      text
+    )
+  )
+    return { repeat: true, explicitList: true };
+  if (
+    /^(?:show (?:me )?)?(?:only |just )(?:the )?(?:(?:ones|items|products) (?:that |which )?(?:are )?)?(?:ran out|have run out|sold out|out of stock)$/.test(
+      text
+    )
+  )
+    return { count: { report: 'depletedStock' }, subset: true };
+  const condition = text.replace(/^(?:how many|which ones|what about) /, '');
+  if (condition === text && !/^(?:below|under|(?:exactly )?at|negative|zero|out of) /.test(text))
+    return;
+  const reference =
+    /^(?:are )?((?:at or )?(?:below|under)|(?:exactly |right )?at) (?:it|that|that level|that point)$/u.exec(
+      condition
+    );
+  const detail = reference
+    ? reference[1] + ' the reorder point'
+    : condition.replace(/^(?:are )?at (?:zero|0)$/, 'zero stock');
+  const count = productCount('how many products ' + detail);
+  if (count) return { count, thresholdReference: !!reference };
+}
+
+function restockDirections(request, previous, branch) {
+  if (!request?.directions || !previous) return false;
+  return (
+    (previous.intent === 'help' &&
+      ['low', 'zero', 'negative', 'depleted'].includes(previous.stock_guide)) ||
+    (previous.intent === 'low_stock' && previous.scope?.branch_id === branch) ||
+    (['out_of_stock', 'negative_stock', 'zero_stock'].includes(previous.intent) &&
+      previous.catalog_branch === branch)
+  );
+}
+
+function resolveRefinement(request, previous, branch) {
+  if (!previous || !request) return;
+  const { reportCapabilities } = require('./ai-assist-report-capabilities');
+  const low = reportCapabilities.lowStock.intent;
+  if (request.offer) {
+    if (previous.intent === 'clarification' && previous.low_stock_offer === branch)
+      return { intent: low, stockComparison: { below: false } };
+    return;
+  }
+  // The authenticated conversation store already scopes help turns to the
+  // signed-in user and outlet. Resolve a report afresh, never reuse its rows.
+  const guide = previous.intent === 'help' && previous.stock_guide === 'low';
+  // A guide is not a list. Only an explicit request can open one.
+  if (guide && !request.explicitList && !request.subset) return;
+  if (guide && request.repeat) return { intent: low, stockComparison: { below: false } };
+  const watchlist = previous.intent === low && previous.scope?.branch_id === branch;
+  const balance =
+    previous.catalog_branch === branch &&
+    ['zeroStock', 'negativeStock', 'depletedStock'].some(
+      (key) => reportCapabilities[key].intent === previous.intent
+    );
+  if (request.directions) return;
+  if (request.subset && !guide && !(watchlist && previous.link === '#/lowstockitems')) return;
+  if (!guide && !watchlist && !balance) return;
+  if (request.repeat) {
+    if (balance) return { intent: previous.intent };
+    const link = previous.link;
+    if (
+      !['#/lowstockitems', '#/lowstockitems/filter/at', '#/lowstockitems/filter/below'].includes(
+        link
+      )
+    )
+      return;
+    return {
+      intent: low,
+      stockComparison: { below: link.endsWith('/below'), exact: link.endsWith('/at') },
+    };
+  }
+  if (request.thresholdReference && !watchlist && !guide) return;
+  const count = request.count;
+  return count.report
+    ? { intent: reportCapabilities[count.report].intent }
+    : { intent: low, stockComparison: count };
+}
+
+function unresolvedCount(question) {
+  const text = conversationalBody(question);
+  return (
+    /\b(?:how many|count(?: the)?|number of) (?:items|products|goods|skus|(?:low|negative|zero|out[ -]of)[ -](?:stock|inventory) (?:items|products|goods|skus))\b/.test(
+      text
+    ) &&
+    /\b(?:low[ -](?:stock|inventory)|running low|running out of stock|out[ -]of[ -]stock|sold[ -]out|(?:negative|zero|0) (?:stock|inventory)|(?:reorder|restock) (?:point|level|threshold)s?)\b/.test(
+      text
+    ) &&
+    !countRequest(question)
+  );
+}
 function quantityReport(question) {
+  const count = countRequest(question);
+  if (count) return count.report;
   const text = conversationalBody(question);
   for (const pattern of quantityPatterns) {
     const match = pattern.exec(text);
@@ -304,7 +464,87 @@ const exactLevels = [
   /^¿?qué (?:productos|artículos) están exactamente en (?:su|el) (?:punto|nivel) de (?:reorden|reposición|pedido)(?: ahora)?$/u,
   /^quais (?:itens|produtos) estão exatamente no (?:nível|ponto) de reposição(?: agora)?$/u,
 ];
+// Minimum quantity may be followed by a comparison instead of preceded
+// by it. Require the entire phrase so filters never silently disappear.
+function minimumLevel(subject) {
+  const pt =
+    /^(?:(?:me )?(?:mostra|mostre|liste|diga) )?(?:quais|os) (?:itens|produtos)(?: estão| tão)?(?: com estoque)? (abaixo da|(?:exatamente )?na) quantidade mínima(?: de reposição)?( ou abaixo)?(?: agora| neste momento| atualmente)?$/u.exec(
+      subject
+    );
+  if (pt) {
+    if (pt[1] === 'abaixo da') return pt[2] ? undefined : { below: true };
+    if (pt[2]) return pt[1] === 'na' ? { below: false } : undefined;
+    return { below: false, exact: true };
+  }
+  const es =
+    /^(?:¿?qué|los) (?:productos|artículos)(?: que)? (?:están|andan|se encuentran)(?: ya)? (en (?:su|el)|(?:en o )?por debajo (?:de su|del)) (?:nivel|punto) mínimo de (?:reabasto|reabastecimiento|reposición)(?: ahora|,? pues)?$/u.exec(
+      subject
+    );
+  if (es)
+    return es[1].startsWith('en o ')
+      ? { below: false }
+      : es[1].startsWith('en ')
+        ? { below: false, exact: true }
+        : { below: true };
+}
+
+function comparisonChoice(question) {
+  // A negated level can mean a missing setting or a comparison. Ask
+  // before selecting any rows, including when a provider is unavailable.
+  const text = question
+    .normalize('NFC')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .replace(/\s*[?!.]+$/u, '');
+  if (
+    /^(?:இப்போ |இப்போது |தற்போது )?(?:ரீ-? ?ஆர்டர்|மறு ?ஆர்டர்) (?:லெவல்ல|லெவலில்|நிலையில்) (?:இல்லா|இல்லாத) (?:ஐட்டங்க|ஐட்டங்கள்|பொருட்கள்)(?: எல்லாம்)? (?:என்ன|எவை)$/u.test(
+      text
+    )
+  )
+    return {
+      mode: 'clarification',
+      answer:
+        'மறு ஆர்டர் அளவுக்குக் கீழே உள்ள பொருட்களா, அல்லது அந்த அளவிலும் அதற்குக் கீழேயும் உள்ள பொருட்களா?',
+      suggestions: ['மறு ஆர்டர் அளவுக்குக் கீழே', 'மறு ஆர்டர் அளவில் அல்லது கீழே'],
+    };
+}
+
+// Page lookup and live reporting share the same stock vocabulary. Only
+// match whole conditions so a product, outlet or exception stays in scope.
+function stockCondition(subject) {
+  const phrase = subject.replace(
+    /^(?:which |what |the )?(?:items|products|goods|skus) (?:on the list )?(?:that )?(?:are )?(?:currently )?/,
+    ''
+  );
+  if (phrase !== subject) {
+    const comparison =
+      /^(below|under|at or below|at or under|(?:exactly )?at) (?:(?:their|the) )?(?:minimum stock(?: levels?)?|(?:reorder|restock) (?:points?|levels?|thresholds?)|(?:stock )?alert (?:levels?|thresholds?))$/.exec(
+        phrase
+      );
+    if (comparison) {
+      if (comparison[1].endsWith('at')) return { below: false, exact: true };
+      return { below: !comparison[1].startsWith('at or ') };
+    }
+    if (
+      /^(?:running low(?: in stock)?|low on stock|need (?:reordering|restocking)|about to run out|(?:almost|nearly) (?:out of stock|sold out))$/.test(
+        phrase
+      )
+    )
+      return { below: false };
+  }
+  if (
+    /^(?:low inventory|stock (?:is )?running low|what (?:is |s )?(?:nearly|almost) (?:finished|sold out|out of stock)|(?:reorder|restock) list|what needs (?:reordering|restocking))$/.test(
+      subject
+    )
+  )
+    return { below: false };
+}
+
 function snapshot(question) {
+  if (/^what(?:['’]s| is) (?:running )?low(?: on stock)?[?!.]*$/i.test(question.trim()))
+    return { below: false };
+  const count = countRequest(question);
+  if (count) return count.report ? undefined : count;
   const text = question
     .normalize('NFC')
     .toLowerCase()
@@ -312,12 +552,24 @@ function snapshot(question) {
     .trim()
     .replace(/[.!?]+$/u, '')
     .replace(/\s+/gu, ' ')
-    .trim();
-  const hindi =
-    /^(?:अभी )?जिन (?:उत्पादों|आइटम्स|वस्तुओं) का स्टॉक रीऑर्डर (?:लेवल|पॉइंट) (पर या उससे नीचे|से नीचे|से कम) है,? उनकी (?:लिस्ट|सूची) (?:दो|दें|दिखाओ)$/u.exec(
+    .trim()
+    .replace(/री[- ]ऑर्डर/gu, 'रीऑर्डर');
+  const tamil =
+    /^(?:மறு ?ஆர்டர்|ரீ-? ?ஆர்டர்) (அளவுக்குக் கீழே|அளவில் அல்லது கீழே)(?: உள்ள பொருட்கள்)?$/u.exec(
       text
     );
-  if (hindi) return { below: !hindi[1].includes('या') };
+  if (tamil) return { below: tamil[1] === 'அளவுக்குக் கீழே' };
+  const reorder =
+    /^(?:अभी |वर्तमान में )?(?:अपने )?(?:नए आदेश के थ्रेशहोल्ड|रीऑर्डर (?:लेवल|पॉइंट)) (पर या उससे नीचे|पर या उसके नीचे|से नीचे|से कम) वाले (?:उत्पाद|आइटम|प्रोडक्ट्स) (?:कौन से हैं|दिखाओ|बताओ)$/u.exec(
+      text
+    );
+  if (reorder) return { below: !reorder[1].includes('या') };
+  const hindi =
+    /^(?:अभी )?जिन (?:सामान|उत्पादों|आइटम्स|वस्तुओं|चीजों) (?:का|के) स्टॉक (?:कम हो रहे हैं और )?(?:रीऑर्डर (?:लेवल|पॉइंट)|दोबारा मंगाने की सीमा) (पर या (?:उससे )?नीचे|पर|से नीचे|से कम) (?:है|हैं),? उनकी (?:लिस्ट|सूची) (?:दो|दें|दिखाओ|दिखा दो|बताओ)$/u.exec(
+      text
+    );
+  if (hindi)
+    return hindi[1] === 'पर' ? { below: false, exact: true } : { below: !hindi[1].includes('या') };
   const dates = text.match(day) || [];
   if (dates.length > 1) return;
   const subject = text
@@ -327,10 +579,18 @@ function snapshot(question) {
     .trim()
     .replace(opening, '')
     .replace(closing, '');
+  const minimum = minimumLevel(subject) || stockCondition(subject.replace(listRequest, ''));
+  if (minimum) return minimum;
   for (const parse of comparisons) {
     const resolved = parse(subject);
     if (resolved) return resolved;
   }
+  if (
+    /^(?:what|which) (?:products|items|goods|skus) are (?:running low|running out of stock)$/.test(
+      subject
+    )
+  )
+    return { below: false };
   const requested = subject.replace(listRequest, '');
   if (exactLevels.some((pattern) => pattern.test(requested))) return { below: false, exact: true };
   const level = englishLevel(subject, requested) || restatedLevel(requested);
@@ -352,16 +612,26 @@ function snapshot(question) {
 }
 // The controller must resolve the same comparison as report routing,
 // including requests with a polite introduction.
-const { conversational, conversationalBody } = require('./ai-assist-request-prefix');
 const resolve = conversational(snapshot, { report: true });
 // If a scoped threshold could not be parsed, a generic watchlist would
 // silently drop filters or include products exactly at the reorder point.
 function unresolvedThreshold(question) {
   const text = question.normalize('NFC').toLowerCase();
   return (
-    /(?:reorder|restock) (?:point|level|threshold)|minimum stock level|réapprovisionnement|(?:nível|ponto) de reposição|meldebestand|mindestbestand|bestellpunkt|nachbestellgrenze|nachbestellmenge|nachbestelllevel|(?:punto|nivel) de (?:reorden|reposición|pedido)|nivel mínimo de reabastecimiento|रीऑर्डर|மீண்டும் ஆர்டர்|மறு ?ஆர்டர்|ரீ-? ?ஆர்டர்/u.test(
+    /(?:reorder|restock) (?:point|level|threshold)|minimum stock level|réapprovisionnement|(?:nível|ponto) de reposição|meldebestand|mindestbestand|bestellpunkt|nachbestellgrenze|nachbestellmenge|nachbestelllevel|(?:punto|nivel) de (?:reorden|reposición|pedido)|(?:nivel|punto) mínimo de (?:reabasto|reabastecimiento|reposición)|quantidade mínima|री[- ]?ऑर्डर|दोबारा मंगाने की सीमा|மீண்டும் ஆர்டர்|மறு ?ஆர்டர்|ரீ-? ?ஆர்டர்/u.test(
       text
     ) && !resolve(question)
   );
 }
-module.exports = { quantityReport, zeroNow, snapshot: resolve, unresolvedThreshold };
+module.exports = {
+  stockCondition,
+  comparisonChoice,
+  refinement,
+  resolveRefinement,
+  restockDirections,
+  unresolvedCount,
+  quantityReport,
+  zeroNow,
+  snapshot: resolve,
+  unresolvedThreshold,
+};

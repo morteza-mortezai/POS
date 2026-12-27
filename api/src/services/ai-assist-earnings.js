@@ -121,7 +121,17 @@ async function checkExport(req, res) {
   return res.json({ type: 'success', data: { rows, check } });
 }
 
-async function read(req, model, intent, period, current, previous, explain = false) {
+async function read(
+  req,
+  model,
+  intent,
+  period,
+  current,
+  previous,
+  explain = false,
+  daily = null,
+  includeSales = null
+) {
   if (!permitted(req.user, intent, false))
     return assistant.answerOverview('profit', { financials: false }, period);
   const { branchId, licenseId } = req.tenantContext;
@@ -153,18 +163,22 @@ async function read(req, model, intent, period, current, previous, explain = fal
       });
       if (!gross && (row.damage_unverified || prior.damage_unverified))
         return unavailable(
-          'Net profit unavailable. Verify the original cost and posting status of damaged returns.'
+          daily?.damage ||
+            'Net profit unavailable. Verify the original cost and posting status of damaged returns.'
         );
       if (row.invalid || prior.invalid || prior.currency.currencyDigits !== digits)
         return unavailable(
-          'Check recorded amounts, taxes and currency precision before using earnings.'
+          daily?.invalid ||
+            'Check recorded amounts, taxes and currency precision before using earnings.'
         );
       const missing = row.cost_missing_sales + prior.cost_missing_sales;
       if (missing)
         return unavailable(
-          'Profit unavailable because purchase cost is missing or invalid on ' +
-            missing +
-            (missing === 1 ? ' sale.' : ' sales.')
+          daily
+            ? daily.missingCost(missing)
+            : 'Profit unavailable because purchase cost is missing or invalid on ' +
+                missing +
+                (missing === 1 ? ' sale.' : ' sales.')
         );
       const prefix = code ? code + ' · ' : '';
       const fmt = (v) => v.toFixed(digits);
@@ -255,6 +269,7 @@ async function read(req, model, intent, period, current, previous, explain = fal
                   : ' Cash Book expenses excluded by the outlet setting.'),
           },
         };
+        if (daily && gross) daily.profit(report, code, value);
       } else {
         report = assistant.answerOverview(intent, overview(row), period, currency);
         if (intent !== 'profit') report.answer = prefix + report.answer;
@@ -294,6 +309,57 @@ async function read(req, model, intent, period, current, previous, explain = fal
           fmt(row.damage_loss) +
           ' at original cost. They create no additional cash payment.';
       }
+      if (daily && intent === 'profit' && !previous && report.presentation)
+        daily.netProfit(
+          report,
+          code,
+          fmt(row.net_profit),
+          include,
+          row.tax && fmt(row.tax),
+          row.damage_loss && fmt(row.damage_loss)
+        );
+      if (
+        includeSales &&
+        !previous &&
+        ['gross_profit', 'profit'].includes(intent) &&
+        report.presentation
+      ) {
+        // Both figures come from one currency group and the same receipt snapshot.
+        const money = require('../utils/currency');
+        const paid = money.fromMinor(
+          money.toMinor(String(row.revenue), currency) + money.toMinor(String(row.tax), currency),
+          currency
+        );
+        const [salesLabel, profitLabel, when] =
+          includeSales === 'es'
+            ? ['Ventas', 'Ganancia bruta', period === 'today' ? 'Hoy' : 'Ayer']
+            : includeSales === 'pt'
+              ? ['Vendas', 'Lucro bruto', period === 'today' ? 'Hoje' : 'Ontem']
+              : [
+                  'Recorded sales',
+                  gross ? 'Gross profit' : 'Net profit',
+                  ['week', 'month', 'year'].includes(period)
+                    ? 'this ' + period
+                    : period.replace(/_/g, ' '),
+                ];
+        const amount = fmt(paid);
+        const unit = code ? code + ' ' : '';
+        report.answer =
+          when[0].toUpperCase() +
+          when.slice(1) +
+          ' · ' +
+          salesLabel +
+          ' ' +
+          unit +
+          amount +
+          '\n' +
+          profitLabel +
+          ' ' +
+          unit +
+          fmt(gross ? row.gross_profit : row.net_profit);
+        report.metrics.unshift({ label: salesLabel, value: amount });
+        report.presentation.rows.unshift([salesLabel, amount]);
+      }
       for (const view of report.presentations || [report.presentation])
         if (view) {
           view.currencyDigits = digits;
@@ -320,7 +386,66 @@ async function read(req, model, intent, period, current, previous, explain = fal
         check: fingerprint(branchId, current, gross, rows),
       };
   }
+  if (
+    includeSales &&
+    !previous &&
+    ['gross_profit', 'profit'].includes(intent) &&
+    result.metrics?.length
+  )
+    result.paired_sales = true;
   result.includes_cash_book = include;
   return result;
 }
-module.exports = { intents, read, checkExport, permitted };
+function refineBasis(intent, previous, branch) {
+  const scope = previous?.scope;
+  const list = previous?.intent === 'recent_sales';
+  const sales = list || ['sales', 'recorded_total'].includes(previous?.intent);
+  if (!sales && !['profit', 'gross_profit'].includes(previous?.intent)) return null;
+  const period = previous.period;
+  if (
+    !scope?.branch_id ||
+    scope.branch_id !== branch ||
+    !scope.from ||
+    !scope.to ||
+    ![
+      'today',
+      'yesterday',
+      'week',
+      'month',
+      'year',
+      'last_week',
+      'last_month',
+      'last_year',
+    ].includes(period) ||
+    previous.sales_hours ||
+    scope.tender ||
+    scope.measure ||
+    (sales &&
+      (!previous.sales_export ||
+        previous.sales_export.tender ||
+        (list
+          ? !previous.recent_sales?.periodList ||
+            previous.recent_sales.single ||
+            previous.customer_id ||
+            previous.recent_sales.outstanding ||
+            scope.invoice_selector ||
+            previous.receipt_context ||
+            !previous.recent_sales.day
+          : scope.period_label !== period)))
+  ) {
+    const metric = intent === 'profit' ? 'net profit' : 'gross profit';
+    return {
+      clarification:
+        'I can’t apply those filters to ' + metric + '. Choose a full outlet report instead.',
+      suggestions: ['today', 'yesterday'].map((day) => 'Show ' + metric + ' ' + day),
+    };
+  }
+  return {
+    intent,
+    period,
+    receiptBranch: branch,
+    expenseRefinement: true,
+    ...(previous.paired_sales ? { includeSales: 'en' } : {}),
+  };
+}
+module.exports = { refineBasis, intents, read, checkExport, permitted };

@@ -1,4 +1,5 @@
 'use strict';
+const { randomUUID } = require('crypto');
 const { ObjectId } = require('mongodb');
 const digital = require('./mobile-digital-refunds');
 const mobile = require('./mobile-pos');
@@ -69,13 +70,26 @@ async function preview(req) {
     fail('Check the original receipt at the till.', 409);
   if (req.body.count !== (sale.items_return || []).length)
     fail('Refresh the receipt and check previous returns.', 409);
-  const byKey = new Map(sale.items.map((line) => [orderLine.key(line), line]));
+  const quickLine = require('../utils/mobile-quick-line');
+  const remaining = quickLine.identify(journal, sale.items);
+  const byKey = new Map(remaining.map((line) => [orderLine.key(line), line]));
   if (byKey.size !== sale.items.length) fail('Resolve ambiguous items at the till.', 409);
+  const quickKeys = new Set(
+    quickLine.receiptKeys(
+      journal,
+      (entry.lines || entry.sale.cart.lines).filter((line) => !line.itemId),
+      remaining
+    )
+  );
   const lines = selection.map((input) => {
     const line = byKey.get(input?.key);
     if (
       !line ||
-      !line.item_id ||
+      (!line.item_id &&
+        (line.item_status !== 'instant' ||
+          input.damaged ||
+          !quickKeys.has(line.line_id) ||
+          input.key !== line.line_id)) ||
       !Number.isInteger(line.item_quantity) ||
       !Number.isSafeInteger(input.quantity) ||
       input.quantity <= 0 ||
@@ -150,6 +164,7 @@ async function preview(req) {
     items: lines.map((l) => ({
       name: l.item_name,
       quantity: l.item_quantity,
+      ...(!l.item_id ? { quickSale: true } : {}),
       damaged: l.refund_condition === 'damaged',
     })),
   };
@@ -224,11 +239,15 @@ async function confirm(req, deps = {}) {
         amount: row.amount,
       })
     : null;
+  // Persist once, in the same claim that prevents another submitter from
+  // starting the return. Recovery and exchange completion reuse this key.
+  if (row.transfer?.digital) row.refundKey = randomUUID();
   const claimed = await db.updateOne(
     { ...identity, state: 'ready', expires: { $gt: new Date() } },
     {
       $set: {
         state: 'processing',
+        ...(row.refundKey ? { refundKey: row.refundKey } : {}),
         ...(row.transfer || row.replacement
           ? {
               recovery: {

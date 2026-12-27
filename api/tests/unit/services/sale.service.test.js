@@ -24,6 +24,7 @@ jest.mock('../../../src/repositories/customer.repository', () =>
 const mockRegisterRepositoryInstance = {
   reserveCheckout: jest.fn(),
   checkParkedAttempt: jest.fn(),
+  beginParkedCheckout: jest.fn(),
   addSaleRegisterEntry: jest.fn(),
   updateSaleRegisterEntry: jest.fn(),
   validateSessionOwner: jest.fn(),
@@ -168,6 +169,13 @@ describe('SalesService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // Use a known outlet without Captain or tills unless the case configures them.
+    branchesRepository.findById.mockResolvedValue({
+      _id: BRANCH_ID,
+      license: LICENSE_ID,
+      module_captain_enable: false,
+      register: [],
+    });
     kotNotifications = [];
     onKotReady = (event) => kotNotifications.push(event);
     process.on(KOT_EVENT, onKotReady);
@@ -1789,6 +1797,43 @@ describe('SalesService', () => {
       expect(mockRegisterRepositoryInstance.validateSessionOwner).not.toHaveBeenCalled();
       expect(mockRegisterRepositoryInstance.reserveCheckout).not.toHaveBeenCalled();
     });
+    test.each([
+      ['Add', true],
+      ['Add', false],
+      ['Hold', true],
+      ['Hold', false],
+    ])(
+      'managed counter %s requires an assigned register (registers enabled: %s)',
+      async (operation, enabled) => {
+        const previous = process.env.POSNIC_MANAGED_PROFILE;
+        process.env.POSNIC_MANAGED_PROFILE = 'training';
+        try {
+          const result = await salesService.processSale(
+            makeSaleData({ register_id: enabled ? '' : 'reg001', quick_sale: operation === 'Add' }),
+            '',
+            operation,
+            makeContext({
+              counterCheckout: true,
+              quickSaleAllowed: true,
+              branchSettings: {
+                cash_register_enable: enabled,
+                register: [{ register_id: 'reg001' }],
+              },
+            })
+          );
+          expect(result).toMatchObject({
+            status: false,
+            message: expect.stringContaining('assigned register'),
+          });
+          expect(mockRegisterRepositoryInstance.reserveCheckout).not.toHaveBeenCalled();
+          expect(salesRepository.create).not.toHaveBeenCalled();
+        } finally {
+          if (previous === undefined) delete process.env.POSNIC_MANAGED_PROFILE;
+          else process.env.POSNIC_MANAGED_PROFILE = previous;
+        }
+      }
+    );
+
     test('skips register update when register_id not provided', async () => {
       await salesService.processSale(
         makeSaleData({ register_id: undefined }),
@@ -2508,6 +2553,52 @@ describe('SalesService', () => {
       }
     );
 
+    test.each(['Hold', 'KOT', 'Add', 'Edit'])(
+      'unpaid %s reserves the receiving register before payment',
+      async (sale_process) => {
+        const source = '64f8f2f4c2b9c0a1e4b66666',
+          target = '64f8f2f4c2b9c0a1e4b77777';
+        const doc = {
+          _id: SALE_ID,
+          items: [],
+          changes: [],
+          set: jest.fn(),
+          sales_id: 'SALE-7',
+          sale_process,
+          payment_status: 'Unpaid',
+          cashregister_id: source,
+        };
+        salesRepository.getById.mockResolvedValue(doc);
+        BaseModel.getDb.mockResolvedValue({
+          collection: () => ({ findOne: async () => makeItemDoc({ track_inventory: false }) }),
+        });
+        const finish = jest.fn();
+        const reserve = mockRegisterRepositoryInstance.beginParkedCheckout;
+        reserve.mockResolvedValue({ attempt: 'attempt', finish });
+        const result = await salesService.processSale(
+          makeSaleData({ register_id: target }),
+          SALE_ID,
+          'Edit',
+          makeContext()
+        );
+        expect(result.status).toBe(true);
+        expect(reserve).toHaveBeenCalledWith(
+          expect.objectContaining({
+            registerId: target,
+            sourceRegisterId: source,
+            sourceProcess: sale_process,
+            entry: expect.objectContaining({ register_amount: 200, register_paymentmode: 'Cash' }),
+          })
+        );
+        expect(reserve.mock.invocationCallOrder[0]).toBeLessThan(
+          salesRepository.save.mock.invocationCallOrder[0]
+        );
+        expect(finish.mock.invocationCallOrder[0]).toBeGreaterThan(
+          salesRepository.save.mock.invocationCallOrder[0]
+        );
+        expect(mockRegisterRepositoryInstance.updateSaleRegisterEntry).not.toHaveBeenCalled();
+      }
+    );
     test('updates register entry for edit mode', async () => {
       const fakeSaleDoc = { items: [], changes: [], set: jest.fn(), sales_id: 'INV000001' };
       salesRepository.getById.mockResolvedValue(fakeSaleDoc);

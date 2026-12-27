@@ -566,10 +566,12 @@ class SettingModel extends BaseModel {
         { projection: { theme_settings: 1 } }
       );
 
-      if (setting && setting.theme_settings) {
+      // A branch can exist before anyone chooses a theme. Null tells the UI
+      // to use shipped defaults without persisting them as a preference.
+      if (setting) {
         return {
           status: true,
-          data: { theme_settings: setting.theme_settings },
+          data: { theme_settings: setting.theme_settings ?? null },
           message: 'Theme settings retrieved',
         };
       }
@@ -1043,6 +1045,7 @@ class SettingModel extends BaseModel {
       }
 
       const country_state = {
+        checkout_currency_digits: require('../utils/currency').policy(updateData).currencyDigits,
         ...numberFormat,
         country: data.setting_country || '',
         state: data.setting_state || '',
@@ -1892,6 +1895,8 @@ class SettingModel extends BaseModel {
         'sales_exact_numeric_codes',
         'sales_ask_quantity',
         'sales_save_quick_items',
+        'quick_sale_name',
+        'quick_sale_method',
       ]) {
         if (data[key] !== undefined) salesPreferences[key] = data[key];
       }
@@ -4737,9 +4742,8 @@ class SettingModel extends BaseModel {
         };
       }
 
-      // Set expiry date (10 minutes from now) - matching PHP
-      const expireDate = new Date(Date.now() + 10 * 60 * 1000);
-      await usersCollection.updateOne({ _id: user._id }, { $set: { expire_date: expireDate } });
+      const recovery = require('../utils/password-recovery');
+      const challenge = recovery.issue(user);
 
       /*
        * The link goes to THIS shop, not to a hardcoded address.
@@ -4756,7 +4760,7 @@ class SettingModel extends BaseModel {
        * exactly what password-reset poisoning targets.
        */
       const basePath = publicPageUrl(req, 'forgotpassword.html', {
-        forgotpassword_Id: user.userkey,
+        forgotpassword_Id: challenge.token,
       });
 
       if (!basePath) {
@@ -4809,6 +4813,11 @@ class SettingModel extends BaseModel {
           email: process.env.BREVO_SENDER_EMAIL || 'info@posnic.com',
         };
 
+        const stored = await usersCollection.updateOne(recovery.account(user), {
+          $set: { passwordRecovery: challenge.record },
+          $unset: { expire_date: '' },
+        });
+        if (stored.matchedCount !== 1) throw new Error('Account changed');
         await apiInstance.sendTransacEmail(sendSmtpEmail);
 
         return {
@@ -4817,9 +4826,8 @@ class SettingModel extends BaseModel {
           message:
             'If an account uses this email address, we will send a password reset link. Check your inbox and spam folder.',
         };
-      } catch (emailError) {
-        console.error('Error sending email via Brevo:', emailError);
-        console.error('Brevo error details:', emailError.response?.body || emailError.message);
+      } catch {
+        console.error('Recovery email delivery was not confirmed.');
 
         // Still return success to not reveal if email exists (security best practice)
         // This matches PHP behavior

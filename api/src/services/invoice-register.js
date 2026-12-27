@@ -1,5 +1,6 @@
 'use strict';
 
+const { localRegister } = require('../utils/register-authority');
 const { ObjectId } = require('mongodb');
 const { snapshot, toMinor, fromMinor } = require('../utils/currency');
 const { tender } = require('../helpers/register-tally');
@@ -46,6 +47,7 @@ async function target(db, context, payment) {
     license,
     current_user_id: new ObjectId(String(context.userId)),
     lock_device_id: context.deviceId,
+    ...localRegister,
     register_status: 'Opened',
   };
   const row = await db.collection('cashregister').findOne(query, {
@@ -84,9 +86,10 @@ async function reserve(db, context, payment, sale, invoice, entry) {
     device: query.lock_device_id,
     method,
   };
-  const result = await db
-    .collection('cashregister')
-    .updateOne(query, { $push: { invoice_payment_locks: lock } });
+  const result = await db.collection('cashregister').updateOne(query, {
+    $currentDate: { updated_date: true },
+    $push: { invoice_payment_locks: lock },
+  });
   if (!result.matchedCount) changed();
   entry.register_id = query._id;
   return lock;
@@ -96,8 +99,13 @@ async function finish(collection, session, attempt, receipt) {
   const update = { $pull: { invoice_payment_locks: { attempt } } };
   if (receipt) update.$push = { invoice_collections: receipt };
   const result = await collection.updateOne(
-    { ...session, register_status: 'Opened', 'invoice_payment_locks.attempt': attempt },
-    update
+    {
+      ...session,
+      ...localRegister,
+      register_status: 'Opened',
+      'invoice_payment_locks.attempt': attempt,
+    },
+    { ...update, $currentDate: { updated_date: true } }
   );
   if (
     receipt &&

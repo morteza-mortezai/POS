@@ -306,6 +306,7 @@ async function catalogue(req) {
       { itemid: { $regex: escaped, $options: 'i' } },
       { name: { $regex: escaped, $options: 'i' } },
       ...(kind === 'categories' ? [{ category_name: { $regex: escaped, $options: 'i' } }] : []),
+      ...(kind === 'suppliers' ? [{ supplier_name: { $regex: escaped, $options: 'i' } }] : []),
       ...(kind === 'items' ? [{ stock_locations: { $regex: escaped, $options: 'i' } }] : []),
       { barcode_id: q },
       { barcodes: q },
@@ -356,7 +357,7 @@ async function history(req) {
   const itemId = oid(req.params?.id);
   const product = await req.db.collection('items').findOne({ _id: itemId, ...wall(c) });
   if (!product) mobile.fail('Item not found in this branch.', 404);
-  const filter = { ...wall(c), view_item_id: itemId };
+  const filter = { ...wall(c), view_item_id: itemId, is_deleted: { $ne: true } };
   if (req.query?.before) {
     const [date, id] = String(req.query.before).split('|');
     const at = new Date(date);
@@ -369,13 +370,22 @@ async function history(req) {
     .sort({ created_date: -1, _id: -1 })
     .limit(51)
     .toArray();
-  const page = rows.slice(0, 50);
+  const original = rows.slice(0, 50);
+  const page = await require('./stock-movement-labels')(req, original);
+  const canReadSales = mobile.allowed(req.user, 'sales', 'read');
   return {
-    rows: page.map((r) => ({
+    rows: page.map((r, index) => ({
       id: String(r._id),
       at: r.created_date || r.date || null,
       reason: String(r.process || ''),
-      note: String(r.note || ''),
+      note: String(
+        r.note ||
+          (canReadSales && r.process === 'Add Sale' && r.reference) ||
+          (r.process === 'Return Sale' &&
+            r.reference !== original[index].reference &&
+            r.reference) ||
+          ''
+      ),
       opening: String(r.opening_balance ?? ''),
       closing: String(r.closing_balance ?? ''),
       quantity: String(r.count ?? ''),

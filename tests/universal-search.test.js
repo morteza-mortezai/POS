@@ -50,14 +50,51 @@ test('header search resolves action wording, settings and role changes through t
     input.dispatchEvent(new w.Event('input'));
     return [...d.querySelectorAll('#cmdk-list [role=option]')];
   }
+  const registerMatches = () => matches('till drawer').filter(row => row.textContent.includes('Cash Register'));
+  w.PosnicPro.userACL.sales.read = true;
+  let cashRegister = false;
+  w.PosnicPro.registers = {canShowPane: () => cashRegister};
+  assert.equal(registerMatches().length, 0);
+  w.PosnicPro.palette.close();
+  cashRegister = true;
+  assert.equal(registerMatches().length, 1);
+  w.PosnicPro.palette.close();
+  delete w.PosnicPro.userACL.sales.read;
+  d.getElementById('manage_li_cashregister').hidden = true;
+  assert.equal(registerMatches().length, 0);
+  w.PosnicPro.palette.close();
+  d.getElementById('manage_li_cashregister').hidden = false;
+  delete w.PosnicPro.registers;
   const display = () => matches('second screen').find(row => row.textContent.includes('Customer Display'));
   const previousOpen = w.open;
   let opened;
   w.open = url => { opened = url; };
+  const catalog = () => matches('catalogue').find(row => row.textContent.includes('Catalog Display'));
+  w.PosnicPro.userACL.plan = {read: false};
+  assert.equal(catalog(), undefined);
+  w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.plan.read = true;
+  catalog().click();
+  assert.equal(opened, 'customersearch.html');
+  w.PosnicPro.userACL.plan.read = false;
+  assert.equal(catalog(), undefined);
+  w.PosnicPro.palette.close();
   w.BroadcastChannel = class {};
   assert.equal(display(), undefined);
   w.PosnicPro.palette.close();
   d.documentElement.dataset.receiptDemo = 'true';
+  const returns = () => matches('cash refund').find(row => row.textContent.includes('Return items'));
+  w.PosnicPro.posCan = action => action === 'refund';
+  assert.equal(returns(), undefined);
+  w.PosnicPro.palette.close();
+  w.PosnicPro.userACL.sales.read = true;
+  returns().click();
+  assert.equal(opened, 'keyboard-sale.html#return');
+  w.PosnicPro.posCan = () => false;
+  assert.equal(returns(), undefined);
+  w.PosnicPro.palette.close();
+  delete w.PosnicPro.posCan;
+  delete w.PosnicPro.userACL.sales.read;
   display().click();
   assert.equal(opened, 'keyboard-sale.html#customer-display');
   w.PosnicPro.userACL.sales.write = false;
@@ -207,4 +244,23 @@ test('Cash Book actions use the visible recording page and never fall back to th
     w.document.querySelector('nav a').hidden=true;
     assert.deepEqual(links(),['#/paymentreport']);
   } finally {dom.window.close();}
+});
+
+test('Assist keeps matching menu and settings labels separate on permission changes',()=>{
+  const dom=new JSDOM('<nav class="vertical-menu"><a href="#/invoices" data-module="sales" data-access="read||write">Invoices</a><a href="#/settings/invoices" data-module="branch" data-access="write">Invoices</a></nav>',{runScripts:'outside-only',url:'https://shop.example/dashboard.html'});
+  try {
+    const w=dom.window;
+    w.PosnicPro={authority:{installationOwner:()=>false},userACL:{sales:{read:true},branch:{write:true}},local:{get:()=>null}};
+    w.eval(fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/core/command-palette.js'),'utf8'));
+    const answer=w.document.createElement('div');
+    const text='Open Invoices from the POS menu.\nOpen Settings → Invoices.';
+    for(const [sales,settings,urls] of [[true,true,['#/invoices','#/settings/invoices']],[true,false,['#/invoices']],[false,true,['#/settings/invoices']],[false,false,[]]]){
+      w.PosnicPro.userACL.sales.read=sales;
+      w.PosnicPro.userACL.branch.write=settings;
+      answer.textContent=text;
+      w.PosnicPro.palette.linkPageMentions(answer);
+      assert.equal(answer.textContent,text);
+      assert.deepEqual([...answer.querySelectorAll('a')].map(a=>a.hash),urls);
+    }
+  }finally{dom.window.close();}
 });

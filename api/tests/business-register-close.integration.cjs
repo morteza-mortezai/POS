@@ -69,20 +69,209 @@ async function fixture() {
   assert.equal(opened.status, true);
   return { repository, context, branchId, sessionId: opened.data, user };
 }
+for (const source of ['remote', 'synthetic-device']) {
+  test('an imported open register is not a local checkout session: ' + source, async () => {
+    const f = await fixture();
+    const shifts = db.collection('cashregister');
+    const key = { _id: new ObjectId(f.sessionId) };
+    const meta = { src: source, at: new Date() };
+    await shifts.updateOne(key, { $set: { _syncMeta: meta } });
+    const original = await shifts.findOne(key);
+    const repo = f.repository;
+    const id = String(f.sessionId);
+    const device = { lock_device_id: 'till-a' };
+    assert.equal((await repo.validateSessionOwner(id, f.user._id, 'till-a')).status, false);
+    for (const lock_device_id of ['till-a', 'till-b']) {
+      const resume = await repo.registeraddInsert({
+        register_Id: String(original.register_id),
+        lock_device_id,
+        resume_session_id: id,
+      });
+      assert.equal(resume.statusCode, 409);
+    }
+    assert.equal(
+      (await repo.registerPaymentNoteModel({ ...device, id, note: 'Test' })).status,
+      false
+    );
+    assert.equal(
+      (
+        await repo.registerDenomsubmitModel({
+          ...device,
+          register_id: id,
+          denomination_values: [{ cash: '100', value: '1', amount: '100' }],
+        })
+      ).status,
+      false
+    );
+    assert.equal((await repo.deleteCashDenominationModel({ ...device, id })).status, false);
+    assert.equal(
+      (
+        await repo.registerCountedAmount({
+          ...device,
+          register_row_Id: id,
+          payment_Type: 'Cash',
+          countedAmount: 100,
+        })
+      ).status,
+      false
+    );
+    repo.model.user.usertype = 'owner';
+    const close = await repo.registercloseUpdate({
+      cash_register_id: id,
+      lock_device_id: 'till-b',
+      closing_reason: 'Test override',
+    });
+    assert.equal(close.statusCode, 409);
+    assert.deepEqual(await shifts.findOne(key), original);
+    assert.equal(await shifts.countDocuments({ register_id: original.register_id }), 1);
+  });
+}
+test('the issuing API still permits the same cashier to move browsers', async () => {
+  const f = await fixture();
+  const row = await db.collection('cashregister').findOne({ _id: new ObjectId(f.sessionId) });
+  const result = await f.repository.registeraddInsert({
+    register_Id: String(row.register_id),
+    lock_device_id: 'till-b',
+    resume_session_id: String(f.sessionId),
+  });
+  assert.equal(result.transferred, true);
+  assert.equal(
+    (await f.repository.validateSessionOwner(f.sessionId, f.user._id, 'till-a')).status,
+    false
+  );
+  assert.equal(
+    (await f.repository.validateSessionOwner(f.sessionId, f.user._id, 'till-b')).status,
+    true
+  );
+});
+test('a worksheet change and the eventual close advance the branch sync cursor', async () => {
+  const f = await fixture();
+  const shifts = db.collection('cashregister');
+  const key = { _id: new ObjectId(f.sessionId) };
+  const device = { lock_device_id: 'till-a' };
+  const before = new Date('2024-01-01T00:00:00Z');
+  const syncable = () => shifts.findOne({ ...key, updated_date: { $gt: before } });
+  const reset = () => shifts.updateOne(key, { $set: { updated_date: before } });
+  await reset();
+  const saved = await f.repository.registerDenomsubmitModel({
+    ...device,
+    register_id: f.sessionId,
+    denomination_values: [{ cash: '10', value: '10', amount: '100' }],
+  });
+  assert.equal(saved.status, true);
+  assert.ok(await syncable(), 'worksheet save missing after checkpoint');
+  await reset();
+  const remove = (lock_device_id) =>
+    f.repository.deleteCashDenominationModel({ id: f.sessionId, lock_device_id });
+  assert.equal((await remove('wrong-till')).status, false);
+  assert.equal(await syncable(), null);
+  assert.equal((await remove('till-a')).status, true);
+  assert.deepEqual((await syncable())?.cashDenomDetail, []);
+  await reset();
+  const note = await f.repository.registerPaymentNoteModel({
+    ...device,
+    id: f.sessionId,
+    note: 'Synthetic count',
+  });
+  assert.equal(note.status, true);
+  assert.equal((await syncable())?.payment_note, 'Synthetic count');
+  for (const countedAmount of [90, 100]) {
+    await reset();
+    const result = await f.repository.registerCountedAmount({
+      ...device,
+      register_row_Id: f.sessionId,
+      payment_Type: 'Cash',
+      countedAmount,
+    });
+    assert.equal(result.status, true);
+    assert.equal((await syncable())?.countedAmount[0].value, countedAmount);
+  }
+  await reset();
+  const closed = await f.repository.registercloseUpdate({
+    ...device,
+    cash_register_id: f.sessionId,
+  });
+  assert.equal(closed.status, true);
+  assert.equal((await syncable())?.register_status, closed.data.register_status);
+});
+test('a register keeps one complete worksheet across retries and rejects stale till writes', async () => {
+  const f = await fixture();
+  const sheet = (count, extra = {}) => ({
+    register_id: f.sessionId,
+    lock_device_id: 'till-a',
+    denomination_values: [{ cash: '0.25', value: String(count), amount: String(count / 4) }],
+    ...extra,
+  });
+  const save = (count, extra) => f.repository.registerDenomsubmitModel(sheet(count, extra));
+  const read = () => db.collection('cashregister').findOne({ _id: new ObjectId(f.sessionId) });
+  assert.equal((await save(1)).status, true);
+  const results = await Promise.all([save(2), save(2), save(3)]);
+  assert.ok(results.every((r) => r.status));
+  const saved = (await read()).cashDenomDetail;
+  assert.equal(saved.length, 1);
+  assert.ok(['2', '3'].includes(saved[0][0][0].value));
+  assert.equal((await save(4, { lock_device_id: 'other' })).statusCode, 409);
+  assert.equal((await save(4, { denomination_values: [] })).statusCode, 400);
+  for (const key of ['branchId', 'licenseId']) {
+    const original = f.repository.model[key];
+    f.repository.model[key] = new ObjectId();
+    assert.equal((await save(4)).statusCode, 409);
+    f.repository.model[key] = original;
+  }
+  assert.deepEqual((await read()).cashDenomDetail, saved);
+  assert.equal(
+    (
+      await f.repository.registercloseUpdate({
+        cash_register_id: f.sessionId,
+        lock_device_id: 'till-a',
+      })
+    ).status,
+    true
+  );
+  assert.equal((await save(5)).statusCode, 409);
+  assert.deepEqual((await read()).cashDenomDetail, saved);
+});
+test('worksheet removal accepts legacy keys, rejects a different device and preserves the cash count', async () => {
+  const f = await fixture();
+  const shifts = db.collection('cashregister');
+  const key = { _id: new ObjectId(f.sessionId) };
+  const countedAmount = [{ amount: 140 }];
+  const other = { remove_id: new ObjectId() };
+  const sheets = [{ remove_id: String(f.sessionId) }, { remove_id: key._id }, other];
+  await shifts.updateOne(key, { $set: { countedAmount, cashDenomDetail: sheets } });
+  const remove = (device) =>
+    f.repository.deleteCashDenominationModel({ id: f.sessionId, lock_device_id: device });
+  assert.equal((await remove('till-b')).status, false);
+  assert.deepEqual((await shifts.findOne(key)).cashDenomDetail, sheets);
+  assert.equal((await remove('till-a')).status, true);
+  assert.equal((await remove('till-a')).status, true);
+  const shift = await shifts.findOne(key);
+  assert.deepEqual(shift.cashDenomDetail, [other]);
+  assert.deepEqual(shift.countedAmount, countedAmount);
+});
 test('the actual close writer creates a stable scoped fact only after authorized close', async () => {
   const f = await fixture();
   assert.equal(await readRegisterClose(db, f.context, f.branchId, f.sessionId), null);
+  const shifts = db.collection('cashregister');
+  const key = { _id: new ObjectId(f.sessionId) };
+  assert.ok((await shifts.findOne(key)).updated_date instanceof Date);
+  // Simulate a database clock ahead of the closing process.
+  const checkpoint = new Date(Date.now() + 60000);
+  await shifts.updateOne(key, { $set: { updated_date: checkpoint } });
   const refused = await f.repository.registercloseUpdate({
     cash_register_id: f.sessionId,
     lock_device_id: 'wrong-till',
   });
   assert.equal(refused.statusCode, 409);
+  assert.deepEqual((await shifts.findOne(key)).updated_date, checkpoint);
   assert.equal(await readRegisterClose(db, f.context, f.branchId, f.sessionId), null);
   const closed = await f.repository.registercloseUpdate({
     cash_register_id: f.sessionId,
     lock_device_id: 'till-a',
   });
   assert.equal(closed.status, true);
+  const revision = (await shifts.findOne(key)).updated_date;
+  assert.ok(revision > checkpoint);
   const fact = await readRegisterClose(db, f.context, f.branchId, f.sessionId);
   assert.equal(fact.sessionId, f.sessionId);
   assert.equal(fact.registerName, 'Main till');
@@ -94,6 +283,7 @@ test('the actual close writer creates a stable scoped fact only after authorized
     lock_device_id: 'till-a',
   });
   assert.equal(duplicate.statusCode, 409);
+  assert.deepEqual((await shifts.findOne(key)).updated_date, revision);
   assert.deepEqual(await readRegisterClose(db, f.context, f.branchId, f.sessionId), fact);
   const source = await db.collection('cashregister').findOne({ _id: new ObjectId(f.sessionId) });
   const next = await f.repository.registeraddInsert({
@@ -503,6 +693,50 @@ test('a pending refund prevents close and a same-shift split preserves the origi
   assert.deepEqual(saved.refund_postings[0].original, entry);
   assert.deepEqual(saved.register_sales[0].multi_payment, { Cash: 24, Card: 30 });
   assert.equal((await f.repository.registercloseUpdate(close)).data.closing_expected, 124);
+});
+
+test('history lists upgraded and legacy shifts without adding different currencies', async () => {
+  const f = await fixture();
+  const shifts = db.collection('cashregister');
+  const stored = await shifts.findOne({ _id: new ObjectId(f.sessionId) });
+  const start = new Date('2026-01-02T10:00:00Z');
+  const rows = [
+    { currencyCode: 'KWD', currencyDigits: 3, closing_expected: 140.125 },
+    { currencyCode: 'JPY', currencyDigits: 0, closing_expected: 140 },
+    { closing_expected: 140.12 },
+  ].map((fields, i) => ({
+    _id: new ObjectId(),
+    branch_id: stored.branch_id,
+    license: stored.license,
+    current_user_id: stored.current_user_id,
+    register_id: stored.register_id,
+    register_status: 'Closed',
+    register_opendate: new Date(+start + i * 60000),
+    register_closedate: new Date(+start + i * 60000 + 1000),
+    opening_float: 100,
+    register_sales: [],
+    ...fields,
+  }));
+  await shifts.insertMany(rows);
+  const range = {
+    register_id: stored.register_id,
+    starting_date: start,
+    ending_date: new Date(+start + 180000),
+  };
+  const report = await f.repository.registerReportPage(range);
+  assert.equal(report.status, true);
+  assert.deepEqual(
+    report.list.map((r) => [r.currencyCode, r.digits, r.register_amount]),
+    [
+      ['', 2, 140.12],
+      ['JPY', 0, 140],
+      ['KWD', 3, 140.125],
+    ]
+  );
+  assert.deepEqual(report.data, []);
+  const history = await f.repository.registerSaleDetailsPage({ id: String(rows[0]._id) }, {});
+  assert.equal(history.details.currencyCode, 'KWD');
+  assert.equal(history.reconciliation.digits, 3);
 });
 
 test('overnight close belongs once to the closing day in list, export and totals', async () => {
@@ -917,4 +1151,152 @@ test('invoice collection competing partial payments can consume the reviewed bal
   const range = rangeSummary([saved]);
   assert.equal(range.common_details.collections, 15);
   assert.equal(range.sale_details.find((r) => r.payment_mode === 'Pending').sale_total, 0);
+});
+
+test('a delayed payment replaces pending once or posts to the next shift after close', async () => {
+  for (const handoff of [false, true]) {
+    const f = await fixture();
+    const tills = db.collection('cashregister');
+    const source = new ObjectId(f.sessionId);
+    const sale = new ObjectId();
+    const pending = { sales_id: sale, register_paymentmode: 'Pending', register_amount: 7 };
+    await tills.updateOne({ _id: source }, { $push: { register_sales: pending } });
+    const close = (cash_register_id) =>
+      f.repository.registercloseUpdate({ cash_register_id, lock_device_id: 'till-a' });
+    const args = {
+      saleId: sale,
+      licenseId: f.user.license,
+      branchId: new ObjectId(f.branchId),
+      deviceId: 'till-a',
+      userId: f.user._id,
+      registerId: f.sessionId,
+      sourceRegisterId: f.sessionId,
+      sourceProcess: 'KOT',
+      entry: { ...pending, register_paymentmode: 'Cash' },
+    };
+    const prior = await tills.findOne({ _id: source });
+    if (handoff) {
+      assert.equal((await close(f.sessionId)).status, true);
+      const next = await f.repository.registeraddInsert({
+        register_Id: String(prior.register_id),
+        register_name: 'Main till',
+        opening_float: '100',
+        lock_device_id: 'till-a',
+      });
+      assert.equal(next.status, true);
+      args.registerId = next.data;
+    }
+    const target = new ObjectId(args.registerId);
+    const claim = await f.repository.beginParkedCheckout(args);
+    await assert.rejects(f.repository.beginParkedCheckout(args));
+    await db.collection('sales').insertOne({
+      _id: sale,
+      branch_id: args.branchId,
+      license: args.licenseId,
+      payment_status: 'Paid',
+      cashregister_id: args.registerId,
+      sales_total: 7,
+      payment_mode: 'Cash',
+      parked_checkout_attempt: claim.attempt,
+    });
+    // Lost acknowledgement between sale save and register publication.
+    assert.equal((await close(args.registerId)).status, false);
+    assert.equal((await close(args.registerId)).status, true);
+    const saved = await tills.findOne({ _id: target });
+    assert.equal(saved.closing_expected, 107);
+    assert.equal(saved.register_sales.length, 1);
+    assert.equal(saved.register_sales[0].register_paymentmode, 'Cash');
+    if (handoff) {
+      const original = await tills.findOne({ _id: source });
+      assert.equal(original.closing_expected, 100);
+      assert.deepEqual(original.register_sales, [pending]);
+    }
+  }
+});
+
+test('stalled kitchen payment cannot save after the claim expires and a partial retry posts once', async () => {
+  const f = await fixture();
+  const tills = db.collection('cashregister'),
+    sales = db.collection('sales');
+  const sale = new ObjectId(),
+    session = new ObjectId(f.sessionId);
+  const entry = { sales_id: sale, register_amount: 7, register_paymentmode: 'Pending' };
+  const scope = { license: f.user.license, branch_id: new ObjectId(f.branchId) };
+  await tills.updateOne({ _id: session }, { $push: { register_sales: entry } });
+  await sales.insertOne({ ...scope, _id: sale, sale_process: 'KOT', payment_status: 'Unpaid' });
+  const args = {
+    registerId: f.sessionId,
+    sourceRegisterId: f.sessionId,
+    sourceProcess: 'KOT',
+    saleId: sale,
+    userId: f.user._id,
+    deviceId: 'till-a',
+    licenseId: scope.license,
+    branchId: scope.branch_id,
+    entry: { ...entry, register_paymentmode: 'Cash', register_amount: 3 },
+    partial: true,
+  };
+  await assert.rejects(
+    f.repository.beginParkedCheckout({ ...args, sourceRegisterId: String(new ObjectId()) })
+  );
+  await assert.rejects(f.repository.beginParkedCheckout({ ...args, deviceId: 'wrong' }));
+  const first = await f.repository.beginParkedCheckout(args);
+  await tills.updateOne(
+    { _id: session },
+    { $set: { 'parked_checkout_locks.0.started': new Date(Date.now() - 300000) } }
+  );
+  const close = () =>
+    f.repository.registercloseUpdate({ cash_register_id: f.sessionId, lock_device_id: 'till-a' });
+  assert.equal((await close()).status, false);
+  const stale = await sales.updateOne(
+    { _id: sale, parked_checkout_attempt: null },
+    { $set: { parked_checkout_attempt: first.attempt } }
+  );
+  assert.equal(stale.matchedCount, 0);
+  const previous = (await sales.findOne({ _id: sale })).parked_checkout_attempt;
+  const retry = await f.repository.beginParkedCheckout({ ...args, previous });
+  await sales.updateOne(
+    { _id: sale, parked_checkout_attempt: previous },
+    {
+      $set: {
+        parked_checkout_attempt: retry.attempt,
+        payment_status: 'Partialy Paid',
+        cashregister_id: f.sessionId,
+        sales_total: 7,
+        partial_balance: 3,
+        payment_mode: 'Cash',
+      },
+    }
+  );
+  assert.equal((await close()).status, false);
+  assert.equal((await close()).status, true);
+  const final = await tills.findOne({ _id: session });
+  assert.equal(final.closing_expected, 103);
+  assert.deepEqual(final.register_sales, [args.entry]);
+});
+
+test('active register and reprint share the outlet calendar, including nested sale times', async () => {
+  const f = await fixture();
+  const rows = db.collection('cashregister');
+  const key = { _id: new ObjectId(f.sessionId) };
+  const opened = new Date('2026-12-26T03:20:00.298Z');
+  const sold = new Date('2026-12-26T03:22:02.340Z');
+  const closed = new Date('2026-12-26T03:23:15.282Z');
+  const sale = { date: sold, register_paymentmode: 'Cash', register_amount: 42 };
+  await rows.updateOne(key, { $set: { register_opendate: opened, register_sales: [sale] } });
+  const shift = await rows.findOne(key);
+  f.repository.model.timeZone = 'America/New_York';
+  const active = await f.repository.cashRegisterOpenManualModel(String(shift.register_id));
+  assert.equal(active.data.register_opendate, '12/25/2026 10:20 pm');
+  assert.equal(active.data.register_sales[0].date, '12/25/2026 10:22 pm');
+  await rows.updateOne(key, { $set: { register_closedate: closed, register_status: 'Closed' } });
+  const before = await rows.findOne(key);
+  const reprint = await f.repository.getCashRegisterModel(f.sessionId);
+  assert.equal(reprint.data.register_opendate, active.data.register_opendate);
+  assert.equal(reprint.data.register_closedate, '12/25/2026 10:23 pm');
+  assert.equal(reprint.data.register_sales[0].date, active.data.register_sales[0].date);
+  f.repository.model.timeZone = 'Asia/Kolkata';
+  const india = await f.repository.getCashRegisterModel(f.sessionId);
+  assert.equal(india.data.register_closedate, '12/26/2026 08:53 am');
+  assert.deepEqual(await rows.findOne(key), before);
 });

@@ -47,6 +47,46 @@ function wholeReceipt(question) {
 }
 
 const receiptRequest = require('./ai-assist-receipt-request');
+// Carry only the requested goods and scope into a new, permission-checked
+// lookup. A receipt correction is never approval of an earlier review.
+function awaitRefundReceipt(result, ref) {
+  result.awaiting_refund_receipt = true;
+  if (ref.requested) result.pending_return_items = ref.requested;
+  if (ref.damage) result.pending_return_damage = true;
+  if (ref.mine) result.pending_return_mine = true;
+  if (ref.chooseOnly) result.pending_return_picker = true;
+}
+
+async function refundReceiptReply(req, question, parsed) {
+  const text = question
+    .trim()
+    .replace(/[!?.,]$/, '')
+    .trim();
+  const latest =
+    /^(?:(?:return|refund)\s+)?(?:(the|my)\s+)?(?:latest|last|most recent)(?:\s+(?:one|sale|bill|receipt|invoice|transaction|checkout))?(?:,?\s+please)?$/i.exec(
+      text
+    );
+  if (parsed && (!latest || parsed.field !== 'return')) return parsed;
+  const supplied =
+    !latest &&
+    /^(?:(?:i meant|sorry,?|actually,?)\s+)?(?:(?:receipt|bill|invoice)(?:\s+(?:number|no\.?))?(?:\s*[:#]\s*|\s+#?)([\w./-]{1,100})|#?((?=[\w./-]*[\d-])[\w./-]{1,100}))$/i.exec(
+      question.trim().replace(/[!?,]$/, '')
+    );
+  if (!latest && !supplied) return parsed;
+  const previous = await platform.previousAnswer(req, req.body.conversation_id, {
+    requireLastMessage: true,
+  });
+  if (!previous?.awaiting_refund_receipt) return parsed;
+  return {
+    field: 'return',
+    ...(supplied ? { number: supplied[1] || supplied[2] } : {}),
+    ...(previous.pending_return_mine || /^my$/i.test(latest?.[1]) ? { mine: true } : {}),
+    ...(previous.pending_return_damage ? { damage: true } : {}),
+    ...(previous.pending_return_picker ? { chooseOnly: true } : {}),
+    requested: previous.pending_return_items,
+  };
+}
+
 function reference(question) {
   // Print chronology and sale chronology can disagree after a reprint.
   const printed = require('./ai-assist-receipt-language').printedReturn(question);
@@ -151,7 +191,7 @@ function reference(question) {
   )
     return { field: 'tax', latestInOutlet: true };
   const ordinal = request.match(
-    /^(reprint|print|edit|correct|amend|modify|refund|return|(?:(?:what (?:is|was)|how much (?:is|was)) (?:the )?)?(?:tax|gst) (?:on|for))\s+(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d{1,2}(?:st|nd|rd|th))\s+(?:one|receipt|bill|invoice|sale|transaction)(?:\s+(?:on|in|from)\s+(?:the|that)\s+list)?$/
+    /^(show(?: me)?|view|open|reprint|print|edit|correct|amend|modify|refund|return|(?:(?:what (?:is|was)|how much (?:is|was)) (?:the )?)?(?:tax|gst) (?:on|for))\s+(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d{1,2}(?:st|nd|rd|th))\s+(?:one|receipt|bill|invoice|sale|transaction)(?:\s+(?:on|in|from)\s+(?:the|that)\s+list)?$/
   );
   if (ordinal) {
     const [, action, word] = ordinal;
@@ -160,6 +200,7 @@ function reference(question) {
       : 'first second third fourth fifth sixth seventh eighth ninth tenth'
           .split(' ')
           .indexOf(word) + 1;
+    if (/^(show|view|open)/.test(action)) return { field: 'view', position };
     if (action.endsWith('print')) return { position };
     const field = /^(refund|return)$/.test(action)
       ? 'return'
@@ -481,6 +522,12 @@ async function printStatus(req, res) {
   return res.json({ type: 'success', data: { id, status: job.status } });
 }
 
+// Match the report's all-time cutoff for relative requests. Explicit receipt
+// references have their own scope. Preserve the tighter session window.
+function throughNow(filter) {
+  filter.date ??= { $lte: new Date() };
+}
+
 async function saleFilter(req, db, options) {
   const scope = { license: req.tenantContext.licenseId, branch_id: req.tenantContext.branchId };
   const filter = { ...scope, ...recordedSales(options) };
@@ -636,6 +683,28 @@ async function currentRefundTurn(req, turn, id, fence) {
 function supportsConditions(req) {
   return req.body?.client?.surface !== 'mobile' || req.body.client.refund_conditions === true;
 }
+// A split on the original receipt does not identify how a refund was paid.
+// Read both saved payment formats without exposing tender names or amounts.
+function splitPayment(sale) {
+  const saved = sale.multi_payment;
+  if (!saved || typeof saved !== 'object') return false;
+  const entries = Array.isArray(saved)
+    ? saved.map((row) => [row?.method, row?.amount])
+    : Object.entries(saved);
+  const methods = new Set();
+  for (const [method, amount] of entries) {
+    if (
+      typeof method !== 'string' ||
+      !method.trim() ||
+      !['number', 'string'].includes(typeof amount)
+    )
+      continue;
+    const value = Number(amount);
+    if (Number.isFinite(value) && value > 0) methods.add(method.trim().toLowerCase());
+  }
+  return methods.size > 1;
+}
+
 async function previewRefund(req, res) {
   res.set('Cache-Control', 'private, no-store');
   if (!ObjectId.isValid(req.params.id))
@@ -830,6 +899,7 @@ async function previewRefund(req, res) {
     type: 'success',
     data: {
       ...quote,
+      ...(splitPayment(sale) ? { split_payment: true } : {}),
       expected_version: receipt_version,
       items: reviewItems,
       ...(reviewId ? { review_id: reviewId } : {}),
@@ -1132,7 +1202,7 @@ async function priorReport(req, prefs, previous, filter) {
   return previous;
 }
 
-async function timedView(req, question, ref, prefs) {
+async function receiptView(req, question, ref, prefs) {
   const dashboard = require('../controllers/dashboard.controller');
   const reports = require('./ai-assist-largest-bill');
   if (
@@ -1147,15 +1217,29 @@ async function timedView(req, question, ref, prefs) {
   const db = await Base.getDb();
   const filter = await saleFilter(req, db);
   const model = await dashboard.ensureContext(req);
-  const window = await require('./ai-assist-receipt-window').constrain(
-    req,
-    db,
-    filter,
-    ref.window,
-    prefs.store_conversations !== false,
-    'view',
-    model.timeZone
-  );
+  const displayed =
+    ref.position !== undefined && (await displayedReceipt(req, prefs, ref.position));
+  const window =
+    ref.position !== undefined
+      ? displayed
+        ? {
+            range: {
+              start_date: null,
+              end_date: new Date(),
+              period: 'all_time',
+              label: 'all time',
+            },
+          }
+        : { answer: 'Show the receipt list again and choose a visible row.' }
+      : await require('./ai-assist-receipt-window').constrain(
+          req,
+          db,
+          filter,
+          ref.window,
+          prefs.store_conversations !== false,
+          'view',
+          model.timeZone
+        );
   let result;
   if (window.answer) result = { intent: 'receipt_help', mode: 'clarification', ...window };
   else {
@@ -1168,18 +1252,23 @@ async function timedView(req, question, ref, prefs) {
       window.range,
       undefined,
       undefined,
-      { count: ref.window.findOne ? '11' : '1', single: true }
+      { count: ref.window?.findOne ? '11' : '1', single: true, displayed }
     );
     result = { ...report, intent: 'recent_sales', mode: 'direct', source: 'Sales report' };
     const list = result.recent_sales;
-    if (ref.window.findOne && list.entries.length > 1) {
+    if (displayed && report.receipt_context !== displayed.id)
+      result = {
+        intent: 'receipt_help',
+        answer: 'Show the receipt list again and choose a visible row.',
+      };
+    else if (ref.window?.findOne && list.entries.length > 1) {
       const more = list.entries.length > 10;
       list.entries = list.entries.slice(0, 10).map(({ lines, returnBreakdown, ...entry }) => entry);
       delete list.single;
       list.heading =
         (more ? 'Latest 10 matching receipts' : 'Matching receipts') + ' · ' + window.label;
       result.answer = list.heading + '\nChoose a receipt to view its details.';
-    } else if (report.receipt_context) {
+    } else if (report.receipt_context && ref.window) {
       result.recent_sales.heading += ' · ' + window.label;
       result.answer += ' · ' + window.label;
     }
@@ -1194,7 +1283,20 @@ async function timedView(req, question, ref, prefs) {
 }
 
 async function propose(req, question, ref, prefs) {
-  if (ref.field === 'view' && ref.window) return timedView(req, question, ref, prefs);
+  if (ref.field === 'view' && ref.position !== undefined && !req.assistAccess.cloud) {
+    const conversation_id = await platform.saveMessage(req, req.body.conversation_id, 'user', {
+      question,
+    });
+    const result = {
+      intent: 'receipt_help',
+      answer:
+        'Open Sales History and filter by customer or date.\nSelect the matching receipt to see its items and total.',
+    };
+    await platform.saveMessage(req, conversation_id, 'assistant', result);
+    return { ...result, conversation_id };
+  }
+  if (ref.field === 'view' && (ref.window || ref.position !== undefined))
+    return receiptView(req, question, ref, prefs);
   const selected =
     ref.position === undefined ? undefined : await displayedReceipt(req, prefs, ref.position);
   const rankedId = selected?.id;
@@ -1224,9 +1326,12 @@ async function propose(req, question, ref, prefs) {
         throw Object.assign(new Error('AI Assist help is disabled for your role.'), {
           statusCode: 403,
         });
-      result.answer = returning
-        ? 'Open Sales History, select the intended bill and choose Return Sale. Review the remaining quantities and refund before confirming.'
-        : 'Open Sales History, select the intended bill and choose Edit this bill. Ghazal Cloud can look up the bill for you.';
+      result.answer = require('./ai-assist-receipt-guide').manualSteps(
+        returning ? 'return' : 'editor',
+        question,
+        prefs,
+        req.body?.client
+      );
       result.cloud_offer = req.assistAccess.state === 'expired' ? 'renew' : 'signup';
     } else if (
       returning &&
@@ -1344,10 +1449,7 @@ async function propose(req, question, ref, prefs) {
         const conversation_id = await platform.saveMessage(req, req.body.conversation_id, 'user', {
           question,
         });
-        if (returning) {
-          result.awaiting_refund_receipt = true;
-          if (ref.requested) result.pending_return_items = ref.requested;
-        }
+        if (returning) awaitRefundReceipt(result, ref);
         if (ref.implicitRecord) result.suggestions = ['Show last sale', 'Show last 5 sales'];
         result.answer = ref.implicitRecord
           ? 'Which record do you want to edit? For a sale, enter “Edit receipt” and its number, or ask to see recent sales.'
@@ -1391,6 +1493,7 @@ async function propose(req, question, ref, prefs) {
             ? { $in: [ref.number, numeric] }
             : ref.number;
       }
+      if (!currentId && !ref.number && !ref.window && !ref.printed) throughNow(filter);
       const candidates = await db
         .collection('sales')
         .find(filter, {
@@ -1474,6 +1577,18 @@ async function propose(req, question, ref, prefs) {
           'More than one bill has that number. Open the intended receipt in Sales History.';
       } else if (ref.number && !sale) {
         result.answer = 'That bill number was not found in your available sales history.';
+        if (
+          returning &&
+          !ref.window &&
+          !customerMatch &&
+          !ref.printed &&
+          !ref.id &&
+          !ref.fromModel &&
+          !ref.change
+        ) {
+          awaitRefundReceipt(result, ref);
+          result.answer += ' Check the number and enter it again.';
+        }
       } else if (returning && ref.id && !sale) {
         result.answer =
           'The selected sale is no longer available in this outlet. Check the receipt number in Sales History.';
@@ -1804,6 +1919,7 @@ async function propose(req, question, ref, prefs) {
           ? 'Which receipt should I check? Ask “Tax on receipt” followed by its number.'
           : 'Which receipt should I print? Enter its number, for example “Print receipt BETA-1042”.';
     } else {
+      if (ref.latestInOutlet) throughNow(filter);
       const cursor = db.collection('sales').find(filter, {
         projection: {
           sales_id: 1,
@@ -1950,6 +2066,7 @@ async function latestReturnCandidate(req, prefs) {
     return null;
   const db = await Base.getDb();
   const filter = await saleFilter(req, db, { includeFullyReturned: true });
+  throughNow(filter);
   const row = await db.collection('sales').findOne(filter, {
     sort: { date: -1, _id: -1 },
     projection: { _id: 1, sales_id: 1 },
@@ -1970,11 +2087,13 @@ async function recordedReturnStatus(req, prefs, tamil) {
     });
   const db = await Base.getDb();
   const filter = await saleFilter(req, db, { includeFullyReturned: true });
+  throughNow(filter);
   const sale = await db.collection('sales').findOne(filter, {
     sort: { date: -1, _id: -1 },
     projection: {
       sales_id: 1,
       sale_process: 1,
+      multi_payment: 1,
       'items_return._id': 1,
       'return_refund_lock.token': 1,
       refund_reconciliation_pending: 1,
@@ -2022,13 +2141,18 @@ async function recordedReturnStatus(req, prefs, tamil) {
       String(sale.sales_id || sale._id) +
       ' · ' +
       label[state] +
-      (tamil
-        ? ' வரைவு அல்லது பணம் திருப்பிய நிலையை இது உறுதிப்படுத்தாது.'
-        : ' I can’t confirm a draft or whether payment reached the customer.'),
+      (['partial', 'full'].includes(state) && splitPayment(sale)
+        ? tamil
+          ? '\nபணம் பல முறைகளில் பெறப்பட்டது. திருப்பிச் செலுத்தியதைத் தனியாகச் சரிபார்க்கவும்.'
+          : '\nSplit payment. Verify repayment separately.'
+        : tamil
+          ? ' வரைவு அல்லது பணம் திருப்பிய நிலையை இது உறுதிப்படுத்தாது.'
+          : ' I can’t confirm a draft or whether payment reached the customer.'),
   };
 }
 
 module.exports = {
+  refundReceiptReply,
   recordedReturnStatus,
   latestReturnCandidate,
   reference,

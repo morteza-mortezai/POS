@@ -17334,6 +17334,30 @@
         }
       }
     },
+    "/items/linkedVariants": {
+      "post": {
+        "summary": "linkedVariants",
+        "operationId": "post_items_linkedVariants",
+        "tags": [
+          "Items"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        },
+        "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
+      }
+    },
     "/items/createFamily": {
       "post": {
         "summary": "createFamily",
@@ -22021,16 +22045,24 @@
         "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
       }
     },
-    "/receivings/{id}/attachments": {
-      "post": {
-        "summary": "addAttachment",
-        "operationId": "post_receivings_id_attachments",
+    "/receivings/{id}/attachments/{attId}": {
+      "get": {
+        "summary": "download",
+        "operationId": "get_receivings_id_attachments_attId",
         "tags": [
           "Receivings"
         ],
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attId",
             "in": "path",
             "required": true,
             "schema": {
@@ -22051,11 +22083,8 @@
           "500": {
             "description": "Server error"
           }
-        },
-        "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
-      }
-    },
-    "/receivings/{id}/attachments/{attId}": {
+        }
+      },
       "delete": {
         "summary": "removeAttachment",
         "operationId": "delete_receivings_id_attachments_attId",
@@ -22094,6 +22123,40 @@
             "description": "Server error"
           }
         }
+      }
+    },
+    "/receivings/{id}/attachments": {
+      "post": {
+        "summary": "addAttachment",
+        "operationId": "post_receivings_id_attachments",
+        "tags": [
+          "Receivings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        },
+        "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
       }
     },
     "/receivings/exportReceivings": {
@@ -24964,6 +25027,54 @@
       "post": {
         "summary": "controller",
         "operationId": "post_sales_keyboard_preview",
+        "tags": [
+          "Sales"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        },
+        "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
+      }
+    },
+    "/sales/keyboard-return-review": {
+      "post": {
+        "summary": "controller",
+        "operationId": "post_sales_keyboard_return_review",
+        "tags": [
+          "Sales"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        },
+        "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
+      }
+    },
+    "/sales/keyboard-return": {
+      "post": {
+        "summary": "controller",
+        "operationId": "post_sales_keyboard_return",
         "tags": [
           "Sales"
         ],
@@ -31803,9 +31914,9 @@
       }
     },
     "/users/getUserKeyDetails": {
-      "get": {
+      "post": {
         "summary": "getUserKeyDetails",
-        "operationId": "get_users_getUserKeyDetails",
+        "operationId": "post_users_getUserKeyDetails",
         "tags": [
           "Users"
         ],
@@ -31822,7 +31933,8 @@
           "500": {
             "description": "Server error"
           }
-        }
+        },
+        "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
       }
     },
     "/users/updateNewPassword": {

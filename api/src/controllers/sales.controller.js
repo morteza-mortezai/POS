@@ -961,6 +961,8 @@ class SalesController extends BaseController {
             .json({ type: 'error', message: 'Outlet currency changed. Review the sale again.' });
         context.cashReceivedMinor = req.cashReceivedMinor;
       }
+      if (payload.quick_sale)
+        context.quickSaleAllowed = require('../services/quick-sale').allowed(user);
       context.allowCounterPriceOverride = this.canOverrideCounterPrice(req, payload);
 
       // Delegate core Add / Hold business logic to salesService.processSale,
@@ -1168,10 +1170,7 @@ class SalesController extends BaseController {
         return this.error(res, result.message || ERROR_MESSAGES.SALES_NOT_ADDED, 400, result.data);
       }
 
-      const message =
-        processValue === 'Hold'
-          ? 'Sales has been successfully hold'
-          : result.message || successMessage;
+      const message = processValue === 'Hold' ? successMessage : result.message || successMessage;
 
       const auditSaleId =
         result.data?.sale_number ||
@@ -1310,6 +1309,7 @@ class SalesController extends BaseController {
       // salesInsertUpdate parity for $process = 'Edit').
       // Enrich the context with branch-specific settings via the service
       context = await salesService.enrichSaleContext(context);
+      context.counterCheckout = true;
       context.salesTeamCounter = true;
       context.allowCounterPriceOverride = this.canOverrideCounterPrice(req, payload);
 
@@ -5971,13 +5971,18 @@ class SalesController extends BaseController {
       const saleMoment = sale.date ? moment(sale.date).tz(tz) : null;
       const num = (v) => (v === undefined || v === null || v === '' ? 0 : parseFloat(v) || 0);
 
+      // Reuse the reprint policy so an outlet change cannot relabel a saved sale.
+      const receiptBranch = require('../helpers/bill-payload').receiptBranch(sale, branch);
+      const money = require('../utils/currency').policy(receiptBranch);
       const branchDetails = {
         branch_image: branch.logo,
         branch_name: branch.branch_name,
         branch_address: branch.store_address,
         branch_phone: branch.store_telephone,
         branch_email: branch.store_email,
-        branch_currency: branch.currency_type,
+        branch_currency:
+          receiptBranch.currencySymbol || branch.currency_type || money.currencySymbol,
+        currencyDigits: money.currencyDigits,
       };
 
       const salesDetails = {
@@ -6000,7 +6005,7 @@ class SalesController extends BaseController {
         payment_pending: num(sale.payment_pending),
         partial_check: sale.partial_check,
         gst: sale.gst,
-        round_off: Math.round(num(sale.round_off) * 100) / 100,
+        round_off: num(sale.round_off),
       };
 
       const printDetails = { ...branchDetails, ...salesDetails };
@@ -6410,6 +6415,7 @@ class SalesController extends BaseController {
       };
       const result = await salesService.returnSalesOrder(data, {
         mobileReviewId: req.mobileReviewId,
+        tillReturnRequestId: req.tillReturnRequestId,
         expectedRefund: req.assistExpectedRefund,
         expectedVersion: req.assistRefundVersion,
         beforeRefund: req.verifyAssistRefund,

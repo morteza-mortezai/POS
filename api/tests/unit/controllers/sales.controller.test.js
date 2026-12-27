@@ -800,6 +800,12 @@ describe('SalesController', () => {
       const res = mockRes();
       const next = mockNext();
       await ctrl.update(mockReq({ params: { id: VALID_ID }, body }), res, next);
+      expect(salesService.processSale).toHaveBeenCalledWith(
+        expect.any(Object),
+        VALID_ID,
+        'Edit',
+        expect.objectContaining({ counterCheckout: true })
+      );
       expect(res.status).toHaveBeenCalledWith(200);
     });
 
@@ -1588,6 +1594,9 @@ describe('SalesController', () => {
         'Hold',
         expect.any(Object)
       );
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Sale placed on hold' })
+      );
       expect(res.status).toHaveBeenCalledWith(200);
     });
 
@@ -1989,6 +1998,25 @@ describe('SalesController', () => {
 
   // ── getCustomerPrint ──────────────────────────────────────────────────────────
   describe('getCustomerPrint', () => {
+    test('keeps saved precision and denomination after the branch changes currency', async () => {
+      salesService.getSaleForCustomerPrint.mockResolvedValueOnce({
+        branch_id: { currency_type: 'INR' },
+        currencyCode: 'KWD',
+        currencyDigits: 3,
+        sales_total: 1.235,
+        round_off: -0.001,
+        items: [],
+      });
+      const res = mockRes();
+      await ctrl.getCustomerPrint(mockReq({ query: { id: VALID_ID } }), res);
+      expect(res.json.mock.calls[0][0].data).toMatchObject({
+        branch_currency: 'KWD',
+        currencyDigits: 3,
+        total_amount: 1.235,
+        round_off: -0.001,
+      });
+    });
+
     test('200 success', async () => {
       const res = mockRes();
       await ctrl.getCustomerPrint(mockReq({ query: { id: VALID_ID } }), res);

@@ -471,7 +471,42 @@ function receiptCountRequest(question) {
   );
 }
 
+// A collected-tax total has no product, rate or tender filter. Consume the
+// whole request so a qualified question cannot become an outlet-wide figure.
+function collectedTaxRequest(question) {
+  const text = String(question || '')
+    .normalize('NFC')
+    .toLowerCase()
+    .trim()
+    .replace(/[?!.]+$/u, '')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  const day = /^(?:today|yesterday|(?:this|last|previous) (?:week|month|year))\b/u;
+  const first = text.match(day);
+  const query = first ? text.slice(first[0].length).replace(/^,? /u, '') : text;
+  const request = query.replace(/\b(?:sales taxes|sales tax|taxes|gst|vat)\b/gu, 'tax');
+  const words = request.match(
+    /^(?:how much tax (?:(?:did (?:we|i|you) collect)|(?:have (?:we|i|you)|was|were|has been|have been) collected)|(?:how much|what) (?:did (?:we|i|you) collect|have (?:we|i|you) collected) in tax)(?: (.+))?$/u
+  );
+  if (!words) return false;
+  const suffix = words[1];
+  if (!suffix) return true;
+  if (first) return false;
+  return (
+    day.exec(suffix)?.[0] === suffix ||
+    require('./ask-posnic-conversation').explicitReportPeriod(suffix)
+  );
+}
+
 function intentFrom(question) {
+  if (collectedTaxRequest(question)) return 'tax';
+  const reorder = require('./ask-posnic-reorder.service');
+  if (reorder.outletForecast(question) || reorder.productRequest(question))
+    return 'reorder_suggestions';
+  const daily = require('./ai-assist-daily-measure').dailyMeasure(question);
+  if (daily && activityPeriod(question, null)) return daily;
+  if (reportLanguage.receiptProduct(question)) return 'top_items';
+  if (reportLanguage.salesActivity(question)) return 'sales';
   if (require('./ask-posnic-reorder.service').coverWindow(question)) return 'stock_cover';
   if (reportLanguage.tradingWindow(question)) return 'unknown';
   const timedMeasure = reportLanguage.salesHours(question);
@@ -877,10 +912,26 @@ function intentFrom(question) {
     /supplier (?:message|email)|message (?:to|for) (?:the |a |my )?supplier/.test(text)
   )
     return 'supplier_message_action';
+  if (
+    /^(?:order|restock|reorder|replenish) all (?:the )?low[ -]stock (?:products|items|skus)[.!?]*$/.test(
+      text
+    )
+  )
+    return 'purchase_order_action';
   if (/prepare|create|make/.test(text) && /purchase order|reorder|\bpo\b/.test(text))
     return 'purchase_order_action';
   if (/prepare|create|make/.test(text) && /campaign|promotion message|marketing message/.test(text))
     return 'campaign_action';
+  // A receipt can also mean an existing payment. Only open a new
+  // checkout preview for a complete, explicitly counted basket.
+  if (
+    /^(?:please )?(?:prepare|create|make|start) (?:(?:a|one|new|an) )?receipt (?:for|with|of) /.test(
+      text
+    )
+  )
+    return require('./ask-posnic-sale-request').linesFromQuestion(text)
+      ? 'sale_checkout_action'
+      : 'receipt_help';
   if (
     ((/\b(?:prepare|create|make|start)\b/.test(text) &&
       (/\bsale\b/.test(text) ||
@@ -989,7 +1040,13 @@ function intentFrom(question) {
     )
   )
     return 'receivables';
-  if (/tax summary|tax collected|gst(?: was)? collected|sales tax/.test(text)) return 'tax';
+  if (
+    /tax summary|tax collected|gst(?: was)? collected|sales tax/.test(text) &&
+    !/\b(?:how much (?:gst|vat|(?:sales )?tax(?:es)?) (?:did|was|were|have|has)|what did we collect in)\b/u.test(
+      text
+    )
+  )
+    return 'tax';
   if (
     /low stock|low inventory|running low|running out of stock|nearly out of stock|reorder|restock|stock alert/.test(
       text
@@ -1014,11 +1071,7 @@ function intentFrom(question) {
     return 'unknown';
   // Match complete words across scripts. An English stem inside a product
   // name or a verb in another language is not a financial request.
-  if (
-    /(?<![\p{L}\p{M}\p{N}_])(?:profits?|profitability|costs?|costing)(?![\p{L}\p{M}\p{N}_])/u.test(
-      text
-    )
-  )
+  if (/(?<![\p{L}\p{M}\p{N}_])(?:profits?|profitability)(?![\p{L}\p{M}\p{N}_])/u.test(text))
     return 'profit';
   // A shop-wide total cannot answer a question about a particular product.
   if (product && /\b(?:sales?|sold|revenue|takings)\b/.test(text)) return 'unknown';
@@ -1216,8 +1269,11 @@ function answerOverview(intent, overview, period, currency) {
     const value = overview?.kpis?.total_tax;
     if (!Number.isFinite(value)) throw new Error('The tax summary is incomplete.');
     const amount = withCurrency(value);
+    const rolling = /^the past (\d+) calendar days including today$/.exec(period);
     return {
-      answer: `Tax collected for ${period} is ${amount}.`,
+      answer: rolling
+        ? 'Tax · ' + rolling[1] + ' days through today · ' + amount
+        : `Tax collected for ${period} is ${amount}.`,
       metrics: [{ label: 'Tax collected', value: amount }],
       link: '#/taxreport',
       source: 'Dashboard tax summary',

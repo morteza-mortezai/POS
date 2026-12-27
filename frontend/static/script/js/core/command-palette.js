@@ -49,6 +49,12 @@
 
   var ACTIONS = [
     {
+      name: 'Catalog Display', nameKey: 'lang_customersearch_title', group: 'Inventory',
+      keywords: 'catalogue customer product search price lookup browse products',
+      visible: () => aclCan('plan', 'read'),
+      run: () => window.open('customersearch.html', '_blank', 'noopener'),
+    },
+    {
       name: 'Keyboard sales',
       group: 'Sales',
       keywords: 'keyboard till quick new sale touch modern cash barcode',
@@ -57,6 +63,18 @@
       },
       run: function () {
         window.open('keyboard-sale.html', '_blank', 'noopener');
+      },
+    },
+    {
+      name: 'Return items', nameKey: 'lang_modern_return_items', group: 'Sales',
+      keywords: 'keyboard till return items cash refund receipt number touch modern',
+      visible: function () {
+        return document.documentElement.dataset.receiptDemo === 'true' &&
+          aclCan('sales', 'read') && aclCan('sales', 'write') && PosnicPro.posCan?.('refund') &&
+          !(Number(PosnicPro.userACL?.pos?.refund_max_amount) > 0);
+      },
+      run: function () {
+        window.open('keyboard-sale.html#return', '_blank', 'noopener');
       },
     },
     {
@@ -74,6 +92,15 @@
       name: 'Keyboard shortcuts', group: 'Settings', keywords: 'key bindings hotkeys keyboard shortcuts cashier keytips F1 show hints',
       visible: () => typeof PosnicPro.showKeys === 'function',
       run: () => PosnicPro.showKeys(true),
+    },
+    {
+      name: 'Linked variants', nameKey: 'lang_lv_linked_variants', group: 'Inventory',
+      keywords: 'import export CSV product family combinations attributes add update variants',
+      visible: function () { return aclCan('item', 'read') && aclCan('item', 'write') && !!PosnicPro.linkedVariants; },
+      run: function () {
+        hasher.setHash('items');
+        PosnicPro.linkedVariants.open();
+      },
     },
     {
       name: 'Print shelf / product labels', nameKey: 'lang_print_shelf_labels', group: 'Inventory',
@@ -427,6 +454,16 @@
       if (list.has(module) && aclCan('sales', 'write') && !blocked.has(module + '/new')) {
         list.set(module + '/new', { name, hash: module + '/new', keywords: 'create ' + module, group: 'Sales', create: true });
       }
+    }
+    // Treat the former shortcut and the Settings tab as one destination.
+    // Keep the sales permission on the shortcut, even when menu links change.
+    const registerPage = list.get('settings/cashregister');
+    if (PosnicPro.registers?.canShowPane?.() === false) {
+      list.delete('registers');
+      list.delete('settings/cashregister');
+    } else if (registerPage && list.has('registers')) {
+      registerPage.keywords += ' ' + list.get('registers').keywords;
+      list.delete('registers');
     }
     if (list.has('settings/salesteam') && aclCan('user','write') && aclCan('branch','write') &&
         PosnicPro.shiftWidget?._setting('sales_team_enable',false)) {
@@ -991,7 +1028,32 @@
       const key = label.trim().toLowerCase();
       destinations.set(key, destinations.has(key) && destinations.get(key) !== hash ? null : hash);
     }
-    for (const page of commands(true)) {
+    const pages = commands(true);
+    // Directory replies identify a menu section. Match the entire label in
+    // that section only, including when a different page shares its name.
+    const lines = text.split('\n');
+    const directions = lines.map(line => /^Open (?:Settings → (.+)|(.+) from the POS menu)\.$/.exec(line));
+    if (directions.every(Boolean)) {
+      const result = document.createDocumentFragment();
+      directions.forEach(([line, setting, menu], index) => {
+        if (index) result.append('\n');
+        const label = setting || menu;
+        const matches = pages.filter(page =>
+          /^[a-z][\w/-]*$/i.test(page.hash) && !page.control && !page.run &&
+          page.hash.startsWith('settings/') === Boolean(setting) &&
+          [page.name, ...(page.phrases || [])].includes(label)
+        );
+        if (matches.length !== 1) return result.append(line);
+        const link = document.createElement('a');
+        link.className = 'assist-page-link';
+        link.href = '#/' + matches[0].hash;
+        link.textContent = setting ? 'Settings → ' + label : label;
+        result.append('Open ', link, setting ? '.' : ' from the POS menu.');
+      });
+      element.replaceChildren(result);
+      return;
+    }
+    for (const page of pages) {
       if (!/^[a-z][\w/-]*$/i.test(page.hash)) continue;
       for (const label of [page.name, ...(page.phrases || [])]) register(label, page.hash);
       if (page.hash === 'sales/new') register('Sales \u2192 New Sale', page.hash);

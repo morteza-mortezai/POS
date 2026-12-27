@@ -12,6 +12,7 @@ const { ObjectId } = require('mongodb');
 const { computeLineTax } = require('./tax-engine');
 const id = (v) => String(v || '');
 const oid = (v) => new ObjectId(id(v));
+const quickLine = require('../utils/mobile-quick-line');
 const hash = (v) => crypto.createHash('sha256').update(v).digest('hex');
 const { fail } = require('../utils/branch-access');
 const { allowed } = require('../utils/mobile-pos-access');
@@ -51,6 +52,15 @@ function settings(branch) {
   };
 }
 const { configuredCurrency } = require('./branch-payments');
+function receiptZone(zone) {
+  if (typeof zone !== 'string' || !zone || zone.length > 100) return {};
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return { timeZone: zone };
+  } catch {
+    return {};
+  }
+}
 function currency(branch) {
   const code = configuredCurrency(branch) || 'INR';
   if (
@@ -268,8 +278,11 @@ async function bootstrap(req) {
         .toArray();
   const items = rows.map(itemMapper);
   const aiAssist = await require('./ai-assist-beta').enabled(c.branchId, c.license);
+  // A refreshed grant must not change the zone on an older offline sale.
+  const zone = receiptZone(c.branch.time_zone);
   const version = hash(
     canonical({
+      ...zone,
       aiAssist,
       items: manifest ? manifest.digest : items,
       saveNamedQuick: c.branch.sales_save_quick_items === true,
@@ -292,6 +305,7 @@ async function bootstrap(req) {
     branchId: id(c.branchId),
     name: c.branch.company_name || c.branch.branch_name || 'Ghazal',
     branchName: c.branch.branch_name || '',
+    ...zone,
     countryCode: c.config.countryCode,
     currency: currency(c.branch),
     staffId: id(c.userId),
@@ -771,6 +785,7 @@ async function ingest(req, dependencies = {}) {
       _id: key,
       digest,
       sale: immutable,
+      ...receiptZone(grant.shop.timeZone),
       ...(selectedCustomer ? { selectedCustomer } : {}),
       lines,
       serverId,
@@ -839,16 +854,18 @@ async function finish(db, intent, c, deps = {}) {
   let document = await Sale.findById(intent.serverId).lean();
   if (!document) {
     const items = intent.lines.map((line) => ({
-      item: line.itemId
-        ? oid(line.itemId)
-        : new ObjectId(hash(intent._id + ':' + line.id).slice(0, 24)),
+      item: line.itemId ? oid(line.itemId) : new ObjectId(quickLine.key(intent._id, line.id)),
       name: line.name,
       quantity: line.quantity,
       unit_price: line.price / 100,
       total: line.amount / 100,
       item_id: line.itemId || '',
       item_name: line.name,
-      ...(line.modifiers ? { modifiers: line.modifiers, line_id: line.id } : {}),
+      ...(line.modifiers
+        ? { modifiers: line.modifiers, line_id: line.id }
+        : !line.itemId
+          ? { line_id: quickLine.key(intent._id, line.id) }
+          : {}),
       ...(line.adjustment
         ? {
             mobile_price_review: {
@@ -1010,7 +1027,11 @@ async function finish(db, intent, c, deps = {}) {
     await db.collection('items').updateOne(filter, [
       {
         $set: {
-          [marker]: { opening, closing: { $subtract: [opening, quantity] } },
+          [marker]: {
+            opening,
+            closing: { $subtract: [opening, quantity] },
+            ...(intent.exchangeReturn ? { appliedAt: '$$NOW' } : {}),
+          },
           available_quantity: { $subtract: [opening, quantity] },
           updated_date: '$$NOW',
         },
@@ -1040,7 +1061,9 @@ async function finish(db, intent, c, deps = {}) {
         item_quantity: quantity,
         process: 'Add Sale',
         reference: document.sales_id,
-        date: new Date(sale.createdAt),
+        // Replacement receipts are prepared before the return. Order their stock
+        // movement by the atomic deduction, preserving that time across retries.
+        date: effect.appliedAt || new Date(sale.createdAt),
         action: 'subtract',
         count: '-' + quantity,
         changed_by: sale.staffId,
@@ -1117,12 +1140,15 @@ async function searchCustomers(req) {
 // units still held by the buyer, including after an exchange or a damaged return.
 function receiptLines(row, allowedToReturn) {
   const remaining = new Map();
-  for (const item of row.remainingItems || []) {
-    const key = String(item.lineId || item.itemId);
+  const items = quickLine.identify(row._id, row.remainingItems || []);
+  const lines = row.lines || row.sale.cart.lines;
+  const keys = quickLine.receiptKeys(row._id, lines, items);
+  for (const item of items) {
+    const key = String(item.line_id || item.item_id);
     remaining.set(key, remaining.has(key) ? 0 : item.quantity);
   }
-  return (row.lines || row.sale.cart.lines).map((line) => {
-    const key = line.modifiers ? line.id : String(line.itemId);
+  return lines.map((line, index) => {
+    const key = keys[index];
     const balance = remaining.get(key);
     const quantity =
       Number.isSafeInteger(balance) && balance > 0 && balance <= line.quantity ? balance : 0;
@@ -1131,7 +1157,8 @@ function receiptLines(row, allowedToReturn) {
       quantity: line.quantity,
       price: line.price,
       ...(line.adjustment ? { originalPrice: line.adjustment.original } : {}),
-      ...(line.itemId && allowedToReturn
+      ...(!line.itemId ? { quickSale: true } : {}),
+      ...(allowedToReturn
         ? { returnableQuantity: quantity, ...(quantity ? { returnKey: key } : {}) }
         : {}),
       ...(Number.isSafeInteger(line.amount) ? { amount: line.amount } : {}),
@@ -1196,8 +1223,11 @@ async function receipts(req) {
                   input: { $ifNull: ['$items', []] },
                   as: 'item',
                   in: {
-                    lineId: '$$item.line_id',
-                    itemId: '$$item.item_id',
+                    line_id: '$$item.line_id',
+                    item_id: '$$item.item_id',
+                    item_status: '$$item.item_status',
+                    item_name: '$$item.item_name',
+                    item_price: '$$item.item_price',
                     quantity: '$$item.item_quantity',
                   },
                 },
@@ -1234,6 +1264,8 @@ async function receipts(req) {
             { 'sale.receipt': match },
             { 'sale.cart.customer.name': match },
             { billNumber: match },
+            // The original receipt shows this reference even after a lost exchange reply.
+            { exchangeReturn: { $regex: '^' + literal + '$', $options: 'i' } },
           ],
         },
       },
@@ -1243,6 +1275,7 @@ async function receipts(req) {
   pipeline.push({
     $project: {
       sale: 1,
+      timeZone: 1,
       mobileReviews: 1,
       exchangeFor: 1,
       exchangeReturn: 1,
@@ -1311,6 +1344,7 @@ async function receipts(req) {
       receipt: row.sale.receipt,
       ...(row.billNumber ? { billNumber: row.billNumber } : {}),
       createdAt: row.sale.createdAt,
+      ...(row.timeZone ? { timeZone: row.timeZone } : {}),
       total: row.sale.total,
       tax: row.sale.tax,
       currency: row.sale.currency,

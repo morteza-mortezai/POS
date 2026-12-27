@@ -1,3 +1,5 @@
+const { localRegister } = require('../utils/register-authority');
+const directory = require('../utils/staff-directory');
 const accountAuthority = require('../utils/account-authority');
 const uploadsRoot = require('../utils/uploads-path');
 const { loginCookieDays } = require('../utils/token-lifetime');
@@ -407,6 +409,7 @@ class UsersController extends BaseController {
         try {
           checkUserBranch = await Branch.findOne({
             license: user.license,
+            ...require('../utils/tenant-context').activeAssignment(user.license),
             $or: branchCondition,
           }).lean();
         } catch (err) {
@@ -432,7 +435,13 @@ class UsersController extends BaseController {
       // store, relying only on the response-end hook can race the immediate
       // /users/userBranchSelection request and make it appear anonymous.
       if (req.session) {
+        req.webPosRegistration = await require('../utils/web-pos-registration').open(
+          req,
+          user,
+          branchId
+        );
         stampSession(req, user);
+        if (req.webPosRegistration) req.session.webPosRegistration = req.webPosRegistration;
         req.session.outstandingCustomersModal = false;
         req.session.userId = user._id.toString();
         req.session.selectedBranchId = String(branchId);
@@ -457,6 +466,7 @@ class UsersController extends BaseController {
         const openRegister = await cashregisterCollection.findOne({
           current_user_id: user._id,
           branch_id: branchId,
+          ...localRegister,
           register_status: 'Opened',
           license: user.license,
         });
@@ -577,6 +587,8 @@ class UsersController extends BaseController {
         currency_type: checkUserBranch.currency_type,
         currency_text: checkUserBranch.currency_text,
         currency_amount_unit: checkUserBranch.currency_amount_unit,
+        checkout_currency_digits:
+          require('../utils/currency').policy(checkUserBranch).currencyDigits,
         branchCount: branchAccess.length,
         branchId: String(branchId),
         print_type: user.printing_design,
@@ -618,84 +630,8 @@ class UsersController extends BaseController {
       // Also include the legacy token in the response body for Electron client usage
       param.jwt_token = token;
 
-      // Create or update session record in user_sessions collection (PHP-style logic)
       try {
-        require('mongodb');
-        const mongoClient = req.app.locals.mongoClient;
-
-        if (mongoClient) {
-          const dbName = process.env.MONGODB_URI?.split('/')?.pop()?.split('?')[0] || 'PosnicPro';
-          const db = mongoClient.db(dbName);
-          const userSessionsCollection = db.collection('user_sessions');
-
-          // Check if user has sales.session_filter permission (PHP logic)
-          const hasSessionFilterPermission = user.access?.sales?.session_filter === true;
-
-          if (!hasSessionFilterPermission) {
-            console.log(
-              '⚠️ User does not have session filter permission - skipping session record creation'
-            );
-            // Skip session record creation for users without permission
-          } else {
-            // Check if user already has an active session (logout_time: null, is_active: true)
-            const existingSession = await userSessionsCollection.findOne({
-              user_id: user._id,
-              logout_time: null,
-              is_active: true,
-            });
-
-            const currentTime = new Date();
-
-            if (existingSession) {
-              // User has existing active session - update it (PHP behavior)
-              console.log('📋 Found existing active session, updating...');
-              console.log('📋 Original login time:', existingSession.login_time);
-
-              const updateResult = await userSessionsCollection.updateOne(
-                { _id: existingSession._id },
-                {
-                  $set: {
-                    session_id: req.sessionID,
-                    license: user.license,
-                    branch_id: branchId,
-                    ip_address: clientIp(req),
-                    user_agent: req.get('User-Agent'),
-                    updated_date: currentTime,
-                  },
-                }
-              );
-
-              if (updateResult.modifiedCount > 0) {
-              } else {
-              }
-            } else {
-              // No existing session - create new one
-              console.log('📋 No existing session found, creating new...');
-
-              const sessionRecord = {
-                user_id: user._id,
-                user_name: user.username || user.firstname,
-                session_id: req.sessionID,
-                login_time: currentTime,
-                logout_time: null,
-                is_active: true,
-                created_date: currentTime,
-                updated_date: currentTime,
-                license: user.license,
-                branch_id: branchId,
-                ip_address: clientIp(req),
-                user_agent: req.get('User-Agent'),
-              };
-
-              const insertResult = await userSessionsCollection.insertOne(sessionRecord);
-
-              if (insertResult.insertedId) {
-              } else {
-              }
-            }
-          } // Close the else block for session filter permission
-        } else {
-        }
+        await sessionFilterUtil.open(req, user, branchId, clientIp(req));
       } catch (sessionError) {
         console.error('❌ Error managing session record:', sessionError.message);
       }
@@ -726,85 +662,15 @@ class UsersController extends BaseController {
       console.log('🔥 Request URL:', req.url);
       console.log('🔥 Request method:', req.method);
 
-      // Update session record in database
       try {
-        require('mongodb');
-        const mongoClient = req.app.locals.mongoClient;
-
-        if (mongoClient) {
-          const dbName = process.env.MONGODB_URI?.split('/')?.pop()?.split('?')[0] || 'PosnicPro';
-          const db = mongoClient.db(dbName);
-          const userSessionsCollection = db.collection('user_sessions');
-
-          // Find and update active session for this user
-          const logoutTime = new Date();
-          let sessionUpdated = false;
-
-          // Try to find session by user_id if available
-          if (req.user?._id) {
-            const updateResult = await userSessionsCollection.updateOne(
-              {
-                user_id: req.user._id,
-                logout_time: null,
-                is_active: true,
-              },
-              {
-                $set: {
-                  logout_time: logoutTime,
-                  is_active: false,
-                  updated_date: logoutTime,
-                },
-              }
-            );
-
-            sessionUpdated = updateResult.modifiedCount > 0;
-          }
-
-          // If not found by user_id, try by session ID
-          if (!sessionUpdated && req.sessionID) {
-            const updateResult = await userSessionsCollection.updateOne(
-              {
-                session_id: req.sessionID,
-                logout_time: null,
-                is_active: true,
-              },
-              {
-                $set: {
-                  logout_time: logoutTime,
-                  is_active: false,
-                  updated_date: logoutTime,
-                },
-              }
-            );
-
-            sessionUpdated = updateResult.modifiedCount > 0;
-          }
-
-          // If still not found, try any active session
-          if (!sessionUpdated) {
-            const updateResult = await userSessionsCollection.updateMany(
-              {
-                logout_time: null,
-                is_active: true,
-              },
-              {
-                $set: {
-                  logout_time: logoutTime,
-                  is_active: false,
-                  updated_date: logoutTime,
-                },
-              }
-            );
-
-            sessionUpdated = updateResult.modifiedCount > 0;
-          }
-
-          if (sessionUpdated) {
-          } else {
-            console.log('⚠️ No active session found to update');
-          }
-        } else {
-        }
+        if (req.webPosRegistration)
+          await require('../utils/web-pos-registration').active(
+            req.webPosRegistration,
+            req.user,
+            null,
+            true
+          );
+        await sessionFilterUtil.close(req);
       } catch (dbError) {
         console.error('❌ Error updating session record:', dbError.message);
       }
@@ -898,8 +764,10 @@ class UsersController extends BaseController {
         });
       }
 
+      const license = req.tenantContext?.licenseId || req.user.license;
       const available = await Branch.find({
-        license: req.tenantContext?.licenseId || req.user.license,
+        license,
+        ...require('../utils/tenant-context').activeAssignment(license),
         _id: { $in: branchAccess.map((entry) => entry.branch_id).filter(Boolean) },
       })
         .select('_id branch_name')
@@ -1099,6 +967,14 @@ class UsersController extends BaseController {
 
       const usersService = require('../services/user.service');
       const licenseId = req.tenantContext?.licenseId || req.user?.license;
+      if (
+        require('../utils/tenant-context').sessionBranches(licenseId) &&
+        (!req.session?.userId ||
+          String(req.session.userId) !== String(req.user?._id) ||
+          typeof req.session.save !== 'function')
+      ) {
+        return this.error(res, 'Sign in to this till before switching branches.', 409);
+      }
       const result = await usersService.changeBranch(id, req.user?._id, licenseId);
 
       if (result.status === true) {
@@ -1135,29 +1011,28 @@ class UsersController extends BaseController {
    */
   async getAll(req, res) {
     try {
-      const limit =
-        req.query.limit && parseInt(req.query.limit) > 0 ? parseInt(req.query.limit) : 5;
-      const page = req.query.page && parseInt(req.query.page) > 0 ? parseInt(req.query.page) : 1;
-      let filters = {};
-
-      // Parse filters if provided
-      if (req.query.filters) {
-        try {
-          filters = JSON.parse(req.query.filters);
-          // Convert date strings to Date objects if needed is handled by assignObj in model or we do it here if needed
-          // userPage/assignFilterObjects in model handles type conversion if model has schema definition
-        } catch (err) {
-          return this.error(res, 'Incorrect format of filter', 404);
-        }
-      }
-
-      if (!this.checkPermission('user', 'read', req.user)) {
+      res.set?.('Cache-Control', 'private, no-store');
+      if (!this.checkPermission('user', 'read', req.user))
         return this.error(res, 'Unauthorized', 403);
+      const { limit = '5', page = '1' } = req.query;
+      if (
+        ![limit, page].every((v) => typeof v === 'string' && /^[1-9][0-9]{0,4}$/.test(v)) ||
+        Number(limit) > 100 ||
+        Number(page) > 10000
+      )
+        return this.error(res, 'Invalid page', 400);
+      let filters;
+      try {
+        const raw = req.query.filters ?? '{}';
+        if (typeof raw !== 'string' || raw.length > 1024) throw new Error();
+        filters = directory.filters(JSON.parse(raw), req.user);
+      } catch {
+        return this.error(res, 'Incorrect format of filter', 400);
       }
 
       const options = {
-        limit: limit,
-        page: page,
+        limit: Number(limit),
+        page: Number(page),
         sort: { _id: -1 },
       };
 
@@ -1171,7 +1046,6 @@ class UsersController extends BaseController {
           req.tenantContext?.branchId ||
           req.session?.selectedBranchId ||
           req.session?.branch_id ||
-          req.headers['x-branch-id'] ||
           req.user.branch_id,
         license: req.tenantContext?.licenseId || req.user.license,
         user: req.user,
@@ -1182,7 +1056,9 @@ class UsersController extends BaseController {
       if (result.status === true) {
         // Apply MongoIDFilter to list (converts ObjectIds to {$oid} format)
         if (result.data && result.data.list) {
-          result.data.list = this.mongoIDFilter(result.data.list);
+          result.data.list = this.mongoIDFilter(
+            result.data.list.map((item) => directory.row(req.user, item))
+          );
 
           // Convert top-level _id to plain string for each user in list
           // Frontend uses _id directly as URL parameter, so it must be a string
@@ -1239,8 +1115,14 @@ class UsersController extends BaseController {
           _id: userId,
           ...require('../utils/record-scope').requestScope(req, false),
           ...staffScope,
+          ...(!isSelf &&
+            !accountAuthority.companyOwnerType(req.user.usertype || req.user.role) && {
+              usertype: { $nin: ['owner', 'super_admin'] },
+            }),
         })
-        .select('-password -apikey -sso_token -sso_key -sso_secret -localRecovery -license')
+        .select(
+          '-password -apikey -sso_token -sso_key -sso_secret -localRecovery -passwordRecovery -userkey -expire_date -authVersion -license'
+        )
         .lean();
 
       if (!user) {
@@ -1679,38 +1561,28 @@ class UsersController extends BaseController {
    */
   async getUserAjaxList(req, res) {
     try {
-      const query = req.query.query || '';
-
-      if (!query || query.length < 2) {
+      res.set?.('Cache-Control', 'private, no-store');
+      if (!this.checkPermission('user', 'read', req.user))
+        return this.error(res, 'Unauthorized', 403);
+      const query = req.query.query ?? '';
+      if (typeof query !== 'string' || query.length > 100)
+        return this.error(res, 'Invalid search', 400);
+      if (query.trim().length < 2)
         return this.success(res, { query, suggestions: [] }, 'Enter at least 2 characters');
-      }
-
-      // UserModel is what this file imports; User does not exist here, so this
-      // threw ReferenceError on every call. UserModel is a Mongoose model, so
-      // the select/limit/lean chain below works unchanged.
-      const users = await UserModel.find({
-        $or: [
-          { name: { $regex: searchPattern(query), $options: 'i' } },
-          { username: { $regex: searchPattern(query), $options: 'i' } },
-          { email: { $regex: searchPattern(query), $options: 'i' } },
-        ],
-        status: 'active',
-      })
-        .select('name username email')
+      const { license, branch_id } = require('../utils/record-scope').requestScope(req);
+      const users = await this.userModel
+        .find({
+          ...directory.scope(req.user, branch_id, license),
+          username: { $regex: searchPattern(query.trim()), $options: 'i' },
+          activate: true,
+        })
+        .select('_id username')
         .limit(20)
         .lean();
-
-      const suggestions = users.map((user) => ({
-        id: user._id.toString(),
-        name: user.name,
-        username: user.username,
-        email: user.email,
-      }));
-
+      const suggestions = users.map((user) => ({ id: String(user._id), name: user.username }));
       return this.success(res, { query, suggestions }, 'Users retrieved successfully');
-    } catch (error) {
-      console.error('Error in getUserAjaxList:', error);
-      return this.error(res, error.message, 500);
+    } catch {
+      return this.error(res, 'Could not load staff.', 500);
     }
   }
 
@@ -2102,6 +1974,14 @@ class UsersController extends BaseController {
 
       const usersService = require('../services/user.service');
       const licenseId = req.tenantContext?.licenseId || req.user?.license;
+      if (
+        require('../utils/tenant-context').sessionBranches(licenseId) &&
+        (!req.session?.userId ||
+          String(req.session.userId) !== String(req.user?._id) ||
+          typeof req.session.save !== 'function')
+      ) {
+        return this.error(res, 'Sign in to this till before switching branches.', 409);
+      }
       const result = await usersService.changeBranch(branch_no, req.user?._id, licenseId);
 
       if (result.status === true) {
@@ -2252,19 +2132,13 @@ class UsersController extends BaseController {
         });
       }
 
-      // Find user by userkey
+      const recovery = require('../utils/password-recovery');
       const userRecords = await this.userModel
-        .findOne({ userkey: forgot_key_value })
-        .select('+password +userkey +expire_date')
+        .findOne({ 'passwordRecovery.digest': recovery.digest(forgot_key_value) })
+        .select('_id license email authVersion +passwordRecovery')
         .lean();
 
-      if (
-        !userRecords ||
-        userRecords.userkey !== forgot_key_value ||
-        !userRecords.expire_date ||
-        !Number.isFinite(Date.parse(userRecords.expire_date)) ||
-        new Date(userRecords.expire_date) <= new Date()
-      ) {
+      if (!recovery.current(userRecords, forgot_key_value)) {
         return res.status(200).json({
           type: 'exist',
           message: 'Already used this link, please contact posnic admin !.',
@@ -2276,23 +2150,17 @@ class UsersController extends BaseController {
       const passwordToHash = Buffer.from(update_new_password).toString('base64');
       const hashedPassword = await bcrypt.hash(passwordToHash, 12);
 
-      // Generate new userkey
-      const random =
-        new Date().toLocaleDateString('en-GB').replace(/\//g, '') + Math.random().toString();
-      const newUserKey = await bcrypt.hash(random, 10);
-
-      // Update user
       const resetResult = await this.userModel.updateOne(
-        { _id: userRecords._id, userkey: forgot_key_value, expire_date: { $gt: new Date() } },
+        recovery.consume(userRecords, forgot_key_value),
         {
           $set: {
             password: hashedPassword,
-            userkey: newUserKey,
+            userkey: require('node:crypto').randomBytes(32).toString('hex'),
             updated_date: new Date(),
             passwordChangedAt: new Date(),
           },
           $inc: { authVersion: 1 },
-          $unset: { expire_date: '' },
+          $unset: { expire_date: '', passwordRecovery: '' },
         }
       );
 
@@ -2309,11 +2177,10 @@ class UsersController extends BaseController {
         message: 'Password successfully updated',
         data: null,
       });
-    } catch (error) {
-      console.error('Error in UsersController.updateNewPassword:', error);
+    } catch {
       return res.status(500).json({
         type: 'error',
-        message: error.message,
+        message: 'Could not update password.',
         data: null,
       });
     }
@@ -2325,51 +2192,22 @@ class UsersController extends BaseController {
    */
   async getUserKeyDetails(req, res) {
     try {
-      const { user_key } = req.query;
-
-      if (!user_key) {
-        return res.status(400).json({
-          type: 'error',
-          message: 'User key is required',
-          data: null,
-        });
-      }
-
-      const userRecords = await this.userModel
-        .findOne({ userkey: user_key })
-        .select('+userkey +expire_date')
+      res.set?.('Cache-Control', 'no-store');
+      const user_key = req.body?.user_key ?? req.query?.user_key;
+      if (typeof user_key !== 'string' || !user_key || user_key.length > 250)
+        return res.status(400).json({ type: 'error', message: 'User key is required', data: null });
+      const recovery = require('../utils/password-recovery');
+      const user = await this.userModel
+        .findOne({ 'passwordRecovery.digest': recovery.digest(user_key) })
+        .select('_id license email authVersion +passwordRecovery')
         .lean();
-
-      if (!userRecords || userRecords.userkey !== user_key) {
-        return res.status(200).json({
-          type: 'error',
-          message: 'Your key deactivated, please contact posnic admin !',
-          data: null,
-        });
-      }
-
-      // Check expiry
-      const currentDate = new Date();
-      if (userRecords.expire_date && new Date(userRecords.expire_date) <= currentDate) {
-        return res.status(200).json({
-          type: 'error',
-          message: 'Your link expired, please contact posnic admin !',
-          data: null,
-        });
-      }
-
-      return res.status(200).json({
-        type: 'success',
-        message: 'User Key Verified Successfully',
-        data: userRecords.userkey,
-      });
-    } catch (error) {
-      console.error('Error in UsersController.getUserKeyDetails:', error);
-      return res.status(200).json({
-        type: 'error',
-        message: 'Your key deactivated, please contact posnic admin !',
-        data: null,
-      });
+      if (!recovery.current(user, user_key))
+        return res
+          .status(200)
+          .json({ type: 'error', message: 'Invalid or expired link.', data: null });
+      return res.status(200).json({ type: 'success', message: 'Link verified.', data: null });
+    } catch {
+      return res.status(500).json({ type: 'error', message: 'Could not verify link.', data: null });
     }
   }
 
@@ -2493,6 +2331,8 @@ class UsersController extends BaseController {
         currency_type: checkUserBranch.currency_type,
         currency_text: checkUserBranch.currency_text,
         currency_amount_unit: checkUserBranch.currency_amount_unit,
+        checkout_currency_digits:
+          require('../utils/currency').policy(checkUserBranch).currencyDigits,
         branchCount: branchLength,
         branchId: String(branchId),
         print_type: recordsFiltered.printing_design,

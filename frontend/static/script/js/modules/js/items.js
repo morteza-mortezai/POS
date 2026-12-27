@@ -624,6 +624,25 @@ PosnicPro.items = {
     itemsTable: function () {
         PosnicPro.items.loadList(1);
     },
+    stockCell: function (r) {
+        if (r.track_inventory !== true && r.track_inventory !== 'true') {
+            return '<span class="q-muted">-</span>';
+        }
+        var low = Number(r.available_quantity) <= Number(r.low_stock || 0);
+        var value = String(r.available_quantity == null ? '' : r.available_quantity) + ' ' + (r.unit || 'qty');
+        return (low ? '<span class="rs-pill unpaid">' : '<span>') + $('<span>').text(value).html() + '</span>';
+    },
+    refreshRowStock: function (detail) {
+        // A different till can sell the last unit after this page was fetched.
+        var id = String(detail._id || '');
+        if (id !== this._openDocId || !/^[a-z0-9_-]+$/i.test(id)) { return; }
+        var row = this._lastRows.find(function (item) { return String(item._id) === id; });
+        if (!row) { return; }
+        ['available_quantity', 'track_inventory', 'low_stock', 'unit'].forEach(function (key) {
+            if (detail[key] !== undefined) { row[key] = detail[key]; }
+        });
+        $('#items_list_rows tr.items-row[data-id="' + id + '"] .i-col-stock').html(this.stockCell(row));
+    },
     loadList: function (page) {
         PosnicPro.items.mountFilters();
         $('#items_stock_summary').empty();
@@ -672,7 +691,6 @@ PosnicPro.items = {
                 + '<th class="text-right i-col-tax"><lang class="lang_module_tax">Tax</lang></th>'
                 + '</tr></thead><tbody>';
             list.forEach(function (r) {
-                var unit = r.unit || 'qty';
                 var thumb;
                 var tile = PosnicPro.resolveTile ? PosnicPro.resolveTile(r) : { color: r.tile_color, shape: r.tile_shape };
                 if ((!r.image || r.image === 'item.svg') && tile.color) {
@@ -685,11 +703,6 @@ PosnicPro.items = {
                     thumb = '<img loading="lazy" decoding="async" src="' + esc(img) + '" width="32" height="32" style="object-fit:cover;border-radius:6px;"'
                         + " onerror=\"this.onerror=null;this.src='static/images/default/item.svg';\">";
                 }
-                var tracked = r.track_inventory === true || r.track_inventory === 'true';
-                var low = tracked && Number(r.available_quantity) <= Number(r.low_stock || 0);
-                var stockCell = tracked
-                    ? (low ? '<span class="rs-pill unpaid">' : '<span>') + esc(r.available_quantity) + ' ' + esc(unit) + (low ? '</span>' : '</span>')
-                    : '<span class="q-muted">-</span>';
                 /* The margin the shop actually keeps on a unit - the number a
                    retailer scans a catalogue for. Blank when either price is
                    missing: a made-up 100% is worse than a dash. */
@@ -706,7 +719,7 @@ PosnicPro.items = {
                     + '<td class="i-col-sku">' + esc(r.itemid || '-') + '</td>'
                     + '<td class="i-col-category">' + esc(r.category_name || '-') + '</td>'
                     + '<td class="i-col-supplier">' + esc(r.supplier_name || '-') + '</td>'
-                    + '<td class="text-right">' + stockCell + '</td>'
+                    + '<td class="text-right i-col-stock">' + self.stockCell(r) + '</td>'
                     + '<td class="text-right i-col-cost q-muted">' + (cost > 0 ? cur + '&nbsp;' + cost.toFixed(2) : '-') + '</td>'
                     + '<td class="text-right i-col-price">' + cur + '&nbsp;' + sell.toFixed(2) + '</td>'
                     + '<td class="text-right i-col-margin">' + marginCell + '</td>'
@@ -791,13 +804,16 @@ PosnicPro.items = {
         $('#items_doc').html('<div class="text-center text-muted" style="padding:60px;"><lang class="lang_loading_4">Loading ...</lang></div>');
         PosnicPro.items.applyItemDocI18n();
         PosnicPro.get('items/' + id, function (response) {
+            if (self._openDocId !== String(id)) { return; }
             if (response.type !== 'success') {
                 $('#items_doc').html('<div class="text-danger p-4"><lang class="lang_could_not_open_this_item">Could not open this item.</lang></div>');
                 PosnicPro.items.applyItemDocI18n();
                 return;
             }
+            self.refreshRowStock(response.data);
             PosnicPro.items.renderItemDoc(response.data);
         }, function () {
+            if (self._openDocId !== String(id)) { return; }
             $('#items_doc').html('<div class="text-danger p-4"><lang class="lang_could_not_open_this_item">Could not open this item.</lang></div>');
             PosnicPro.items.applyItemDocI18n();
         });
@@ -988,11 +1004,12 @@ PosnicPro.items = {
        transition machinery writes. */
     loadStockMoves: function (d) {
         var esc = function (t) { return $('<span>').text(t == null ? '' : t).html(); };
-        var nameExact = String(d.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        var itemId = String(d._id || PosnicPro.items._openDocId);
         PosnicPro.get({
             url: 'stocklogs',
-            data: { page: 1, limit: 5, filters: JSON.stringify({ item_name: { $regex: '^' + nameExact + '$', $options: 'i' } }) }
+            data: { page: 1, limit: 5, filters: JSON.stringify({ view_item_id: itemId }) }
         }, function (response) {
+            if (PosnicPro.items._openDocId !== itemId) { return; }
             var list = ((response && response.data) || {}).list || [];
             if (!list.length) {
                 $('#i_doc_moves').html('<div class="text-muted"><lang class="lang_no_stock_movements_yet">No stock movements yet.</lang></div>');
@@ -1005,9 +1022,15 @@ PosnicPro.items = {
             var rangeArrow = PosnicPro.items.docArrow();
             list.forEach(function (r) {
                 var n = Number(r.count) || 0;
+                var ref = String(r.reference || '-');
+                var reference = esc(ref);
+                if (/^(?:[a-f0-9]{64}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(ref)) {
+                    reference = '<details><summary style="cursor:pointer">' + ref.slice(0, 6)
+                        + '…' + ref.slice(-4) + '</summary>' + reference + '</details>';
+                }
                 html += '<tr>'
                     + '<td>' + esc(PosnicPro.items.formatStockProcess(r.process)) + '</td>'
-                    + '<td class="q-muted" style="white-space:normal;overflow-wrap:anywhere">' + esc(r.reference || '-') + '</td>'
+                    + '<td class="q-muted" style="white-space:normal;overflow-wrap:anywhere">' + reference + '</td>'
                     + '<td class="text-right" style="color:' + (n < 0 ? 'var(--theme-danger-color, #c0392b)' : 'var(--theme-success-color, #1a7f37)') + ';">'
                     + (n > 0 ? '+' : '') + n + '</td>'
                     + '<td class="text-right q-muted">' + esc(r.opening_balance) + ' ' + rangeArrow + ' ' + esc(r.closing_balance) + '</td>'
@@ -1018,11 +1041,15 @@ PosnicPro.items = {
                lives on Inventory Logs; this door lands there pre-filtered
                to the item (owner: "let him search in inventory logs"). */
             html += '<div style="margin-top:8px; font-size:13px;">'
-                + '<a href="javascript:void(0)" onclick="PosnicPro.stocklogs.openForItem(' + JSON.stringify(String(d.name || '')).replace(/"/g, '&quot;') + ');">'
-                + '<lang class="lang_all_movements_for_this_item">All movements for this item</lang> ' + PosnicPro.items.docArrow() + '</a></div>';
+                + '<a href="#/stocklogs" class="item-all-movements"><lang class="lang_all_movements_for_this_item">All movements for this item</lang> ' + PosnicPro.items.docArrow() + '</a></div>';
             $('#i_doc_moves').html(html);
             PosnicPro.items.applyItemDocI18n($('#i_doc_moves')[0]);
+            $('#i_doc_moves .item-all-movements').on('click', function (event) {
+                event.preventDefault();
+                PosnicPro.stocklogs.openForItem({ id: itemId, name: d.name || '' });
+            });
         }, function () {
+            if (PosnicPro.items._openDocId !== itemId) { return; }
             $('#i_doc_moves').html('<div class="text-muted"><lang class="lang_stock_history_unavailable">Stock history unavailable.</lang></div>');
             PosnicPro.items.applyItemDocI18n($('#i_doc_moves')[0]);
         });

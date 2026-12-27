@@ -73,6 +73,50 @@ function reportPage(sort, exportPage, projection) {
   };
 }
 
+async function catalogPages(cursor, columns, exportPage, rowFor, compare) {
+  const fingerprint = (batch) =>
+    require('node:crypto')
+      .createHash('sha256')
+      .update(JSON.stringify([columns, batch]))
+      .digest('hex');
+  // Keep the first 50 ranked items in the preview, but hash every export
+  // page in cursor order so an off-screen change cannot go unnoticed.
+  const preview = [],
+    batch = [],
+    pageHashes = [];
+  // Sort by the stored name, even when the table displays a fallback label.
+  const rank = (a, b) => compare(a.pair, b.pair, a.name, b.name);
+  let count = 0;
+  for await (const item of cursor) {
+    const pair = [String(item._id), rowFor(item)];
+    count++;
+    if (exportPage) {
+      preview.push(pair);
+      continue;
+    }
+    batch.push(pair);
+    if (batch.length === 200) {
+      pageHashes.push(fingerprint(batch));
+      batch.length = 0;
+    }
+    const entry = { pair, name: item.name };
+    if (preview.length < 50 || rank(entry, preview[49]) < 0) {
+      preview.push(entry);
+      preview.sort(rank);
+      if (preview.length > 50) preview.pop();
+    }
+  }
+  if (batch.length) pageHashes.push(fingerprint(batch));
+  const pairs = exportPage ? preview : preview.map((entry) => entry.pair);
+  const table = { columns, itemIds: pairs.map((p) => p[0]), rows: pairs.map((p) => p[1]) };
+  return {
+    table,
+    count,
+    pageHashes,
+    pageHash: exportPage ? fingerprint(preview.slice(0, 200)) : undefined,
+  };
+}
+
 async function depletedStock(items, match, exportPage, model, intent) {
   const balance = stockBalances[intent];
   const { branch_id: outlet, ...catalog } = match;
@@ -110,45 +154,22 @@ async function depletedStock(items, match, exportPage, model, intent) {
     { maxTimeMS: 15000, allowDiskUse: true }
   );
   const columns = ['Product', 'SKU', 'On hand'];
-  const fingerprint = (batch) =>
-    require('node:crypto')
-      .createHash('sha256')
-      .update(JSON.stringify([columns, batch]))
-      .digest('hex');
-  // Keep the most depleted items in the preview, but hash every export
-  // page in cursor order so an off-screen stock change cannot go unnoticed.
-  const preview = [],
-    batch = [],
-    pageHashes = [];
   const compare = (a, b) =>
     a[1][2] - b[1][2] ||
     Buffer.compare(Buffer.from(a[1][0]), Buffer.from(b[1][0])) ||
     a[0].localeCompare(b[0]);
-  let count = 0;
-  for await (const item of cursor) {
-    const pair = [
-      String(item._id),
-      [String(item.name || 'Unnamed product'), String(item.itemid || item.sku || '—'), item.onHand],
-    ];
-    count++;
-    if (exportPage) {
-      preview.push(pair);
-      continue;
-    }
-    batch.push(pair);
-    if (batch.length === 200) {
-      pageHashes.push(fingerprint(batch));
-      batch.length = 0;
-    }
-    if (preview.length < 50 || compare(pair, preview[49]) < 0) {
-      preview.push(pair);
-      preview.sort(compare);
-      if (preview.length > 50) preview.pop();
-    }
-  }
-  if (batch.length) pageHashes.push(fingerprint(batch));
-  const table = { columns, itemIds: preview.map((p) => p[0]), rows: preview.map((p) => p[1]) };
-  if (exportPage) return { presentation: table, pageHash: fingerprint(preview.slice(0, 200)) };
+  const { table, count, pageHashes, pageHash } = await catalogPages(
+    cursor,
+    columns,
+    exportPage,
+    (item) => [
+      String(item.name || 'Unnamed product'),
+      String(item.itemid || item.sku || '—'),
+      item.onHand,
+    ],
+    compare
+  );
+  if (exportPage) return { presentation: table, pageHash };
   return {
     pageHashes,
     intent,
@@ -336,14 +357,34 @@ function validGaps(gaps) {
     gaps.fields.every((key) => typeof key === 'string' && Object.hasOwn(gapFields, key))
   );
 }
+// Keep the whole subject and predicate anchored. Dropping a qualifier
+// here would turn a filtered question into an outlet-wide export.
+const missingPhoto = [
+  /^(?:¿?(?:qué|cuáles)|mostrar|listar) (?:productos|artículos)(?: del catálogo)? (?:aún |todavía )?(?:no tienen|están sin|andan sin|sin) (?:una )?(?:fotos?|imágenes|imagen|fotografías?)(?: de producto)?(?: todavía| aún|, pues)?$/u,
+  /^¿?a (?:qué|cuáles) (?:productos|artículos)(?: del catálogo)? les falta (?:la )?(?:foto|imagen|fotografía)$/u,
+  /^(?:quais|mostrar|listar) (?:produtos|itens)(?: do catálogo)? (?:ainda )?(?:não t[eê]m|estão sem|tá sem|sem) (?:uma )?(?:fotos?|imagens|imagem|fotografias?)(?: de produto)?(?:, hein)?$/u,
+  /^(?:कैटलॉग में )?(?:ऐसे )?(?:किन|कौन(?:-कौन)? (?:से|सी)) (?:कैटलॉग )?(?:आइटम(?:्स)?|उत्पाद(?:ों)?|सामान|चीजों) (?:में |पर |की |हैं जिनकी )?(?:अभी तक )?(?:कैटलॉग में )?(?:कोई |उत्पाद )?(?:चित्र|फोटो|तस्वीर)(?: ही)? नहीं (?:है|हैं|लगी|लगा)$/u,
+  /^(?:எந்த|எந்தெந்த) (?:கேட்டலாக் |கேட்டகால் |பட்டியல் )?(?:பொருட்களுக்கு|தயாரிப்புகளுக்கு|சரக்குகளுக்கு|ஐட்டங்களுக்கு) (?:இன்னும் )?(?:தயாரிப்பு )?(?:படம்|படமே|புகைப்படம்|புகைப்படமே) (?:இல்லை|இல்லாம இருக்கு)$/u,
+  /^(?:கேட்டக்கள்ல |கேட்டலாக் பட்டியலில் |பட்டியலில் )?(?:படம்|படமே|புகைப்படம்|புகைப்படமே) இல்லாத (?:பொருட்கள்|தயாரிப்புகள்|ஐட்டங்கள்|ஐட்டங்க) (?:எவை|எந்தே|என்ன)$/u,
+];
+const photoCopy = {
+  en: ['Products without photos', 'In Inventory → Items, open a product to check its photo.'],
+  es: ['Productos sin foto', 'En Inventory → Items, abre un producto para comprobar su foto.'],
+  pt: ['Produtos sem foto', 'Em Inventory → Items, abra um produto para conferir a foto.'],
+  hi: ['बिना फ़ोटो वाले उत्पाद', 'Inventory → Items में उत्पाद खोलकर उसकी फ़ोटो देखें।'],
+  ta: ['படம் இல்லாத பொருட்கள்', 'Inventory → Items இல் பொருளைத் திறந்து படத்தைச் சரிபாருங்கள்.'],
+};
 function parseGaps(question) {
   const text = question
+    .normalize('NFC')
     .toLowerCase()
     .trim()
     .replace(/\s+/g, ' ')
-    .replace(/\s*[?.!]+$/, '');
+    .replace(/[?.! ]+$/, '')
+    .replace(/^(?:hi|hello|oi|ei+), /u, '');
+  if (missingPhoto.some((pattern) => pattern.test(text))) return parseFieldList('photo');
   const request =
-    /^(?:(?:please|show|me|list|find|which|what|are|there|the|all|any|identify) )*(?:items?|products?|skus?) (?:(?:are |is |with )?missing|without|with no|(?:that )?(?:don['’]t have|do not have|have no|lack|are missing)) (.+)$/.exec(
+    /^(?:(?:please|show|me|list|find|which|what|are|there|the|all|any|identify) )*(?:catalog(?:ue)? )?(?:items?|products?|skus?) (?:in the catalog(?:ue)? )?(?:still )?(?:(?:are |is |with )?missing|without|with no|(?:that )?(?:don['’]t have|do not have|have no|lack|are missing|need)) (.+?)(?: in the (?:system|catalog(?:ue)?))?$/.exec(
       text
     );
   if (!request) return;
@@ -409,6 +450,20 @@ async function fromChat(req, question, preferences, intent) {
     if (merge) return merge;
   }
   if (!intent && require('./ai-assist-business-health').composite(question)) return null;
+  if (!intent && require('./ai-assist-stock-snapshot').unresolvedCount(question)) {
+    const offer =
+      req.assistAccess.cloud &&
+      preferences.store_conversations !== false &&
+      /\b(?:low[ -]stock|running low)\b/i.test(question);
+    return saveReply(req, question, {
+      intent: 'clarification',
+      ...(offer ? { low_stock_offer: String(req.tenantContext.branchId) } : {}),
+      answer: offer
+        ? 'I couldn’t apply all those filters. Count low-stock products in the current outlet instead?'
+        : 'I couldn’t apply all those filters. Choose a current outlet report below.',
+      suggestions: ['How many items are running low?', 'How many items are out of stock?'],
+    });
+  }
   const pricing =
     req.assistAccess.cloud &&
     (intent === margin.intent
@@ -512,6 +567,19 @@ async function fromChat(req, question, preferences, intent) {
   if (!reportIntents.includes(intent)) return null;
   if (!req.assistAccess.cloud) {
     if (!reportFields.has(intent) && intent !== 'incomplete_catalog') return null;
+    if (intent === 'missing_product_images' && req.assistAccess.state === 'community') {
+      const [, step] = photoCopy[locale] || photoCopy.en;
+      return saveReply(req, question, {
+        intent: 'help',
+        cloud_offer: 'signup',
+        answer:
+          step +
+          '\n' +
+          (locale === 'en'
+            ? 'Use Posnic Cloud to run live shop reports in chat.'
+            : require('./ai-assist-inventory-guide').reportLimit(locale)),
+      });
+    }
     const { cloudPrompt } = require('./ai-assist-workflows');
     return saveReply(req, question, {
       intent: 'help',
@@ -530,6 +598,18 @@ async function fromChat(req, question, preferences, intent) {
     locale,
     gaps
   );
+  if (intent === 'missing_product_images' && locale !== 'en' && Object.hasOwn(photoCopy, locale)) {
+    const [title] = photoCopy[locale];
+    response.presentation.title = title;
+    response.answer = title + ' · ' + response.presentation.catalogCount;
+  }
+  if (intent === 'zero_stock')
+    require('./ai-assist-inventory-guide').localizeCount(
+      response,
+      locale,
+      'zero',
+      response.presentation.stockCount
+    );
   response.catalog_branch = String(req.tenantContext.branchId);
   return saveReply(req, question, response);
 }
@@ -575,6 +655,7 @@ async function exportRows(req, res) {
       columns,
       ...(intent === valuation.intent ||
       intent === margin.intent ||
+      report.pageHash ||
       Object.hasOwn(stockBalances, intent)
         ? { itemIds: itemIds.slice(0, 200) }
         : {}),
@@ -831,15 +912,42 @@ async function reviewFields(
     Object.assign(projection, { open_price: 1, selling_price: 1, image: 1, multi_image: 1 });
   if (combined && financials)
     Object.assign(projection, { company_price: 1, cost_price: 1, purchase_price: 1 });
-  const [result] = await items
-    .aggregate([
+  const cursor = items.aggregate(
+    [
       { $match: match },
       ...(exportPage?.after ? [{ $match: { _id: { $gt: exportPage.after } } }] : []),
       { $match: { [gaps?.match === 'all' ? '$and' : '$or']: checks.map((check) => check.match) } },
-      reportPage({ name: 1, _id: 1 }, exportPage, projection),
-    ])
-    .toArray();
-  const count = result.count[0]?.value || 0;
+      { $sort: { _id: 1 } },
+      ...(exportPage ? [{ $limit: 201 }] : []),
+      { $project: projection },
+    ],
+    { maxTimeMS: 15000, allowDiskUse: true }
+  );
+  const columns = combined ? ['Product', 'SKU', 'Missing details'] : ['Product', 'SKU'];
+  const rowFor = (item) => {
+    const sku = [item.itemid, item.sku].find((value) => !empty(value)) || '\u2014';
+    const row = [empty(item.name) ? 'Unnamed product' : item.name, sku];
+    if (combined)
+      row.push(
+        checks
+          .filter((check) => check.missing(item))
+          .map((check) => check.label)
+          .join(', ')
+      );
+    return row;
+  };
+  const compare = (a, b, nameA, nameB) =>
+    Number(nameA != null) - Number(nameB != null) ||
+    Buffer.compare(Buffer.from(String(nameA ?? '')), Buffer.from(String(nameB ?? ''))) ||
+    a[0].localeCompare(b[0]);
+  const { table, count, pageHashes, pageHash } = await catalogPages(
+    cursor,
+    columns,
+    exportPage,
+    rowFor,
+    compare
+  );
+  if (exportPage) return { presentation: table, pageHash };
   const label = images ? 'product image' : cost ? 'purchase cost' : 'selling price';
   const answer = gaps
     ? (count === 1 ? '1 product matches' : count + ' products match') +
@@ -891,6 +999,7 @@ async function reviewFields(
   // Persist this on the snapshot so later role changes cannot broaden its scope.
   return {
     intent,
+    pageHashes,
     ...(combined ? { checks_purchase_cost: checksPurchaseCost } : {}),
     ...(gaps ? { gaps } : {}),
     ...(suggestions ? { suggestions } : {}),
@@ -907,20 +1016,8 @@ async function reviewFields(
           : cost
             ? 'Missing purchase costs'
             : 'Missing selling prices',
-      columns: combined ? ['Product', 'SKU', 'Missing details'] : ['Product', 'SKU'],
-      itemIds: result.preview.map((item) => String(item._id)),
-      rows: result.preview.map((item) => {
-        const sku = [item.itemid, item.sku].find((value) => !empty(value)) || '\u2014';
-        const row = [empty(item.name) ? 'Unnamed product' : item.name, sku];
-        if (combined)
-          row.push(
-            checks
-              .filter((check) => check.missing(item))
-              .map((check) => check.label)
-              .join(', ')
-          );
-        return row;
-      }),
+      ...table,
+      catalogCount: count,
       note: (count > 50 ? 'Showing the first 50 products. ' : '') + note,
     },
   };

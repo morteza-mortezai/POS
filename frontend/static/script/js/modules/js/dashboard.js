@@ -169,9 +169,17 @@ PosnicPro.dashboard = {
 
         $('.report-period').each(function () {
             var period = $(this);
-            if (period.data('daterangepicker')) return;
-            var start = moment().startOf('day'), end = moment().endOf('day');
             var t = function (k, d) { return PosnicPro.i18n.t(k, d); };
+            var existing = period.data('daterangepicker');
+            var register = period.hasClass('view_register_report_daterange');
+            if (existing && !register) return;
+            // The register API interprets these calendar labels in the outlet
+            // zone. Use that date even when the terminal has crossed midnight.
+            var zone = register && PosnicPro.timeZone();
+            var day = zone && moment.tz && moment.tz.zone(zone)
+                ? moment(moment.tz(zone).format('YYYY-MM-DD'), 'YYYY-MM-DD') : moment();
+            var start = day.clone().startOf('day'), end = day.clone().endOf('day');
+            if (existing && existing.maxDate.isSame(end, 'day')) return;
             var ranges = {};
             ranges[t('lang_today', 'Today')] = [start, end];
             ranges[t('lang_yesterday', 'Yesterday')] = [start.clone().subtract(1, 'day'), end.clone().subtract(1, 'day')];
@@ -184,6 +192,19 @@ PosnicPro.dashboard = {
             ranges[t('lang_last_3_years', 'Last 3 years')] = [start.clone().subtract(3, 'years').add(1, 'day'), end];
             ranges[t('lang_all_time', 'All time')] = [moment('1970-01-01').startOf('day'), end];
             var todayLabel = t('lang_today', 'Today');
+            var allTimeLabel = t('lang_all_time', 'All time');
+            if (existing) {
+                // Keep the existing listeners and any explicit custom interval.
+                existing.maxDate = end;
+                existing.ranges = ranges;
+                var chosen = period.data('reportPeriod');
+                if (Object.prototype.hasOwnProperty.call(ranges, chosen)) {
+                    existing.setStartDate(ranges[chosen][0]);
+                    existing.setEndDate(ranges[chosen][1]);
+                    paint(chosen, existing);
+                }
+                return;
+            }
             period.daterangepicker(PosnicPro.daterangepickerOpts({ startDate: start, endDate: end, maxDate: end, showDropdowns: true,
                 timePicker: true, autoUpdateInput: false, opens: 'right', ranges: ranges,
                 locale: { format: 'YYYY/MM/DD h:mm A', customRangeLabel: t('lang_custom_range', 'Custom range') } }));
@@ -197,7 +218,6 @@ PosnicPro.dashboard = {
             }
             var picker = period.data('daterangepicker');
             period.on('apply.daterangepicker',function(e,p) { paint(p.chosenLabel || t('lang_custom_range', 'Custom range'),p); });
-            var allTimeLabel = t('lang_all_time', 'All time');
             period.on('reportClear',function() {
                 picker.setStartDate(ranges[allTimeLabel][0]); picker.setEndDate(ranges[allTimeLabel][1]);
                 picker.chosenLabel = allTimeLabel;
@@ -691,6 +711,12 @@ $(document).ready(function () {
 /* Type sizes and spacing a language needs, settled here rather than by
    loading a different page. Tamil runs long in the sidebar and report tabs. */
 function posnicLanguageStyling(code) {
+    var link = document.getElementById('languagelink');
+    if (link) link.dataset.languageCode = code.split('-')[0];
+    document.querySelectorAll('#change_language a[data-code]').forEach(function (row) {
+        if (row.dataset.code === code) row.setAttribute('aria-current', 'true');
+        else row.removeAttribute('aria-current');
+    });
     $('.report_tab_font').toggleClass('tamil_font14', code === 'ta');
     $('.vertical-menu').toggleClass('tamil_verticalmenu', code === 'ta');
     $('.top_sales_tamil').toggleClass('card_tamil_padding', code === 'ta');
@@ -762,7 +788,7 @@ function posnicLanguageStyling(code) {
         .then(function (list) {
             if (!Array.isArray(list) || !list.length) return;
             menu.innerHTML = '<div class="px-3 py-2"><input type="search" class="form-control form-control-sm" data-language-search></div>'
-                + '<div data-language-options style="max-height:55vh;overflow-y:auto">' + list.map(function (l) {
+                + '<div data-language-options>' + list.map(function (l) {
                 /*
                  * An unreviewed language says so. "beta" is the one word every
                  * script here reads, and the tooltip carries the number a
@@ -788,7 +814,7 @@ function posnicLanguageStyling(code) {
                     + '<i class="flag flag-icon-' + (l.flag || 'us') + ' flag-icon-squared"></i> '
                     + '<bdi>' + l.name + '</bdi>' + note
                     + (typeof l.coverage === 'number' ? ' <small class="text-muted">' + l.coverage + '%</small>' : '') + '</a>';
-            }).join('') + '</div><p class="px-3 py-2 mb-0" data-language-empty hidden></p>';
+            }).join('') + '</div><p class="px-3 py-2 mb-0" data-language-empty role="status" hidden></p>';
             var search = menu.querySelector('[data-language-search]');
             search.placeholder = PosnicPro.i18n.t('lang_search_languages', 'Search languages');
             search.setAttribute('aria-label', search.placeholder);
@@ -801,8 +827,48 @@ function posnicLanguageStyling(code) {
                 return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
             }
             search.addEventListener('click', function (event) { event.stopPropagation(); });
-            search.addEventListener('keydown', function (event) {
-                if (event.key !== 'Escape') event.stopPropagation();
+            var trigger = document.getElementById('languagelink');
+            var options = menu.querySelector('[data-language-options]');
+            var rows = Array.from(options.querySelectorAll('a[data-code]'));
+            function resetSearch() {
+                search.value = '';
+                search.dispatchEvent(new Event('input'));
+                options.scrollTop = 0;
+            }
+            function openPicker() {
+                resetSearch();
+                search.focus();
+            }
+            if (trigger && window.jQuery) {
+                $(trigger.parentNode).on('shown.bs.dropdown', openPicker)
+                    .on('hidden.bs.dropdown', resetSearch);
+            }
+            menu.addEventListener('keydown', function (event) {
+                if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+                if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) return;
+                event.stopPropagation();
+                event.preventDefault();
+                if (event.key === 'Escape') {
+                    if (trigger && menu.classList.contains('show')) {
+                        trigger.click();
+                        trigger.focus();
+                    }
+                    return;
+                }
+                var matches = rows.filter(function (row) { return row.style.display !== 'none'; });
+                if (!matches.length) return;
+                var index = matches.indexOf(event.target);
+                if (event.key === 'Enter') {
+                    if (!event.repeat) matches[Math.max(0, index)].click();
+                    return;
+                }
+                if (event.key === 'ArrowUp' && index === 0) {
+                    search.focus();
+                    return;
+                }
+                var next = event.key === 'ArrowUp' ? (index < 0 ? matches.length - 1 : index - 1)
+                    : Math.min(index + 1, matches.length - 1);
+                matches[next].focus();
             });
             search.addEventListener('input', function () {
                 var query = foldLanguage(search.value.trim());
@@ -815,6 +881,8 @@ function posnicLanguageStyling(code) {
                 });
                 empty.hidden = shown !== 0;
             });
+
+            if (menu.classList.contains('show')) openPicker();
 
             /* The label and the type sizes follow the SETTLED language - after
                the first-run detection in PosnicPro.i18n has had its say. */
@@ -855,7 +923,13 @@ $('#change_language').on('click', 'a', function () {
      */
     var code = /^[a-z]{2}(?:-[A-Za-z]{2,4})?$/.test(nav_id) ? nav_id
         : (/^([a-z]{2})_/.test(nav_id) ? nav_id.slice(0, 2) : 'en');
-    PosnicPro.i18n.change(code).then(function () { posnicLanguageStyling(code); });
+    document.getElementById('languagelink').focus();
+    PosnicPro.i18n.change(code).then(function () {
+        posnicLanguageStyling(code);
+        // Switching direction can move a toolbar control under a stationary
+        // pointer. Bootstrap caches the displayed title until mouseleave.
+        if ($.fn.tooltip) $('.topbar [data-toggle="tooltip"][aria-describedby]').tooltip('hide');
+    });
 });
 jQuery(document).ready(function () {
     console.log('WORKING');

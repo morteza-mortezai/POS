@@ -1,4 +1,5 @@
 {
+  "Bill saved. Do not collect again or submit another bill. Check Sales History, stock and the register.": "बिल सहेजा गया है। दोबारा पैसे न लें और दूसरा बिल जमा न करें। बिक्री का इतिहास, स्टॉक और कैश रजिस्टर जाँचें।",
   "Refund posted. Refresh the register and review the count before closing.": "रिफ़ंड दर्ज हुआ। कैश रजिस्टर रीफ़्रेश करें और बंद करने से पहले गिनी हुई रकम जाँचें।",
   "Refund recorded. Do not refund again. Check the receipt and review the register before closing.": "रिफ़ंड दर्ज हुआ। दोबारा पैसे न लौटाएँ। रसीद जाँचें और बंद करने से पहले कैश रजिस्टर की समीक्षा करें।",
   "Check the active register on this device before collecting payment.": "भुगतान लेने से पहले इस डिवाइस पर सक्रिय कैश रजिस्टर जाँचें।",
@@ -97,7 +98,6 @@
   "Card is required": "कार्ड ज़रूरी है",
   "Card not recognised": "कार्ड पहचाना नहीं गया",
   "Card not recognised or not authorised for this action": "कार्ड पहचाना नहीं गया या इस काम की अनुमति नहीं है",
-  "Cash added successfully": "नकद सफलतापूर्वक जोड़ा गया",
   "Cashback issued": "कैशबैक जारी हुआ",
   "Cashback off": "कैशबैक बंद है",
   "Cashback voided": "कैशबैक रद्द किया गया",

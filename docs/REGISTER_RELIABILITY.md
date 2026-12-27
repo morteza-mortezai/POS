@@ -12,6 +12,12 @@ A shift belongs to one register in one outlet and tenant. Closing it says nothin
 
 Only permitted roles may view financial reports or adjust a till. A manager override requires reconciliation, a recorded reason and an audit trail. Keep the original posting and record corrections against the drawer that moved. For an erroneous paid-in or paid-out, select the original movement, check its direction and amount, and enter a reversal reason. Verify both entries and the refreshed cash amount before continuing. After a lost response, inspect the movement list before making another entry. A drawer pulse, a print job and a committed sale have separate outcomes. If a pulse fails, verify the sale first and use authorized manual opening only.
 
+### Held orders and kitchen tickets
+
+For a counter hold or unpaid kitchen ticket, record the order number and who will finish it before closing. On the next shift, open or resume the receiving till in the same outlet. Retrieve the existing order, check that it still shows unpaid, then take payment once. Check its receipt and the receiving register. The previous close retains the pending order with no cash received. The payment belongs to the shift that collected it. In the same shift the payment replaces the pending row.
+
+If the original till is still open, settle there or arrange an authorized handoff first. Do not duplicate the order. If payment is uncertain, check the receipt and refresh the register. Closing can recover a saved payment and request a recount. Stop and ask a manager to reconcile any missing or ambiguous record before collecting more money. Use the separate Captain payment workflow for an existing guest plan.
+
 ## Reconciliation
 
 After a Captain payment retry, verify that any later refund still appears once. Check the remaining cash and card amounts separately. If the original payment replaces the refund in an older installation, preserve the payment and return receipts and ask a manager to reconcile the shift. Never add a second refund to offset a reporting error.
@@ -60,3 +66,15 @@ Use synthetic outlets, isolated storage and a command sink. Keep redacted revisi
 - [ ] Cover India, another country, UTC, DST and midnight, 0/2/3 decimals, RTL, localized labels, compact touch and keyboard, cashier, manager, owner, multiple tills and branches.
 - [ ] Test automatic printing and drawer settings in all combinations, failed printer, reprint, retry and manual permission using a sink. Never operate a live drawer.
 - [ ] Review the full diff and required CI, packaging and attribution. Verify the merged revision in Deploy develop, signed-in sandbox, isolated Windows Electron and BrowserStack Android/iOS. Close only owned sessions.
+
+## Reconnecting an offline till
+
+Keep one device responsible for the drawer while offline. Before handing it over, reconnect, wait for sync and compare the session ID, last receipt and cash movements on the receiving device. Two disconnected databases cannot enforce a single owner. A successful local close alone does not prove the other device has received it.
+
+If sync reports a register conflict, stop taking payments on the affected till. Preserve both copies and receipt numbers. Ask a manager to compare the session, counted cash, tenders and movements with the last confirmed sync. Do not reset a lock, delete local data, repeat a payment or reopen the closed shift to clear the warning. Escalate unresolved differences for audited reconciliation.
+
+Before enabling incremental register updates, verify that the receiver rejects stale uploads and every participating device preserves unsent changes on pull. Run the opt-in register-reconnect.integration.cjs test with the authorized sync checkout on standalone MongoDB and a replica set. Verify a repeated upload after acknowledgement loss, a legacy undated shift, a device transfer, split payment, two successive closes and divergent offline writes. Hold rollout if either side silently replaces the other.
+
+### Register authority after reconnect
+
+A device transfer resumes a shift only against its authoritative database. An imported shift with a sync source remains read-only, even if it looks open. Resume it at the originating installation. A conflicting close must preserve the disconnected till’s unsent cash for reconciliation. The reconnect test exercises both an imported copy and a separate offline snapshot. This uses the existing register sync lane. No new collection or replication of payment commands is required.

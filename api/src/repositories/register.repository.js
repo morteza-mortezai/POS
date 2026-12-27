@@ -1,3 +1,4 @@
+const { localRegister, isReplica } = require('../utils/register-authority');
 const { policy, snapshot, toMinor, fromMinor } = require('../utils/currency');
 const {
   tally,
@@ -47,10 +48,23 @@ class RegisterRepository {
     const document = await collection.findOne({
       ...scope,
       _id: new ObjectId(registerId),
+      ...localRegister,
       register_status: REGISTER_STATUS.OPENED,
     });
     if (!document) return { status: false, message: ERROR_MESSAGES.REGISTER_NOT_OPENED };
 
+    if (
+      process.env.POSNIC_MANAGED_PROFILE &&
+      !(await require('../utils/managed-profile').register(
+        this.model,
+        branch,
+        document.register_id,
+        userId,
+        license
+      ))
+    ) {
+      return { status: false, message: ERROR_MESSAGES.UNAUTHORIZED };
+    }
     const ownerId = document.current_user_id ? String(document.current_user_id) : '';
     const requesterId = userId ? String(userId) : '';
     // Name the holder: "locked" without saying by whom is a dead end, and a
@@ -74,10 +88,12 @@ class RegisterRepository {
           ...scope,
           _id: document._id,
           current_user_id: document.current_user_id ?? null,
+          ...localRegister,
           register_status: REGISTER_STATUS.OPENED,
           lock_device_id: document.lock_device_id ?? null,
         },
         {
+          $currentDate: { updated_date: true },
           $set: {
             current_user_id: typeof userId === 'string' ? new ObjectId(userId) : userId,
             lock_device_id: String(deviceId || 'unknown'),
@@ -270,14 +286,21 @@ class RegisterRepository {
           register_amount: cash.expected,
           counted_cash: cash.counted,
           difference: cash.difference,
+          currencyCode: snapshot(register).currencyCode,
           digits: summary.digits,
           tenders: summary.rows,
           countedAmount: register.countedAmount || [],
         };
       });
 
-      const paymentData = rangeSummary(registers).sale_details;
+      // A history page can span a change of currency or contain pre-upgrade
+      // shifts with no stored currency. Keep each row, never sum unlike units.
+      const mixed = list.some(
+        (row) => row.currencyCode !== list[0].currencyCode || row.digits !== list[0].digits
+      );
+      const paymentData = mixed ? [] : rangeSummary(registers).sale_details;
       if (
+        !mixed &&
         list.length &&
         !registers.some(
           (register) => register.register_sales?.length || register.invoice_collections?.length
@@ -493,6 +516,18 @@ class RegisterRepository {
       const registerId = identifier(data.register_Id);
       if (!branchIdToSave || !licenseToSave || !currentUserIdToSave || !registerId)
         return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
+      if (
+        process.env.POSNIC_MANAGED_PROFILE &&
+        !(await require('../utils/managed-profile').register(
+          this.model,
+          branchIdToSave,
+          registerId,
+          currentUserIdToSave,
+          licenseToSave
+        ))
+      ) {
+        return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
+      }
       const deviceId = String(data.lock_device_id || 'unknown');
 
       const role = String(this.model.user?.usertype || this.model.user?.role || '').toLowerCase();
@@ -560,6 +595,8 @@ class RegisterRepository {
       )
         return { status: false, statusCode: 409, message: ERROR_MESSAGES.REGISTER_NOT_OPENED };
 
+      if (isReplica(document))
+        return { status: false, statusCode: 409, message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED };
       if (document) {
         const ownerId = document.current_user_id ? String(document.current_user_id) : '';
         const requesterId = currentUserIdToSave ? String(currentUserIdToSave) : '';
@@ -588,11 +625,18 @@ class RegisterRepository {
             register_id: registerId,
             branch_id: branchIdToSave,
             license: licenseToSave,
+            ...localRegister,
             register_status: REGISTER_STATUS.OPENED,
             current_user_id: document.current_user_id ?? null,
             lock_device_id: document.lock_device_id ?? null,
           },
           {
+            ...(moved ||
+            !document.lock_device_id ||
+            !document.current_user_id ||
+            !document.lock_acquired_at
+              ? { $currentDate: { updated_date: true } }
+              : {}),
             $set: {
               current_user_id: currentUserIdToSave,
               lock_device_id: deviceId,
@@ -659,9 +703,34 @@ class RegisterRepository {
       if (data.may_open === false)
         return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
       const { currencyCode, currencyDigits } = policy(branch);
-      const opening = Number(data.opening_float ?? 0);
-      if (!Number.isFinite(opening) || opening < 0)
-        return { status: false, statusCode: 400, message: ERROR_MESSAGES.NOT_VALID_INPUT };
+      // Opening cash is a physical count. Reject precision loss instead of
+      // rounding a different amount into the till's permanent opening balance.
+      const raw = data.opening_float ?? 0;
+      const text = String(raw).trim();
+      const invalid = {
+        status: false,
+        statusCode: 400,
+        message: ERROR_MESSAGES.NOT_VALID_INPUT,
+        data: { field: 'opening_float', digits: currencyDigits },
+      };
+      if (
+        !['number', 'string'].includes(typeof raw) ||
+        text.length > 32 ||
+        !/^(?:\d+|\d*\.\d+)$/.test(text)
+      )
+        return invalid;
+      const normalized = text.replace(/^\./, '0.');
+      const fraction = normalized.split('.')[1] || '';
+      if (fraction.length > currencyDigits && !/^0+\.0+$/.test(normalized)) return invalid;
+      const money = { currencyCode, currencyDigits };
+      let opening;
+      try {
+        const units = toMinor(normalized, money);
+        opening = fromMinor(units, money);
+        if (toMinor(opening, money) !== units) return invalid;
+      } catch {
+        return invalid;
+      }
       const registerCollectionData = {
         currencyCode,
         currencyDigits,
@@ -673,6 +742,9 @@ class RegisterRepository {
         opening_float: opening,
         register_status: REGISTER_STATUS.OPENED,
         register_opendate: new Date(),
+        // Incremental sync scans updated_date. An undated row is only
+        // discovered once, even when its journal changes after that scan.
+        updated_date: new Date(),
         register_closedate: '',
         register_sales: [],
         payment_note: '',
@@ -741,6 +813,7 @@ class RegisterRepository {
 
       const filter = {
         _id: new ObjectId(data.cash_register_id),
+        ...localRegister,
         register_status: REGISTER_STATUS.OPENED,
         current_user_id: this.model.user?._id || BaseModel.loggedUser,
         lock_device_id: String(data.lock_device_id || 'unknown'),
@@ -765,6 +838,7 @@ class RegisterRepository {
       }
 
       const result = await collection.updateOne(filter, {
+        $currentDate: { updated_date: true },
         $set: updateFields,
       });
 
@@ -868,7 +942,10 @@ class RegisterRepository {
         carried.length || row.cashInOutDetail === null
           ? { $set: { cashInOutDetail: [...carried, entry] } }
           : { $push: { cashInOutDetail: entry } };
-      const result = await collection.updateOne(filter, update);
+      const result = await collection.updateOne(filter, {
+        ...update,
+        $currentDate: { updated_date: true },
+      });
       if (!result.matchedCount) return conflict;
       return { status: true, data: entry, message: SUCCESS_MESSAGES.REGISTER_CASHDETAIL_UPDATED };
     } catch {
@@ -921,7 +998,7 @@ class RegisterRepository {
       };
       const result = await collection.updateOne(
         { ...filter, cashInOutDetail: { $eq: entries } },
-        { $push: { cashInOutDetail: reversal } }
+        { $currentDate: { updated_date: true }, $push: { cashInOutDetail: reversal } }
       );
       if (!result.matchedCount)
         return { status: false, statusCode: 409, message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED };
@@ -958,7 +1035,7 @@ class RegisterRepository {
         licenseToMatch = new ObjectId(licenseToMatch);
       }
 
-      let correctionRevision, countedSnapshot, journal;
+      let correctionRevision, countedSnapshot, journal, closeRevision;
       const registerCollectionData = {
         register_status: REGISTER_STATUS.CLOSED,
         register_closedate: mongoDate,
@@ -981,6 +1058,7 @@ class RegisterRepository {
           _id: cashRegisterRowId,
           branch_id: branchIdToMatch,
           license: licenseToMatch,
+          ...localRegister,
           register_status: REGISTER_STATUS.OPENED,
         });
         if (!session)
@@ -1072,6 +1150,14 @@ class RegisterRepository {
             message: 'Check pending sales and refresh the register before closing.',
           };
         }
+        // Never leave the close at the same checkpoint as the last payment,
+        // even if both writes occur within one clock tick.
+        closeRevision = new Date(
+          Math.max(
+            Date.now(),
+            session.updated_date instanceof Date ? session.updated_date.getTime() + 1 : 0
+          )
+        );
         journal = {};
         for (const field of [
           'current_user_id',
@@ -1168,6 +1254,7 @@ class RegisterRepository {
           _id: cashRegisterRowId,
           branch_id: branchIdToMatch,
           license: licenseToMatch,
+          ...localRegister,
           register_status: REGISTER_STATUS.OPENED,
           'invoice_payment_locks.0': { $exists: false },
           'refund_locks.0': { $exists: false },
@@ -1188,7 +1275,7 @@ class RegisterRepository {
                 lock_device_id: String(data.lock_device_id || 'unknown'),
               }),
         },
-        { $set: registerCollectionData }
+        { $max: { updated_date: closeRevision }, $set: registerCollectionData }
       );
 
       if (!updateResult.matchedCount) {
@@ -1223,6 +1310,7 @@ class RegisterRepository {
         {
           register_id: new ObjectId(id),
           ...this.reportScope(),
+          ...localRegister,
           register_status: REGISTER_STATUS.OPENED,
         },
         {
@@ -1248,7 +1336,7 @@ class RegisterRepository {
         ])
       );
 
-      const simplifiedDoc = BaseModel.simplifyFields(document);
+      const simplifiedDoc = BaseModel.simplifyFields(document, { timeZone: this.model.timeZone });
       simplifiedDoc.paymentTally = paymentTally;
       if (document.cashInOutDetail == null) simplifiedDoc.cashInOutDetail = movements(document);
 
@@ -1293,7 +1381,10 @@ class RegisterRepository {
 
       return {
         status: true,
-        data: { ...BaseModel.simplifyFields(document), reconciliation: reconciliation(document) },
+        data: {
+          ...BaseModel.simplifyFields(document, { timeZone: this.model.timeZone }),
+          reconciliation: reconciliation(document),
+        },
         message: SUCCESS_MESSAGES.REGISTER_FETCHED,
       };
     } catch (error) {
@@ -1309,6 +1400,7 @@ class RegisterRepository {
   activeTillFilter(data) {
     const user = this.model.user?._id || BaseModel.loggedUser;
     return {
+      ...localRegister,
       register_status: REGISTER_STATUS.OPENED,
       current_user_id: typeof user === 'string' ? new ObjectId(user) : user,
       lock_device_id: String(data.lock_device_id || 'unknown'),
@@ -1370,7 +1462,7 @@ class RegisterRepository {
           ...filter,
           countedAmount: row.countedAmount === undefined ? { $exists: false } : row.countedAmount,
         },
-        update
+        { ...update, $currentDate: { updated_date: true } }
       );
       if (!result.matchedCount) return conflict;
 
@@ -1399,7 +1491,7 @@ class RegisterRepository {
           ...this.reportScope(),
           ...this.activeTillFilter(data),
         },
-        { $set: { payment_note: data.note } }
+        { $currentDate: { updated_date: true }, $set: { payment_note: data.note } }
       );
       if (!result.matchedCount)
         return { status: false, message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED };
@@ -1454,6 +1546,7 @@ class RegisterRepository {
       const closeDate = formatDate(register.register_closedate, { timeZone });
 
       const details = {
+        currencyCode: snapshot(register).currencyCode,
         current_user: register.current_user || '',
         register_name: register.register_name || '',
         branch_name: register.branch_name || '',
@@ -1652,53 +1745,47 @@ class RegisterRepository {
       const collection = await this.model.getCollection('cashregister');
       const registerId = new ObjectId(data.register_id);
 
-      // Remove existing denomination for this register
-      const pullResult = await collection.updateOne(
-        {
-          _id: registerId,
-          register_status: REGISTER_STATUS.OPENED,
-          current_user_id: this.model.user?._id || BaseModel.loggedUser,
-          lock_device_id: String(data.lock_device_id || 'unknown'),
-        },
-        {
-          $pull: {
-            cashDenomDetail: {
-              remove_id: registerId,
-            },
-          },
-        }
-      );
-
-      // Convert denomination_values array to object with numeric keys
-      // Each denomination should be wrapped in an array for frontend compatibility
-      const denomObject = {};
-      if (Array.isArray(data.denomination_values)) {
-        data.denomination_values.forEach((item, index) => {
-          denomObject[index] = [item];
-        });
+      const branch = this.model.branchId || BaseModel.currentBranch;
+      const license = this.model.licenseId || BaseModel.license;
+      if (!branch || !license || !(this.model.user?._id || BaseModel.loggedUser)) {
+        return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
+      }
+      if (!Array.isArray(data.denomination_values) || !data.denomination_values.length) {
+        return { status: false, statusCode: 400, message: ERROR_MESSAGES.NOT_VALID_INPUT };
       }
 
-      // Add new denomination data
-      const pushData = {
-        remove_id: registerId,
-        ...denomObject,
-      };
-
-      const pushResult = await collection.updateOne(
-        {
-          _id: registerId,
-          register_status: REGISTER_STATUS.OPENED,
-          current_user_id: this.model.user?._id || BaseModel.loggedUser,
-          lock_device_id: String(data.lock_device_id || 'unknown'),
-        },
-        {
-          $push: {
-            cashDenomDetail: pushData,
+      // Keep the established nested format. Replace this shift's worksheet in one
+      // write so concurrent saves cannot append duplicates or leave a gap.
+      const cashfield = { remove_id: registerId };
+      data.denomination_values.forEach((item, index) => {
+        cashfield[index] = [item];
+      });
+      const result = await collection.updateOne(
+        { ...this.reportScope(), ...this.activeTillFilter(data), _id: registerId },
+        [
+          {
+            $set: {
+              // Raw MongoDB updates must move the branch sync cursor in the same write.
+              updated_date: '$$NOW',
+              cashDenomDetail: {
+                $concatArrays: [
+                  { $literal: [cashfield] },
+                  {
+                    $filter: {
+                      input: { $ifNull: ['$cashDenomDetail', []] },
+                      as: 'sheet',
+                      cond: {
+                        $not: [{ $in: ['$$sheet.remove_id', [registerId, String(registerId)]] }],
+                      },
+                    },
+                  },
+                ],
+              },
+            },
           },
-        }
+        ]
       );
-
-      if (!pullResult.matchedCount || !pushResult.matchedCount) {
+      if (!result.matchedCount) {
         return {
           status: false,
           statusCode: 409,
@@ -1706,27 +1793,10 @@ class RegisterRepository {
           message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED,
         };
       }
-
-      // Get the updated denomination data
-      const filters = {
-        _id: registerId,
-      };
-
-      const denomList = await collection
-        .aggregate([{ $match: filters }, { $unwind: '$cashDenomDetail' }])
-        .toArray();
-
-      let denomData = {};
-      if (denomList.length > 0) {
-        denomData = {
-          cashfield: denomList[0].cashDenomDetail,
-        };
-      }
-
       return {
         status: true,
-        data: denomData,
-        message: 'Cash added successfully',
+        data: { cashfield },
+        message: 'Saved',
       };
     } catch (error) {
       console.error('Error in registerDenomsubmitModel:', error);
@@ -1817,9 +1887,10 @@ class RegisterRepository {
       const result = await collection.updateOne(
         { ...filter, ...this.activeTillFilter(data) },
         {
+          $currentDate: { updated_date: true },
           $pull: {
             cashDenomDetail: {
-              remove_id: registerId,
+              remove_id: { $in: [registerId, String(registerId)] },
             },
           },
         }
@@ -1855,6 +1926,9 @@ class RegisterRepository {
     previous,
     stock,
     editToken,
+    sourceProcess,
+    sourceRegisterId,
+    partial,
   }) {
     const sale = new ObjectId(saleId);
     const collection = await this.model.getCollection(registerId ? 'cashregister' : 'sales');
@@ -1864,25 +1938,61 @@ class RegisterRepository {
       ...(registerId
         ? {
             _id: new ObjectId(registerId),
+            ...localRegister,
             register_status: REGISTER_STATUS.OPENED,
             current_user_id: userId,
             lock_device_id: String(deviceId || 'unknown'),
           }
         : { _id: sale, sale_process: 'Hold', payment_status: 'Unpaid' }),
     };
+    // An unpaid order can survive close. Its pending row stays on that
+    // immutable shift. A payment in the same shift replaces just that row.
+    const ids = [sale, String(sale)];
+    const pending = {
+      register_paymentmode: 'Pending',
+      $or: [{ sales_id: { $in: ids } }, { sale_id: { $in: ids } }],
+    };
+    const replace = Boolean(sourceRegisterId && String(sourceRegisterId) === String(registerId));
+    if (sourceRegisterId) {
+      const origin = await collection.findOne(
+        {
+          _id: new ObjectId(sourceRegisterId),
+          branch_id: branchId,
+          license: licenseId,
+          register_status: replace ? REGISTER_STATUS.OPENED : REGISTER_STATUS.CLOSED,
+        },
+        { projection: { register_sales: 1 } }
+      );
+      const rows = origin?.register_sales?.filter(
+        (row) => sale.equals(row.sales_id) || sale.equals(row.sale_id)
+      );
+      if (rows?.length !== 1 || rows[0].register_paymentmode !== 'Pending')
+        throw Object.assign(
+          new Error('Check the original register and pending order before collecting payment.'),
+          { statusCode: 409 }
+        );
+    }
     const attempt = new ObjectId().toHexString();
     if (stock)
       Object.assign(stock.audit, { attempt, document: scope._id, register: Boolean(registerId) });
     const lock = { sale, attempt, entry, stock, previous: previous || null, started: new Date() };
     if (editToken) lock.editToken = editToken;
+    if (sourceProcess) lock.sourceProcess = sourceProcess;
+    if (replace) lock.replacePending = true;
+    if (partial) lock.partial = true;
     const claimed = await collection.updateOne(
       {
         ...scope,
         'parked_checkout_locks.sale': { $ne: sale },
-        'register_sales.sales_id': { $nin: [sale, String(sale)] },
-        'register_sales.sale_id': { $nin: [sale, String(sale)] },
+        ...(replace
+          ? { register_sales: { $elemMatch: pending } }
+          : {
+              'register_sales.sales_id': { $nin: ids },
+              'register_sales.sale_id': { $nin: ids },
+            }),
       },
       {
+        ...(registerId ? { $currentDate: { updated_date: true } } : {}),
         $push: { parked_checkout_locks: lock },
         $inc: { payment_correction_revision: 1 },
       }
@@ -1907,11 +2017,18 @@ class RegisterRepository {
     const collection = await this.model.getCollection(
       session.register_status ? 'cashregister' : 'sales'
     );
-    const scope = { license: session.license, branch_id: session.branch_id };
+    const scope = {
+      ...(session.register_status ? localRegister : {}),
+      license: session.license,
+      branch_id: session.branch_id,
+    };
     await require('../services/parked-sale-stock').retire(await BaseModel.getDb(), scope, marker);
     await collection.updateOne(
       { ...scope, _id: session._id },
-      { $pull: { parked_stock_cleanup: { attempt: marker.attempt } } }
+      {
+        ...(session.register_status ? { $currentDate: { updated_date: true } } : {}),
+        $pull: { parked_stock_cleanup: { attempt: marker.attempt } },
+      }
     );
   }
 
@@ -1936,6 +2053,7 @@ class RegisterRepository {
         ...(registerId
           ? {
               _id: new ObjectId(registerId),
+              ...localRegister,
               register_status: REGISTER_STATUS.OPENED,
               current_user_id: userId,
               lock_device_id: String(deviceId || 'unknown'),
@@ -1973,6 +2091,7 @@ class RegisterRepository {
         ...(registerId
           ? {
               _id: new ObjectId(registerId),
+              ...localRegister,
               register_status: REGISTER_STATUS.OPENED,
               current_user_id: userId,
               lock_device_id: String(deviceId || 'unknown'),
@@ -2015,21 +2134,45 @@ class RegisterRepository {
         }
       : null;
     const push = {};
-    if (committed && registered) push.register_sales = lock.entry;
+    const replace = committed && registered && lock.replacePending;
+    const ids = [lock.sale, String(lock.sale)];
+    if (committed && registered && !replace) push.register_sales = lock.entry;
     if (marker) push.parked_stock_cleanup = marker;
     const result = await collection.updateOne(
       {
         _id: session._id,
         branch_id: session.branch_id,
         license: session.license,
-        ...(registered ? { register_status: REGISTER_STATUS.OPENED } : {}),
+        ...(registered ? { ...localRegister, register_status: REGISTER_STATUS.OPENED } : {}),
         'parked_checkout_locks.attempt': lock.attempt,
+        ...(replace
+          ? {
+              register_sales: {
+                $elemMatch: {
+                  register_paymentmode: 'Pending',
+                  $or: [{ sales_id: { $in: ids } }, { sale_id: { $in: ids } }],
+                },
+              },
+            }
+          : {}),
       },
       {
         $pull: { parked_checkout_locks: { attempt: lock.attempt } },
         $inc: { payment_correction_revision: 1 },
+        $currentDate: { updated_date: true },
+        ...(replace ? { $set: { 'register_sales.$[pending]': lock.entry } } : {}),
         ...(Object.keys(push).length ? { $push: push } : {}),
-      }
+      },
+      replace
+        ? {
+            arrayFilters: [
+              {
+                'pending.register_paymentmode': 'Pending',
+                $or: [{ 'pending.sales_id': { $in: ids } }, { 'pending.sale_id': { $in: ids } }],
+              },
+            ],
+          }
+        : {}
     );
     if (!result.modifiedCount)
       throw new Error('Check the saved payment and register before retrying.');
@@ -2050,9 +2193,9 @@ class RegisterRepository {
     if (!saved) return;
     if (saved.parked_checkout_attempt === lock.attempt) {
       if (
-        saved.payment_status !== 'Paid' ||
+        saved.payment_status !== (lock.partial ? 'Partialy Paid' : 'Paid') ||
         (session.register_status && saved.cashregister_id !== String(session._id)) ||
-        saved.sales_total !== lock.entry.register_amount ||
+        (lock.partial ? saved.partial_balance : saved.sales_total) !== lock.entry.register_amount ||
         saved.payment_mode !== lock.entry.register_paymentmode
       )
         return;
@@ -2061,11 +2204,12 @@ class RegisterRepository {
     } else if (Date.now() - lock.started.getTime() >= PARKED_TIMEOUT_MS) {
       // Fence a stalled writer before releasing its reservation. Any delayed
       // save still requires the original attempt value in its write predicate.
-      if (saved.sale_process === 'Hold') {
+      const sourceProcess = lock.sourceProcess || 'Hold';
+      if (saved.sale_process === sourceProcess && saved.payment_status === 'Unpaid') {
         const fenced = await sales.updateOne(
           {
             ...key,
-            sale_process: 'Hold',
+            sale_process: sourceProcess,
             payment_status: 'Unpaid',
             parked_checkout_attempt: lock.previous,
           },
@@ -2080,7 +2224,7 @@ class RegisterRepository {
         await sales.updateOne(
           {
             ...key,
-            sale_process: 'Hold',
+            sale_process: sourceProcess,
             payment_status: 'Unpaid',
             captain_edit_token: lock.editToken,
           },
@@ -2099,6 +2243,7 @@ class RegisterRepository {
     const result = await collection.updateOne(
       {
         ...session,
+        ...localRegister,
         register_status: REGISTER_STATUS.OPENED,
         current_user_id: userId,
         lock_device_id: String(deviceId || 'unknown'),
@@ -2106,7 +2251,7 @@ class RegisterRepository {
         'register_sales.sales_id': { $nin: ids },
         'register_sales.sale_id': { $nin: ids },
       },
-      { $push: { checkout_locks: lock } }
+      { $currentDate: { updated_date: true }, $push: { checkout_locks: lock } }
     );
     if (!result.matchedCount) return null;
     return {
@@ -2128,10 +2273,11 @@ class RegisterRepository {
         _id: session._id,
         license: session.license,
         branch_id: session.branch_id,
+        ...localRegister,
         register_status: REGISTER_STATUS.OPENED,
         'checkout_locks.attempt': lock.attempt,
       },
-      update
+      { ...update, $currentDate: { updated_date: true } }
     );
   }
 
@@ -2147,12 +2293,13 @@ class RegisterRepository {
           _id,
           license: licenseId,
           branch_id: new ObjectId(String(this.model.branchId || BaseModel.currentBranch)),
+          ...localRegister,
           register_status: REGISTER_STATUS.OPENED,
           ...(id
             ? { 'register_sales.sales_id': { $nin: ids }, 'register_sales.sale_id': { $nin: ids } }
             : {}),
         },
-        { $push: { register_sales: registerData } }
+        { $currentDate: { updated_date: true }, $push: { register_sales: registerData } }
       );
       if (!result.matchedCount)
         return { status: false, message: ERROR_MESSAGES.REGISTER_NOT_OPENED };
@@ -2183,12 +2330,14 @@ class RegisterRepository {
           license: licenseId,
           ...(registerId ? { _id: new ObjectId(registerId) } : {}),
           ...(branchId ? { branch_id: branchId } : {}),
+          ...localRegister,
           register_status: REGISTER_STATUS.OPENED,
           register_sales: {
             $elemMatch: { $or: [{ sales_id: { $in: ids } }, { sale_id: { $in: ids } }] },
           },
         },
         {
+          $currentDate: { updated_date: true },
           $set: {
             'register_sales.$.sales_id': saleObjectId,
             'register_sales.$.date': registerData.date,

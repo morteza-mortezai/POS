@@ -194,6 +194,7 @@ const saleProjection = {
   track_inventory: 1,
   negative_stock: 1,
   available_quantity: 1,
+  reorder_point: 1,
   items_expiry_date: 1,
 };
 const savedItem = /^@item:([a-f0-9]{24})$/i;
@@ -319,16 +320,12 @@ async function matchItem(
   if (!matches.length) {
     const packaged = /^(packets?|boxes|box|bottles?|cans?|bags?|packs?)\s+of\s+(.+)$/i.exec(query);
     if (packaged) {
-      const unit = packaged[1]
-        .toLowerCase()
-        .replace(/boxes$/, 'box')
-        .replace(/s$/, '');
+      const units = sellingUnit(packaged[1]);
       const label = packaged[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const plural = unit === 'box' ? 'boxes' : unit + 's';
       matches = await findMatches([
         {
           name: new RegExp('^' + label + '$', 'i'),
-          unit: new RegExp('^(?:' + unit + '|' + plural + ')$', 'i'),
+          unit: new RegExp('^(?:' + units.join('|') + ')$', 'i'),
         },
       ]);
     }

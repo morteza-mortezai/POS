@@ -30,10 +30,30 @@ test('extension help uses the current request and excludes disabled packages',as
 });
 
 test('Cash Book guidance keeps recording separate from report requests and mutations', async () => {
-  for (const question of ['What is the use of cash book?', 'Where is Cashbook?', 'How do I record an expense?', 'What does Cash Book do?']) {
+  for (const question of ['What is the use of cash book?', 'Where is Cashbook?', 'What does Cash Book do?']) {
     assert.match(await answer({},question),/^Open Cash Book.+Money Out.+Money In/);
+  }
+  for (const question of ['How do I record an expense?', 'How can we log an electricity expense?']) {
+    assert.equal(await answer({},question),'Open Cash Book and choose Money Out.\nCheck the amount and category before saving.');
   }
   for (const question of ['Record an expense', 'Show money out today', 'How much money in cash book?', 'What is my cash book balance?']) {
     assert.equal(await answer({},question),null);
   }
+});
+
+test('menu directions preserve whole labels across shop qualifiers without reading business data',()=>{
+  const {pageDirections}=require('../api/src/services/assist-directory');
+  const {pages}=require('../api/src/services/assist-directory/inventory.json');
+  for(const [,label] of pages){
+    const plain=pageDirections('Where is the '+label+'?');
+    assert.ok(plain && plain.length<180,label);
+    for(const scope of ['in my shop','in our outlet','in my store','in the POS','in my branch']){
+      const question='How do I get to the '+label+' screen '+scope+'?';
+      assert.equal(pageDirections(question),plain,question);
+    }
+  }
+  for(const question of ['Where are customers in Pune?','Where are invoices for July in my shop?',
+    'How to find low stock for Coke in my shop?', 'Show items in my store','Where is my receipt from Tuesday?',
+    'How do I check the stock for milk in our outlet?', 'Where are sales in my second branch?'])
+    assert.equal(pageDirections(question),null,question);
 });

@@ -257,6 +257,9 @@
   "Ask for receipts again in the current outlet.": [
     "src/controllers/ask-posnic.controller.js"
   ],
+  "Assign suppliers to the products needing stock, then request a fresh review.": [
+    "src/services/ask-posnic-inventory-drafts.service.js"
+  ],
   "At least one branch must be assigned to the user": [
     "src/models/user.model.js"
   ],
@@ -303,6 +306,9 @@
   ],
   "Bill correction saved.": [
     "src/services/paid-bill-edit.js"
+  ],
+  "Bill saved. Do not collect again or submit another bill. Check Sales History, stock and the register.": [
+    "src/services/sale.service.js"
   ],
   "Bill saved. Restore the missing stock history without taking payment again.": [
     "src/services/sale.service.js"
@@ -446,9 +452,6 @@
   "Card not recognised or not authorised for this action": [
     "src/services/authorization.service.js"
   ],
-  "Cash added successfully": [
-    "src/repositories/register.repository.js"
-  ],
   "Cash entry reversed.": [
     "src/repositories/register.repository.js"
   ],
@@ -579,6 +582,9 @@
   "Check the cash received amount.": [
     "src/services/sale.service.js"
   ],
+  "Check the configured tax before saving.": [
+    "src/repositories/item.repository.js"
+  ],
   "Check the entry and enter a reason for the reversal.": [
     "src/repositories/register.repository.js"
   ],
@@ -608,6 +614,9 @@
   ],
   "Check the return in Sales History.": [
     "src/services/ai-assist-receipts.js"
+  ],
+  "Check the saved refund before continuing.": [
+    "src/repositories/sale.repository.js"
   ],
   "Check the selected customer.": [
     "src/models/setting.model.js"
@@ -664,6 +673,9 @@
   "Choose a supplier from the current purchase request.": [
     "src/controllers/ask-posnic.controller.js"
   ],
+  "Choose a supported file within the size limit.": [
+    "src/middleware/media.js"
+  ],
   "Choose a supported return condition.": [
     "src/services/ai-assist-receipts.js"
   ],
@@ -672,6 +684,9 @@
   ],
   "Choose a table with enough seats.": [
     "src/repositories/sale.repository.js"
+  ],
+  "Choose a valid PNG or JPEG logo.": [
+    "src/middleware/media.js"
   ],
   "Choose a valid Take Away order and branch": [
     "src/repositories/sale.repository.js"
@@ -697,6 +712,9 @@
   "Choose an available quantity for each receipt line.": [
     "src/services/ai-assist-receipts.js"
   ],
+  "Choose an enabled payment method.": [
+    "src/repositories/settings.repository.js"
+  ],
   "Choose an enabled venue and enter a room number (up to 40 characters).": [
     "src/repositories/sale.repository.js"
   ],
@@ -721,6 +739,9 @@
   "Choose discount or markup quotation pricing.": [
     "src/repositories/quote.repository.js",
     "src/repositories/settings.repository.js"
+  ],
+  "Choose either setup or pack replacement.": [
+    "src/services/install.service.js"
   ],
   "Choose your country and currency": [
     "src/models/setting.model.js"
@@ -769,6 +790,9 @@
   ],
   "Complete Add customer before taking payment.": [
     "src/services/sale.service.js"
+  ],
+  "Confirm your order total after the coupon.": [
+    "src/repositories/sale.repository.js"
   ],
   "Conflicting duplicate items in CSV. Nothing was imported.": [
     "src/repositories/item.repository.js"
@@ -914,6 +938,15 @@
   "Could not sweep the print queue": [
     "src/repositories/print-job.repository.js"
   ],
+  "Could not update password.": [
+    "src/controllers/users.controller.js"
+  ],
+  "Could not verify link.": [
+    "src/controllers/users.controller.js"
+  ],
+  "Could not verify outlet settings. Check the connection and retry.": [
+    "src/services/sale.service.js"
+  ],
   "Could not verify the AI spending limit. Try again.": [
     "src/services/ai.service.js"
   ],
@@ -925,6 +958,9 @@
   ],
   "Coupon already redeemed. Review payment before retrying.": [
     "src/services/sale.service.js"
+  ],
+  "Coupon checkout could not be confirmed. Review your order before retrying.": [
+    "src/repositories/sale.repository.js"
   ],
   "Coupon redemptions reversed": [
     "src/services/coupon.service.js"
@@ -1362,6 +1398,12 @@
   "Financial reports require access at the original outlet.": [
     "src/services/ai-assist-tax-statement.js"
   ],
+  "Find the order in Sales History and check for an existing invoice.\\nChat conversion requires Posnic Cloud. Do not enter the sale again.": [
+    "src/controllers/ask-posnic.controller.js"
+  ],
+  "Finish pending history before applying more changes.": [
+    "src/services/linked-variants.js"
+  ],
   "Finish the pending payment correction before closing this register.": [
     "src/repositories/register.repository.js"
   ],
@@ -1478,6 +1520,12 @@
   "I could not verify the POS result. Check the record in POS before trying again.": [
     "src/controllers/ask-posnic.controller.js"
   ],
+  "I couldn’t apply all those filters. Choose a current outlet report below.": [
+    "src/services/ai-assist-catalog-review.js"
+  ],
+  "I couldn’t apply all those filters. Count low-stock products in the current outlet instead?": [
+    "src/services/ai-assist-catalog-review.js"
+  ],
   "ID is required": [
     "src/models/base.model.js"
   ],
@@ -1502,6 +1550,9 @@
   ],
   "Import interrupted. Resume this approval to check saved rows and finish the remaining products.": [
     "src/services/ai-assist-files.js"
+  ],
+  "In an empty New Sale, add the item and check the total with tax.\\nRemove it when you’re done checking the price.": [
+    "src/services/ai-assist-price-estimate.js"
   ],
   "Include the displayed conversation with your request.": [
     "src/services/ai-assist-beta.js"
@@ -1548,6 +1599,9 @@
   ],
   "Invalid PIN or not authorised for this action": [
     "src/services/authorization.service.js"
+  ],
+  "Invalid Quick sale setting.": [
+    "src/repositories/settings.repository.js"
   ],
   "Invalid branch ID format. ID must be a 24 character hex string.": [
     "src/routes/branches.routes.js"
@@ -1610,6 +1664,9 @@
   ],
   "Invalid loyalty tier": [
     "src/services/customer.service.js"
+  ],
+  "Invalid or expired link.": [
+    "src/controllers/users.controller.js"
   ],
   "Invalid or missing authentication token": [
     "src/middleware/security.js"
@@ -1735,6 +1792,9 @@
   "Item read permission is required.": [
     "src/controllers/dashboard.controller.js"
   ],
+  "Item saved. History pending. Finish history without changing stock again.": [
+    "src/services/linked-variants.js"
+  ],
   "Item unavailable at the selected outlet.": [
     "src/repositories/item.repository.js"
   ],
@@ -1798,6 +1858,9 @@
   "Link requested - the connector will show a QR code shortly": [
     "src/controllers/whatsapp.controller.js"
   ],
+  "Link verified.": [
+    "src/controllers/users.controller.js"
+  ],
   "List id required": [
     "src/models/setting.model.js"
   ],
@@ -1806,6 +1869,9 @@
   ],
   "Logged out successfully": [
     "src/services/whatsapp.service.js"
+  ],
+  "Logo unavailable.": [
+    "src/middleware/media.js"
   ],
   "Loyalty liability": [
     "src/services/loyalty.service.js"
@@ -2077,6 +2143,9 @@
   "No token provided": [
     "src/routes/auth-utils.routes.js"
   ],
+  "No top-up is needed for those products after incoming orders are counted.": [
+    "src/services/ask-posnic-inventory-drafts.service.js"
+  ],
   "No unprinted KOT sales found for the specified branch.": [
     "src/repositories/sale.repository.js"
   ],
@@ -2238,6 +2307,15 @@
   "Only super admins can change the sale hard-delete setting": [
     "src/models/setting.model.js"
   ],
+  "Open Inventory → Items and search by name or SKU.\\nCheck the quantity for this branch. Untracked items have no stock count.": [
+    "src/services/ai-assist-price-estimate.js"
+  ],
+  "Open Low Stock for this branch and find the item.\\nSubtract the quantity on hand from the alert level to see the shortfall.": [
+    "src/services/ai-assist-price-estimate.js"
+  ],
+  "Open Low Stock for this branch and search for the item.\\nCompare the quantity on hand with its alert level.": [
+    "src/services/ai-assist-price-estimate.js"
+  ],
   "Open Receipts on your POS app and select the saved sale. Check the receipt number and total. If it has already been printed, select Allow another copy, then tap Print.": [
     "src/services/ai-assist-workflows.js"
   ],
@@ -2258,6 +2336,9 @@
   ],
   "Open order not found": [
     "src/repositories/sale.repository.js"
+  ],
+  "Open the quotation and choose More → Create invoice.\\nCheck the draft before issuing it. No invoice was created here.": [
+    "src/controllers/ask-posnic.controller.js"
   ],
   "Open your register in Classic first.": [
     "src/controllers/keyboard-sale.controller.js"
@@ -2396,6 +2477,9 @@
   "Payment of ": [
     "src/services/invoice-sync.js"
   ],
+  "Payment saved. Do not collect again. Refresh the register and verify the receipt before closing.": [
+    "src/services/sale.service.js"
+  ],
   "Payment settings updated successfully": [
     "src/models/setting.model.js"
   ],
@@ -2407,6 +2491,9 @@
   ],
   "Pending activities retrieved successfully": [
     "src/controllers/dashboard.controller.js"
+  ],
+  "Permission required.": [
+    "src/middleware/media.js"
   ],
   "Phone number is required": [
     "src/controllers/whatsapp.controller.js",
@@ -2440,6 +2527,7 @@
     "src/routes/captain-access.routes.js"
   ],
   "Please sign in again.": [
+    "src/middleware/auth.js",
     "src/routes/auth-utils.routes.js"
   ],
   "Please wait a minute before sending another message.": [
@@ -2610,6 +2698,9 @@
   "Receipt sharing is unavailable. Configure receipt file storage before sending an SMS bill.": [
     "src/models/setting.model.js"
   ],
+  "Receipt unavailable.": [
+    "src/controllers/whatsapp.controller.js"
+  ],
   "Receive this purchase in Purchases. Stock is recorded separately.": [
     "src/models/receiving.model.js"
   ],
@@ -2778,11 +2869,17 @@
   "Review invalid tax totals on sales and purchases before running this report.": [
     "src/repositories/sale.repository.js"
   ],
+  "Review payment in checkout.": [
+    "src/services/sale.service.js"
+  ],
   "Review the basket before checkout.": [
     "src/controllers/ask-posnic.controller.js"
   ],
   "Review the campaign minimum and other discounts before checkout.": [
     "src/services/sale.service.js"
+  ],
+  "Review the coupon against the current bill.": [
+    "src/repositories/sale.repository.js"
   ],
   "Review the customer group before setting prices.": [
     "src/controllers/ask-posnic.controller.js"
@@ -2805,8 +2902,14 @@
   "Review the paid bill correction before saving.": [
     "src/services/sale.service.js"
   ],
+  "Review the payment before cancelling this order.": [
+    "src/repositories/sale.repository.js"
+  ],
   "Review the remaining work before confirming.": [
     "src/controllers/ask-posnic.controller.js"
+  ],
+  "Review the rounded bill total in checkout.": [
+    "src/services/sale.service.js"
   ],
   "Review this draft before confirming.": [
     "src/controllers/ask-posnic.controller.js"
@@ -2849,6 +2952,9 @@
   ],
   "Run the stock report again with your current access.": [
     "src/routes/ask-posnic.routes.js"
+  ],
+  "SKU already in use. Preview again.": [
+    "src/repositories/item.repository.js"
   ],
   "SSO authentication successful": [
     "src/services/user.service.js"
@@ -2935,7 +3041,8 @@
     "src/controllers/ask-posnic.controller.js"
   ],
   "Saved": [
-    "src/repositories/item.repository.js"
+    "src/repositories/item.repository.js",
+    "src/repositories/register.repository.js"
   ],
   "Saved action status": [
     "src/controllers/ask-posnic.controller.js"
@@ -2991,6 +3098,9 @@
   ],
   "Select a branch first.": [
     "src/routes/billing-outlets.routes.js"
+  ],
+  "Select an assigned register for this computer before checkout.": [
+    "src/services/sale.service.js"
   ],
   "Select an outlet and purchase.": [
     "src/models/receiving.model.js"
@@ -3065,6 +3175,9 @@
   "State update failed": [
     "app.js"
   ],
+  "Stock adjustment cancelled. No stock changed.": [
+    "src/services/ai-assist-physical-stock.js"
+  ],
   "Stock changed at another billing counter. Please refresh the item and try again.": [
     "src/services/sale.service.js"
   ],
@@ -3091,6 +3204,9 @@
   ],
   "Stock reservation could not be verified. Check inventory and Sales History before retrying.": [
     "src/services/sale.service.js"
+  ],
+  "Stopped. Check this row and preview again. ": [
+    "src/services/linked-variants.js"
   ],
   "Store details not found": [
     "src/models/setting.model.js"
@@ -3301,6 +3417,9 @@
   "That recording is too long": [
     "src/services/transcribe.service.js"
   ],
+  "That request expired. Enter the transfer again. No stock moved.": [
+    "src/services/ai-assist-transfer.js"
+  ],
   "That shop has no items yet": [
     "src/services/catalogue-copy.js"
   ],
@@ -3475,6 +3594,9 @@
   "The sources I found do not answer this specific question. Tell me the Posnic screen, the step you are trying, and any error message so I can narrow the search.": [
     "src/services/ask-posnic-conversation.js"
   ],
+  "The stock request expired. Enter the adjustment again.": [
+    "src/services/ai-assist-physical-stock.js"
+  ],
   "The user belonging to this token no longer exists.": [
     "src/controllers/auth.controller.js"
   ],
@@ -3533,6 +3655,9 @@
   "This bill is unavailable for refund. Review Sales History.": [
     "src/repositories/sale.repository.js",
     "src/services/ai-assist-receipts.js"
+  ],
+  "This branch is unavailable on this device.": [
+    "src/services/user.service.js"
   ],
   "This category details already exist in our system": [
     "src/models/customer-category.model.js",
@@ -3827,6 +3952,9 @@
     "src/services/customer.service.js",
     "src/services/supplier.service.js"
   ],
+  "Transfer request cancelled. No stock moved.": [
+    "src/services/ai-assist-transfer.js"
+  ],
   "UID is missing": [
     "src/controllers/customer-categories.controller.js"
   ],
@@ -3927,6 +4055,9 @@
   "Update info": [
     "src/models/setting.model.js"
   ],
+  "Uploads busy. Please retry shortly.": [
+    "src/middleware/media.js"
+  ],
   "Use 8-20 characters, without spaces at the beginning or end.": [
     "src/controllers/users.controller.js",
     "src/repositories/user.repository.js"
@@ -3943,8 +4074,14 @@
   "Use a paired handset and a current print request.": [
     "src/services/ai-assist-receipts.js"
   ],
+  "Use a short invoice message with only the listed fields. The PDF or link is added automatically.": [
+    "src/controllers/whatsapp.controller.js"
+  ],
   "Use an invoice caption of 1 to 1024 characters.": [
     "src/controllers/whatsapp.controller.js"
+  ],
+  "Use an item owned only by this branch.": [
+    "src/services/linked-variants.js"
   ],
   "Use the latest return request in this chat.": [
     "src/services/ai-assist-receipts.js"
@@ -3965,7 +4102,6 @@
     "src/models/user.model.js"
   ],
   "User Key Verified Successfully": [
-    "src/controllers/users.controller.js",
     "src/repositories/user.repository.js"
   ],
   "User account is not activated": [
@@ -4119,6 +4255,12 @@
   "Which product should I add?": [
     "src/services/ai-assist-cash-sales.js"
   ],
+  "Which product should I compare? Give its full name or SKU.": [
+    "src/services/ask-posnic-routing.js"
+  ],
+  "Which supplier balance should I check? Give the full supplier name.": [
+    "src/services/ask-posnic-routing.js"
+  ],
   "Wish and quotes retrieved successfully": [
     "src/models/dashboard.model.js"
   ],
@@ -4139,6 +4281,7 @@
     "src/middleware/auth.js"
   ],
   "You do not have access to the selected branch": [
+    "src/controllers/users.controller.js",
     "src/services/user.service.js"
   ],
   "You do not have access to these AI Assist actions.": [
@@ -4172,11 +4315,9 @@
     "src/controllers/ask-posnic.controller.js"
   ],
   "Your key deactivated, please contact posnic admin !": [
-    "src/controllers/users.controller.js",
     "src/repositories/user.repository.js"
   ],
   "Your link expired, please contact posnic admin !": [
-    "src/controllers/users.controller.js",
     "src/repositories/user.repository.js"
   ],
   "Your password was recently changed. Please log in again.": [

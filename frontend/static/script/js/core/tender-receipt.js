@@ -3,7 +3,7 @@
 (function () {
     var cssRequests = {};
     var revision = 0;
-    var resizeObserver;
+    var stopPreviewFit;
     var refreshTimer;
     var cartObserver;
     function tenderOpen() {
@@ -19,7 +19,7 @@
     }
     function watchCart() {
         $(document).off('.tenderReceiptFresh').on('input.tenderReceiptFresh change.tenderReceiptFresh',
-            '#sales_new_items_table input, [id^="sales_new_customer_"], #sales_description', refreshVisible);
+            '#sales_new_items_table input, [id^="sales_new_customer_"], #sales_description, #time-format', refreshVisible);
         if (cartObserver) cartObserver.disconnect();
         cartObserver = new MutationObserver(refreshVisible);
         $('#sales_new_items_table tbody, #sales_new_subtotal, #tax, #RoundOff, #discount_sale_amount, #extraDisc, .tendered_total').each(function () {
@@ -33,6 +33,17 @@
 
     function number(value) {
         return parseFloat(String(value == null ? '' : value).replace(/,/g, '')) || 0;
+    }
+
+    function previewTime(sale) {
+        var zone = PosnicPro.timeZone && PosnicPro.timeZone();
+        if (!zone || !moment.tz || !moment.tz.zone(zone)) return moment();
+        var value = sale.checkoutDate && sale.checkoutDate();
+        // The edit picker keeps terminal wall time. New checkouts supply an instant.
+        var stamp = $('#time-format').hasClass('commonEditDate')
+            ? moment(value, ['YYYY/MM/DD hh:mm A', 'YYYY/MM/DD h:mm A'], 'en', true)
+            : moment(value, moment.ISO_8601, true);
+        return (stamp.isValid() ? stamp : moment()).tz(zone);
     }
 
     function cartData(branch) {
@@ -77,8 +88,9 @@
         if (!$('#percentIcon').hasClass('d-none')) { extra = number($('#grand_total').val()) * extra / 100; }
         return $.extend({}, branch, {
             items: items, items_return: [], sales_id: '',
+            currencyDigits: sale.currencyDigits ?? 2,
             receipt_date_order: PosnicPro.local.get('client_dateformat') === 'mm/dd/yyyy' ? 'mdy' : 'dmy',
-            created_date: moment().format((PosnicPro.local.get('client_dateformat') === 'mm/dd/yyyy'
+            created_date: previewTime(sale).format((PosnicPro.local.get('client_dateformat') === 'mm/dd/yyyy'
                 ? 'MM/DD/YYYY' : 'DD/MM/YYYY') + ' h:mm A'),
             customer_name: $('#sales_new_customer_name').val() || '',
             customer_phone: $('#sales_new_customer_phone').val() || '',
@@ -177,17 +189,36 @@
             paper.css({ width: width * scale, height: height * scale });
         };
         frame.on('load', function () {
+            if (!box[0].contains(frame[0]) || !frame[0].contentDocument?.body) { return; }
             var previewDoc = frame[0].contentDocument;
             if (previewDoc && previewDoc.body && PosnicPro.i18n && PosnicPro.i18n.apply) {
                 PosnicPro.i18n.apply(previewDoc.body);
             }
+            if (stopPreviewFit) { stopPreviewFit(); }
+            var observer, pending;
+            var images = $(frame[0].contentDocument).find('img');
+            // Resizing the paper also changes its container. Wait until the
+            // observer has delivered all measurements before adjusting it.
+            function scheduleFit() {
+                if (pending != null) { return; }
+                pending = window.requestAnimationFrame(function () {
+                    pending = null;
+                    if (box[0].contains(frame[0])) { fit(); }
+                });
+            }
+            stopPreviewFit = function () {
+                if (observer) { observer.disconnect(); }
+                if (pending != null) { window.cancelAnimationFrame(pending); }
+                images.off('load error', scheduleFit);
+                stopPreviewFit = null;
+            };
             fit();
             if (window.ResizeObserver) {
-                resizeObserver = new ResizeObserver(fit);
-                resizeObserver.observe(box[0]);
-                resizeObserver.observe(frame[0].contentDocument.body);
+                observer = new ResizeObserver(scheduleFit);
+                observer.observe(box[0]);
+                observer.observe(frame[0].contentDocument.body);
             }
-            $(frame[0].contentDocument).find('img').on('load error', fit);
+            images.on('load error', scheduleFit);
         });
         var esc = PosnicPro.escapeHtml;
         var paperCss = sheet || designed ? '' : PosnicPro.paperCss(layout);
@@ -272,7 +303,7 @@
             watchCart();
             var current = ++revision;
             var box = $('#tender_receipt_preview');
-            if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
+            if (stopPreviewFit) { stopPreviewFit(); }
             if (!box.length) { return; }
             if (PosnicPro.sales.SaleAction === 'return') {
                 box.empty().hide(); $('#tender_amount_list').show(); return;
@@ -298,6 +329,31 @@
                 var layout = branch.print_type === 'a4' ? 'a4' : (['58', '80', '112'].indexOf(branch.print_width) !== -1 ? branch.print_width : '80');
                 if (branch.receipt_designs) layout = branch.receipt_designs.defaultFormat;
                 var printer = window.electronAPI && window.electronAPI.printer;
+                function browserPreview(recovering) {
+                    if (current !== revision || !tenderOpen()) return;
+                    (branch.receipt_designs ? $.Deferred().resolve('').promise() : styles(layout)).then(function (css) {
+                        if (current !== revision || !tenderOpen()) { return; }
+                        try {
+                            var data = $.extend({}, branch, snapshot);
+                            mount(box, documentFor(branch, data, layout), css, layout);
+                            if (recovering) {
+                                var label = $('<span role="status">').text(PosnicPro.i18n.t('lang_browser', 'Browser') +
+                                    ' · ' + PosnicPro.i18n.t('lang_preview', 'Preview'));
+                                var retry = $('<button type="button" class="btn btn-link">')
+                                    .text(PosnicPro.i18n.t('lang_retry', 'Retry') + ' · ' + PosnicPro.i18n.t('lang_sale_print_preview', 'Sale print preview'))
+                                    .on('click', function () {
+                                        PosnicPro.tenderReceipt.show();
+                                        $('#tendered_amount:visible').trigger('focus');
+                                    });
+                                box.prepend($('<div class="tender-preview-recovery d-flex flex-wrap align-items-center justify-content-between">')
+                                    .append(label, retry));
+                            }
+                        } catch (error) {
+                            console.warn('[receipt preview]', error.message);
+                            failed();
+                        }
+                    }, failed);
+                }
                 if (!branch.receipt_designs && layout !== 'a4' && printer && printer.previewReceipt && PosnicPro.receiptData) {
                     try {
                         var html = documentFor(branch, $.extend({}, branch, snapshot), layout);
@@ -306,20 +362,11 @@
                             symbolGlyphs: PosnicPro.local.get('receipt_symbol_glyphs') !== 'false'
                         }).then(function (doc) {
                             if (current === revision) { mountRaw(box, doc, layout); }
-                        }).catch(failed);
-                    } catch (error) { failed(); }
+                        }).catch(function () { browserPreview(true); });
+                    } catch (error) { browserPreview(true); }
                     return;
                 }
-                (branch.receipt_designs ? $.Deferred().resolve('').promise() : styles(layout)).then(function (css) {
-                    if (current !== revision) { return; }
-                    try {
-                        var data = $.extend({}, branch, snapshot);
-                        mount(box, documentFor(branch, data, layout), css, layout);
-                    } catch (error) {
-                        console.warn('[receipt preview]', error.message);
-                        failed();
-                    }
-                }, failed);
+                browserPreview(false);
             }, failed);
         }
     };

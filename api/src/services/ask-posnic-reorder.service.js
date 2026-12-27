@@ -127,6 +127,125 @@ function coverWindow(question) {
   return history ? { days, lookback_days: history.days } : { days };
 }
 
+// Do not treat the basis of a shop-wide forecast as a product name.
+function outletForecast(question) {
+  if (
+    /^(?:(?:what are|show(?: me)?|list|give me) )?(?:(?:the|our|my) )?(?:suggested|recommended) (?:reorder|restock|purchase|replenishment) (?:amounts|quantities|units)[?.!]*$/i.test(
+      question.trim()
+    )
+  )
+    return true;
+  const text = question
+    .trim()
+    .toLowerCase()
+    .replace(/[?.!]+$/, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:please |(?:can|could) you )/, '')
+    .replace(/^(?:recommend|suggest|estimate|calculate|work out|tell me) /, '');
+  const request =
+    /^how (?:many(?: units| items)?|much(?: stock| inventory)?) (?:to|should (?:i|we)) (?:buy|order|reorder|restock|purchase) (?:based on|depending on|using|given|according to) (.+)$/.exec(
+      text
+    );
+  return (
+    !!request &&
+    /^(?:(?:the |our )?(?:forecast|expected|projected|anticipated|predicted) (?:demand|sales)|how much (?:we think |i think )?(?:people|customers|shoppers) will (?:buy|want|need))$/.test(
+      request[1]
+    )
+  );
+}
+
+// Preserve product text until the operator and outlet have been checked.
+function productRequest(question) {
+  if (outletForecast(question)) return;
+  const text = question
+    .trim()
+    .replace(/[?.!]+$/, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:please |(?:can|could) you )/i, '')
+    .replace(
+      / (?:for |over |in )?(?:the )?next (?:(?:\d+|one|two|three|four) )?(?:days?|weeks?)$/i,
+      ''
+    );
+  const match =
+    /^how (?:many(?: units)?|much)(?: stock)? should (?:we|i) (?:order|reorder|restock|buy|purchase) (?:of |for )?(.+)$/i.exec(
+      text
+    ) ||
+    /^how (?:many|much) (?:units? of |of )?(.+?) should (?:we|i) (?:order|reorder|restock|buy|purchase)$/i.exec(
+      text
+    ) ||
+    /^(?:should (?:we|i) (?:reorder|restock)|(?:what(?:'s| is)|recommend|suggest|show(?: me)?|estimate) (?:the )?(?:reorder|replenishment|purchase|restocking) quantit(?:y|ies) (?:of|for)) (.+)$/i.exec(
+      text
+    );
+  const name = match?.[1].trim();
+  if (
+    !name ||
+    /^(?:(?:all|the|our|my|low[- ]stock|these|those) )*(?:stock|inventory|items?|products?|goods|supplies|skus?|everything|today|now)$/i.test(
+      name
+    )
+  )
+    return;
+  return {
+    name,
+    relative: /^(?:it|this|that|this item|that item|this product|that product)$/i.test(name),
+  };
+}
+
+function productChange(question) {
+  const match = /^(?:what about|how about|and) (.{1,100}?)[?.!]*$/i.exec(question.trim());
+  if (
+    !match ||
+    /\b(?:today|yesterday|next|last|past|previous|stock|sales|week|days?|months?|branches?|outlets?|this|that|them|those|suppliers?|customers?|all|others?|instead|prices?|costs?)\b/i.test(
+      match[1]
+    )
+  )
+    return;
+  return { name: match[1].trim() };
+}
+
+async function productTarget(model, request, reference) {
+  const filter =
+    typeof reference === 'string' && /^[a-f0-9]{24}$/.test(reference)
+      ? { _id: new (require('mongodb').ObjectId)(reference) }
+      : null;
+  if (!filter && (request.relative || !request.name || request.name.length > 200))
+    return { answer: 'Which item should I plan for? Give its name or SKU.' };
+  const items = await model.getCollection('items');
+  const { branch_id, ...catalog } = model.getContextMatch(activeCatalog());
+  const pattern = filter
+    ? null
+    : new RegExp('^' + request.name.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + '$', 'i');
+  const matches = await items
+    .find(
+      {
+        ...catalog,
+        $and: [
+          require('../utils/item-barcodes').branchScope(branch_id),
+          filter || {
+            $or: ['name', 'itemid', 'sku', 'barcode_id', 'barcodes'].map((key) => ({
+              [key]: pattern,
+            })),
+          },
+        ],
+      },
+      { projection: { name: 1, track_inventory: 1 } }
+    )
+    .limit(2)
+    .toArray();
+  if (!matches.length)
+    return { answer: 'I couldn’t find that active item in this outlet. Check its name or SKU.' };
+  if (matches.length > 1)
+    return {
+      answer: 'More than one item matches. Give the exact SKU to check the reorder quantity.',
+    };
+  const item = matches[0];
+  if (String(item.track_inventory) !== 'true')
+    return {
+      answer: item.name + ' · Quantity not tracked. I need a stock count to estimate an order.',
+    };
+  return { id: String(item._id), name: item.name };
+}
+
 const reportFilters = {
   reorder_suggestions: { suggested: { $gt: 0 } },
   stock_cover: {},
@@ -141,11 +260,18 @@ async function read(
   input,
   at = new Date(),
   intent = 'reorder_suggestions',
-  { transfer = false, withinHorizon = false, exportRows = false } = {}
+  { transfer = false, withinHorizon = false, exportRows = false, productId } = {}
 ) {
   if (!intents.includes(intent)) throw new Error('Unknown demand report.');
   if (!model?.branchId || !model?.licenseId)
     throw new Error('An authenticated shop and outlet are required.');
+  if (
+    productId !== undefined &&
+    (intent !== 'reorder_suggestions' ||
+      typeof productId !== 'string' ||
+      !/^[a-f0-9]{24}$/.test(productId))
+  )
+    throw Object.assign(new Error('Choose an item again to plan stock.'), { statusCode: 400 });
   const settings = options(input),
     timezone = moment.tz.zone(model.timeZone) ? model.timeZone : 'UTC';
   const end = moment.tz(at, timezone).startOf('day'),
@@ -319,7 +445,7 @@ async function read(
             barcode_id: { $max: '$barcode_id' },
           },
         },
-        { $match: { catalog: 1 } },
+        { $match: { catalog: 1, ...(productId ? { _id: productId } : {}) } },
         { $set: { daily_rate: { $divide: ['$sold', settings.lookback_days] } } },
         {
           $set: {
@@ -444,6 +570,7 @@ async function read(
     excluded: data.excluded?.[0]?.value || 0,
     plan: {
       ...settings,
+      ...(productId ? { planning_item: productId } : {}),
       ...(limited ? { within_horizon: true } : {}),
       timezone,
       from: start.toISOString(),
@@ -627,7 +754,9 @@ function answer(result, intent = 'reorder_suggestions') {
   const plan = result.plan,
     visible = result.rows;
   return {
-    answer: `Based on the last ${plan.lookback_days} complete days of synced sales, ${result.count} ${result.count === 1 ? 'item needs' : 'items need'} stock for the next ${plan.coverage_days} days. The target covers average demand or the reorder point, whichever is higher. On-hand stock and outstanding orders reduce the quantity to buy. Check lead times and seasonal demand before ordering.`,
+    answer: result.count
+      ? `${result.count} ${result.count === 1 ? 'item needs' : 'items need'} stock for the next ${plan.coverage_days} days.\nQuantities account for stock on hand and incoming orders.`
+      : `No items were recommended for the next ${plan.coverage_days} days.`,
     metrics: visible.slice(0, 10).map((row) => ({
       label: [row.item_name, row.barcode_id].filter(Boolean).join(' · '),
       value: `Suggest ${row.qty_ordered} ${row.unit} · ${row.current_quantity} in stock · ${row.incoming} incoming · ${row.daily_rate}/day${row.supplier_name ? '' : ' · supplier needed'}`,
@@ -643,7 +772,8 @@ function answer(result, intent = 'reorder_suggestions') {
         (result.excluded
           ? result.excluded + ' records excluded for missing or inconsistent quantities. '
           : '') +
-        'Review supplier lead times before ordering.',
+        `Based on ${plan.lookback_days} complete days of synced sales. The target is the higher of forecast demand and the reorder point. ` +
+        (result.count ? 'Review supplier lead times before ordering.' : ''),
       title: 'Stock to order for the next ' + plan.coverage_days + ' days',
       columns: ['Item', 'To order', 'On hand', 'Incoming', 'Target', 'Units sold', 'SKU', 'Unit'],
       rows: visible.map((row) => [
@@ -674,7 +804,46 @@ function answer(result, intent = 'reorder_suggestions') {
 }
 
 async function prepare(model, input, at = new Date()) {
-  const result = await read(model, options(input), at);
+  const productId =
+    Array.isArray(input.item_ids) && input.item_ids.length === 1 ? input.item_ids[0] : undefined;
+  const result = await read(model, options(input), at, 'reorder_suggestions', { productId });
+  return prepareResult(model, input, result);
+}
+
+// Use the same operator, date window and complete row set that backed the
+// visible report. Re-read only once so validation and grouping see the same stock.
+async function fromReport(model, report, operator) {
+  const { scope, action } = report;
+  if (scope?.branch_id === String(model.branchId) && scope.product_count === 0)
+    return { answer: 'That forecast had no items to order. No draft was created.' };
+  if (
+    scope?.branch_id !== String(model.branchId) ||
+    scope.product_count > 500 ||
+    !scope.planning_export?.check ||
+    action?.type !== 'purchase_order' ||
+    action.source !== 'demand' ||
+    !Array.isArray(action.item_ids) ||
+    action.item_ids.length !== scope.product_count
+  )
+    return {
+      answer: 'Open a complete reorder report with assigned suppliers before preparing orders.',
+    };
+  const result = await read(model, options(scope), new Date(), 'reorder_suggestions', {
+    exportRows: true,
+    productId: scope.planning_item,
+  });
+  const current = result.count <= 500 && planningExport(result, 'reorder_suggestions', operator);
+  if (
+    !current ||
+    current.ticket.check !== scope.planning_export.check ||
+    !result.rows.every((row, i) => row.item_id === action.item_ids[i])
+  )
+    return { answer: 'The recommendations changed. Run the reorder report again before ordering.' };
+  const payload = await prepareResult(model, { item_ids: action.item_ids }, result);
+  return { payload: { ...payload, from_stock_report: true } };
+}
+
+async function prepareResult(model, input, result) {
   if (result.count > result.rows.length)
     throw new Error('This plan exceeds the review limit. Prepare orders in Purchasing.');
   let selected = result.rows;
@@ -740,7 +909,13 @@ async function prepare(model, input, at = new Date()) {
 
 async function validate(model, payload) {
   if (!payload.plan?.as_of) throw new Error('Prepare a fresh reorder plan.');
-  const result = await read(model, payload.plan, new Date(payload.plan.as_of));
+  const result = await read(
+    model,
+    payload.plan,
+    new Date(payload.plan.as_of),
+    'reorder_suggestions',
+    { productId: payload.plan.planning_item }
+  );
   const selected = payload.budget
     ? await require('./ai-assist-purchase-budget').select(model, result, payload.budget)
     : result.rows;
@@ -780,18 +955,35 @@ function planningExport(result, intent, operator) {
     plan.coverage_days,
     !!plan.within_horizon,
     result.excluded,
-    rows.map((row) => row.item_id),
+    ...(plan.planning_item ? [plan.planning_item] : []),
+    // A supplier or cost change matters to the purchase review even when
+    // the public quantity table looks identical. Keep costs off the CSV.
+    rows.map((row) => (intent === 'reorder_suggestions' ? row.planning_fingerprint : row.item_id)),
     digest,
   ]);
-  return { ticket: { check, digest, count }, columns: table.columns, rows: table.rows };
+  return {
+    ticket: {
+      check,
+      digest,
+      count,
+      ...(plan.planning_item ? { planning_item: plan.planning_item } : {}),
+    },
+    columns: table.columns,
+    rows: table.rows,
+  };
 }
 
 module.exports = {
+  outletForecast,
+  productRequest,
+  productChange,
+  productTarget,
   intents,
   options,
   read,
   answer,
   prepare,
+  fromReport,
   validate,
   coverWindow,
   coverRefinement,

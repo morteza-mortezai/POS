@@ -60,6 +60,7 @@ PosnicPro.settings = {
         PosnicPro.settings.viewRecycleBinDetails(id);
     },
     openSection: function (key) {
+        if (key === 'cashregister' && !PosnicPro.registers.canShowPane()) key = 'general';
         var teamTab = /^salesteam(report|plans|rules)?$/.exec(key);
         if (teamTab) key = 'salesteam';
         var openWording = key === 'wording';
@@ -104,7 +105,7 @@ PosnicPro.settings = {
         // and silently refused every section switch. Module gating sets
         // INLINE display:none on individual pills; that is the real gate.
         // Messaging must also render its off state when a bookmark targets a hidden pill.
-        if ($pill.length && ($pill.css('display') !== 'none' || key === 'messagingmodule')) { $pill[0].click(); }
+        if ($pill.length && ($pill.css('display') !== 'none' || key === 'messagingmodule' || key === 'cashregister')) { $pill[0].click(); }
         /*
          * The click ASKS Bootstrap to switch panes; this ENFORCES it.
          *
@@ -697,6 +698,7 @@ PosnicPro.settings = {
                     $('.display-currency').text(currency);
                     $('#setting_status').val("Yes");
                     PosnicPro.local.set("country_setting", response.data.country);
+                    PosnicPro.local.set('checkout_digits_' + editedBranch, String(response.data.checkout_currency_digits ?? 2));
                     if (response.data.number_format) PosnicPro.local.set('branch_number_format_' + editedBranch, response.data.number_format);
                     $(document).trigger('posnic:country-changed');
                     PosnicPro.local.set("state_setting", response.data.state || "");
@@ -915,6 +917,31 @@ PosnicPro.settings = {
         });
         section.data('checkoutPolicy', { editable: allowed === true, saved: JSON.stringify(this.checkoutChoices()) });
     },
+    loadQuickSaleDefaults: function (editable) {
+        const name = $('#quick_sale_name').prop('disabled', true);
+        const method = $('#quick_sale_method').prop('disabled', true);
+        if (!method.length || !editable) return;
+        const request = {};
+        method.data('request', request);
+        PosnicPro.get('setting/getPaymentAll?quick_sale=1', function (response) {
+            if (method.data('request') !== request || !method[0].isConnected || response.type !== 'success') return;
+            const config = response.data;
+            if (String(PosnicPro.local.get('branch_id_set')) !== config.branch) return;
+            name.val(config.name).data('saved', config.name).prop('disabled', false);
+            PosnicPro.quickSaleMethods(method, config, method.parent());
+            method.data('saved', method.val());
+        }, function () {
+            PosnicPro.alert('error', PosnicPro.i18n.t('lang_captain_payment_settings_failed', 'Could not load payment settings. Please retry.'));
+        });
+    },
+    quickSaleChanges: function () {
+        const changes = {};
+        $('#quick_sale_name:enabled, #quick_sale_method:enabled').each(function () {
+            const value = $(this).val()?.trim();
+            if (value !== undefined && value !== $(this).data('saved')) changes[this.id] = value;
+        });
+        return changes;
+    },
     checkoutChanges: function (policy) {
         if (!policy?.editable) return undefined;
         const current = this.checkoutChoices();
@@ -1001,6 +1028,7 @@ PosnicPro.settings = {
                 $('#sales_exact_numeric_codes').prop('checked', data.sales_exact_numeric_codes === true);
                 $('#sales_ask_quantity').prop('checked', data.sales_ask_quantity === true);
                 $('#sales_save_quick_items').prop('checked', data.sales_save_quick_items === true);
+                PosnicPro.settings.loadQuickSaleDefaults(response.canConfigureCheckoutFields === true);
                 PosnicPro.settings.loadCheckoutFields(data.sales_customer_fields, response.canConfigureCheckoutFields);
                 var searchFields = data.sales_search_fields || ['name', 'sku', 'barcode', 'plu'];
                 var displayFields = data.sales_search_display_fields || ['sku', 'category', 'price', 'stock', 'image'];
@@ -1420,6 +1448,7 @@ if ($wrapper.length) {
                     $kotReportLi.hide();
                     $newSaleLi.show();
                 }
+                PosnicPro.kot_v2?.settingsLoaded?.();
 
                 $('#stock_management').prop('checked', data.stock_management === true || data.stock_management === 'true');
                 $('#stock_log_management').prop('checked', data.stock_management_log === true || data.stock_management_log === 'true');
@@ -1637,6 +1666,7 @@ if ($wrapper.length) {
                 PosnicPro.local.set("country_value", data.country);
                 PosnicPro.local.set("country_setting", data.country);
                 PosnicPro.local.set('branch_number_format_' + id, data.number_format || 'auto');
+                PosnicPro.local.set('checkout_digits_' + (data._id || id), String(data.checkout_currency_digits ?? 2));
                 $(document).trigger('posnic:country-changed');
                 PosnicPro.settings.applyCountryFields(data.country, '#settings');
                 if (PosnicPro.items && PosnicPro.items.applyTaxGate) PosnicPro.items.applyTaxGate();
@@ -2414,6 +2444,7 @@ if ($wrapper.length) {
                 sales_exact_numeric_codes: $('#sales_exact_numeric_codes').is(':checked'),
                 sales_ask_quantity: $('#sales_ask_quantity').is(':checked'),
                 sales_save_quick_items: $('#sales_save_quick_items').is(':checked'),
+                ...PosnicPro.settings.quickSaleChanges(),
                 sales_customer_fields: checkoutChanges,
                 sales_search_fields: $('#sales_search_custom_fields').is(':checked')
                     ? $('[name="sales_search_fields"]:checked').map(function () { return this.value; }).get() : null,
@@ -8528,7 +8559,7 @@ PosnicPro.settings.syncDemoDataAfterSave = function (nowOnArg) {
 
 PosnicPro.settings.installIntroSamples = function (options) {
     PosnicPro.settings.demoProgress.open(options.title, options);
-    PosnicPro.post({ url: 'items/demo', data: JSON.stringify({}) }, function (response) {
+    PosnicPro.post({ url: 'items/demo', data: JSON.stringify({keepExisting: true}) }, function (response) {
         PosnicPro.settings.demoProgress.close(response.message, response.type === 'success');
     }, function (xhr) {
         var resp = {};

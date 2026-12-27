@@ -599,6 +599,24 @@ PosnicPro = {
             }
         });
     },
+    // Select2 4.0.6 measures the whole dashboard twice per search box on
+    // every selection update. With a selected branch it only needs an em
+    // width. Keep its own sizing for placeholders and interactive search.
+    prepareBranchSearch: function (select) {
+        var widget = $(select).data('select2');
+        var selection = widget && widget.selection;
+        if (!selection || !selection.$search || !selection.resizeSearch || selection.branchSizing) return;
+        var resize = selection.resizeSearch;
+        selection.branchSizing = true;
+        selection.resizeSearch = function () {
+            var input = this.$search[0];
+            if (input && input.getAttribute('placeholder') === '' && !input.value && input !== document.activeElement) {
+                input.style.width = '0.75em';
+                return;
+            }
+            return resize.apply(this, arguments);
+        };
+    },
     setBranchDropdownOption: function (data) {
         PosnicPro.renderBranchSwitcher(data);
         var allbranch = [];
@@ -742,6 +760,9 @@ PosnicPro = {
             var trigger = $('<button type="button">');
             widget.empty().addClass('lf-quick report-options-trigger');
             PosnicPro.listFilter.reportPopup(widget, panel, $(), trigger);
+        });
+        $('.load-branch[multiple], .load-select-branch[multiple]').each(function () {
+            PosnicPro.prepareBranchSearch(this);
         });
         $('.load-branch').html(listBranch);
         $('.load-select-branch').html(branchOption);
@@ -2143,7 +2164,18 @@ PosnicPro = {
             if (separators.length) delimiter = separators[0];
         }
         var cell = function () { row.push(value); value = ''; closed = false; };
-        var record = function () { cell(); if (row.some(function (v) { return v.trim() !== ''; })) rows.push(row); row = []; };
+        // Keep sheet record numbers across blank separators for import previews.
+        // Non-enumerable so existing array consumers and JSON stay unchanged.
+        var recordNumber = directive ? 2 : 1;
+        var record = function () {
+            cell();
+            if (row.some(function (v) { return v.trim() !== ''; })) {
+                Object.defineProperty(row, 'sourceRecord', { value: recordNumber });
+                rows.push(row);
+            }
+            recordNumber++;
+            row = [];
+        };
         for (var i = 0; i < text.length; i++) {
             var ch = text[i];
             if (quoted) {
@@ -2162,8 +2194,8 @@ PosnicPro = {
         if (rows.length) {
             var headers = rows[0].map(function (h) { return h.trim().toLowerCase(); });
             if (headers.some(function (h) { return !h; }) || new Set(headers).size !== headers.length) throw new Error('CSV headers must be non-empty and unique.');
-            rows.slice(1).forEach(function (r, index) {
-                if (r.length !== headers.length) throw new Error('CSV record ' + (index + 2) + ' has a different number of columns than the header.');
+            rows.slice(1).forEach(function (r) {
+                if (r.length !== headers.length) throw new Error('CSV record ' + r.sourceRecord + ' has a different number of columns than the header.');
             });
         }
         return rows;
@@ -3340,7 +3372,8 @@ PosnicPro = {
         } else {
             /* How many, before anything is said: a shop whose samples are all
                gone but whose switch is still on is told nothing. */
-            PosnicPro.demoSamples.load();
+            // Public receipts and sign-in have no authenticated demo controls.
+            if (!document.querySelector('body[data-public-receipt], #login_form')) PosnicPro.demoSamples.load();
         }
         $('#manage_li_quotes').toggle(on('quotes_enable'));
         $('#manage_li_invoices').toggle(on('invoices_enable'));
@@ -4144,6 +4177,8 @@ PosnicPro = {
             PosnicPro.dates.initCommonDateFields();
             return;
         }
+        // The shared minute timer also runs on lightweight pages without date fields.
+        if (typeof $.fn.datepicker !== 'function') return;
         let timeZone = PosnicPro.timeZone();
         let dateTime = new Date();
         let currentDateTimeCentralTimeZone = moment(dateTime).tz(timeZone).format('YYYY/MM/DD hh:mm A');
@@ -4159,22 +4194,11 @@ PosnicPro = {
             autoClose: false,
             dateTimeSeparator: ' ',
             todayButton: new Date(new Date().toLocaleString('en', { timeZone: timeZone })),
-            toggleSelected: false,
-            onShow: function () {
-                var currentDate = currentDate = new Date();
-                var jsDate = $('#time-format').val();
-                if (currentDate.getDate() !== moment(jsDate).format('DD')) {
-                    $('#time-format').data('datepicker').selectDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), currentDate.getHours(), currentDate.getMinutes(), currentDate.getSeconds()));
-                }
-            }
+            toggleSelected: false
         });
+        // Opening the calendar must not replace the outlet date with the PC clock.
         $('.commonDate').click(function () {
             $(".datepicker").show();
-            var currentDate = new Date();
-            var jsDate = $('#time-format').val();
-            if (currentDate.getDate() !== moment(jsDate).format('DD')) {
-                $('#time-format').data('datepicker').selectDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), currentDate.getHours(), currentDate.getMinutes(), currentDate.getSeconds()));
-            }
         });
 
         $('.field:last-child').remove();
@@ -7814,3 +7838,17 @@ $(document).on('input', '[data-filing-find] input', function () {
     bar.data('position',index).find('[role=status]').text((index+1) + ' of ' + rows.length);
     rows[index].scrollIntoView({block:'center'});
 });
+
+// Use the same outlet tenders and labels in Core Settings and at the till.
+PosnicPro.quickSaleMethods = function (select, config, parent) {
+    if (select.data('select2')) select.select2('destroy');
+    const t = (key, fallback) => PosnicPro.i18n.t(key, fallback);
+    const labels = { Cash: t('lang_cash_title', 'Cash'), Card: t('lang_card', 'Card'), Upi: t('lang_upi', 'UPI') };
+    select.empty();
+    if (!config.methods.includes(config.method)) {
+        select.append(new Option(t('lang_select_payment_methods', 'Select payment methods'), ''));
+    }
+    config.methods.forEach(name => select.append(new Option(Object.hasOwn(labels, name) ? labels[name] : name, name)));
+    select.val(config.methods.includes(config.method) ? config.method : '').prop('disabled', !config.methods.length);
+    select.select2({ width: '100%', dropdownParent: parent, minimumResultsForSearch: 0 });
+};

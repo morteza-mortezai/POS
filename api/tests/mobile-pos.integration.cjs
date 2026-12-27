@@ -36,6 +36,7 @@ before(
       _id: branchId,
       license,
       branch_name: 'Mobile test shop',
+      time_zone: 'Asia/Kolkata',
       country: 'India',
       sales_prefix: 'M',
       currency_value: [{ currency_text: 'INR' }],
@@ -207,6 +208,21 @@ test('real password login registers phone and downloads live branch catalogue', 
   assert.deepEqual(snapshot.shop.historyPolicy, { days: 90, maxReceipts: 10000 });
 });
 
+test('receipt timezone changes issue a new grant and invalid branch settings stay optional', async () => {
+  assert.equal(snapshot.shop.timeZone, 'Asia/Kolkata');
+  const setZone = (time_zone) =>
+    db.collection('branches').updateOne({ _id: branch._id }, { $set: { time_zone } });
+  try {
+    await setZone('America/New_York');
+    const next = await mobile.bootstrap(req);
+    assert.equal(next.shop.timeZone, 'America/New_York');
+    assert.notEqual(next.shop.snapshotVersion, snapshot.shop.snapshotVersion);
+    await setZone('Unknown/Zone');
+    assert.equal((await mobile.bootstrap(req)).shop.timeZone, undefined);
+  } finally {
+    await setZone(branch.time_zone);
+  }
+});
 test('legacy instant products are absent from both mobile catalogues even with branch_id', async () => {
   const row = {...item, _id:new ObjectId(), item_status:'instant', name:'Hidden tea'};
   const products = db.collection('items');
@@ -441,8 +457,17 @@ test('quick sale, customer and staff-confirmed UPI use configured branch account
   const saved = await db.collection('sales').findOne({ _id: new ObjectId(r.data.serverId) });
   assert.equal(saved.payment_mode, 'Upi');
   assert.equal(saved.sales_total, 35);
-  const byBill = await mobile.receipts({ ...req, query: { q: saved.sales_id.toLowerCase() } });
+  const branches = db.collection('branches');
+  await branches.updateOne({ _id: branch._id }, { $set: { time_zone: 'America/New_York' } });
+  let byBill;
+  try {
+    byBill = await mobile.receipts({ ...req, query: { q: saved.sales_id.toLowerCase() } });
+  } finally {
+    await branches.updateOne({ _id: branch._id }, { $set: { time_zone: branch.time_zone } });
+  }
   assert.equal(byBill.receipts.length, 1);
+  assert.equal(byBill.receipts[0].timeZone, 'Asia/Kolkata');
+  assert.equal(byBill.receipts[0].createdAt, s.createdAt);
   assert.equal(byBill.receipts[0].receipt, s.receipt);
   assert.equal(byBill.receipts[0].billNumber, saved.sales_id);
   assert.equal(byBill.receipts[0].lines[0].amount, 3500);
@@ -696,10 +721,11 @@ test(
             r.status() >= 400 ? await r.text().catch(() => '[navigation completed]') : ''
           );
       });
+      // This test also runs alone, without the earlier catalogue price-change scenario.
       await db.collection('items').updateOne(
         { _id: item._id },
         {
-          $set: { image: '/uploads/mobile-test-image.png' },
+          $set: { image: '/uploads/mobile-test-image.png', selling_price: 12 },
         }
       );
       await page.goto(base.replace(/\/api$/, '/'));
@@ -745,18 +771,19 @@ test(
       await expect
         .poll(async () => db.collection('sales').countDocuments(), { timeout: 45000 })
         .toBe(before + 1);
-      const saved = await db.collection('sales').findOne({ sales_total: 12.6 });
+      const receiptNumber = await page.getByTestId('receipt-number').innerText();
+      const cloudIntent = await db
+        .collection('mobile_sales')
+        .findOne({ 'sale.receipt': receiptNumber });
+      const saved = await db.collection('sales').findOne({ _id: cloudIntent.serverId });
       assert.ok(saved);
+      assert.equal(saved.sales_total, 12.6);
       assert.equal(saved.payment_mode, 'Cash');
       if (process.env.MOBILE_CUSTOMER_LOOKUP === '1')
         assert.equal(saved.customer_name, 'Tea shopper');
       await page.screenshot({
         path: path.resolve(__dirname, '../../tmp/mobile-pos-live-sale.png'),
       });
-      const receiptNumber = await page.getByTestId('receipt-number').innerText();
-      const cloudIntent = await db
-        .collection('mobile_sales')
-        .findOne({ 'sale.receipt': receiptNumber });
       await db.collection('mobile_cloud_capabilities').insertOne({
         _id: 'delivery:' + String(branch.license),
         protocol: 1,
@@ -818,6 +845,19 @@ test(
         await page.screenshot({
           path: require('node:path').resolve(__dirname, '../../tmp/mobile-return-saved.png'),
         });
+      }
+      if (process.env.MOBILE_EXCHANGE === '1' || process.env.MOBILE_CASH_RETURNS === '1') {
+        const history = await require('../src/services/mobile-inventory').history({
+          ...req,
+          params: { id: String(item._id) },
+          query: {},
+        });
+        const returns = history.rows.filter(
+          (r) => r.reason === 'Return Sale' && r.note === saved.sales_id
+        );
+        assert.equal(returns.length, 1);
+        const sale = history.rows.find((r) => r.reason === 'Add Sale' && r.note === saved.sales_id);
+        assert.equal(sale.actor, req.user.name || req.user.username);
       }
       await page.screenshot({
         path: path.resolve(__dirname, '../../tmp/mobile-server-receipt.png'),
@@ -1807,6 +1847,128 @@ test('branch customer search masks phones, requires access and reuses one record
   assert.equal(saved.customer_phone, person.phone);
 });
 
+test('mobile Quick sale returns use the paid line without creating stock movements', async () => {
+  const returns = require('../src/services/mobile-returns');
+  const actor = { ...req, user: { ...req.user, access: { sales: { write: true, read: true } } } };
+  const grant = await mobile.bootstrap(req);
+  const paid = sale({ snapshotVersion: grant.shop.snapshotVersion, receipt: 'mixed-quick-return' });
+  const quick = {
+    id: crypto.randomUUID(),
+    name: 'Quick sale',
+    price: 500,
+    quantity: 1,
+    taxBps: 0,
+    taxInclusive: true,
+  };
+  paid.cart.lines.push(quick, { ...quick, id: crypto.randomUUID(), price: 300 });
+  paid.total += 800;
+  paid.payment.received += 800;
+  const ack = await mobile.ingest({ ...req, body: { idempotencyKey: paid.id, sale: paid } });
+  const read = async () =>
+    (await mobile.receipts({ ...actor, query: { q: paid.receipt } })).receipts[0];
+  const receipt = await read();
+  const [tea, first, second] = receipt.lines;
+  assert.equal(first.quickSale, true);
+  assert.ok(first.returnKey);
+  assert.notEqual(first.returnKey, second.returnKey);
+  const preview = (key, count, damaged = false) =>
+    returns.preview({
+      ...actor,
+      body: {
+        journal: receipt.returnJournal,
+        count,
+        reason: 'Correction',
+        selection: [{ key, quantity: 1, damaged }],
+      },
+    });
+  const confirm = (review) => returns.confirm({ ...actor, body: { review: review.review } });
+  await confirm(await preview(tea.returnKey, 0));
+  const stock = async () =>
+    (await db.collection('items').findOne({ _id: item._id })).available_quantity;
+  const before = await stock();
+  const movements = await db.collection('stocklogs').countDocuments();
+  await assert.rejects(preview(first.returnKey, 1, true));
+  await assert.rejects(preview(new ObjectId().toString(), 1));
+  const review = await preview(first.returnKey, 1);
+  assert.equal(review.amount, 500);
+  const refunded = await confirm(review);
+  assert.equal(refunded.amount, 500);
+  assert.deepEqual(await confirm(review), refunded);
+  const updated = await read();
+  assert.equal(updated.lines[0].returnableQuantity, 1);
+  assert.equal(updated.lines[1].returnableQuantity, 0);
+  assert.equal(updated.lines[2].returnableQuantity, 1);
+  await assert.rejects(preview(first.returnKey, 2));
+  assert.equal((await confirm(await preview(second.returnKey, 2))).amount, 300);
+  assert.equal(await stock(), before);
+  assert.equal(await db.collection('stocklogs').countDocuments(), movements);
+  const bill = await db.collection('sales').findOne({ _id: new ObjectId(ack.serverId) });
+  assert.equal(bill.items_return.length, 3);
+  assert.equal(bill.items.length, 1);
+  assert.equal(bill.sales_total, 29);
+  assert.equal(bill.items_total, 10.5);
+  assert.equal(bill.items_return_total, 18.5);
+});
+
+test('legacy mobile Quick sale refunds match only unique paid lines and preserve the remaining quantity', async () => {
+  const returns = require('../src/services/mobile-returns');
+  const actor = { ...req, user: { ...req.user, access: { sales: { write: true, read: true } } } };
+  const grant = await mobile.bootstrap(req);
+  for (const duplicate of [false, true]) {
+    const quick = {
+      id: crypto.randomUUID(),
+      name: 'Quick sale',
+      price: 500,
+      quantity: duplicate ? 1 : 2,
+      taxBps: 0,
+      taxInclusive: true,
+    };
+    const paid = sale({
+      snapshotVersion: grant.shop.snapshotVersion,
+      receipt: 'legacy-quick-' + duplicate,
+      cart: {
+        id: crypto.randomUUID(),
+        lines: duplicate ? [quick, { ...quick, id: crypto.randomUUID() }] : [quick],
+      },
+      total: 1000,
+      tax: 0,
+      payment: { method: 'cash', received: 1000, change: 0 },
+    });
+    const ack = await mobile.ingest({ ...req, body: { idempotencyKey: paid.id, sale: paid } });
+    const filter = { _id: new ObjectId(ack.serverId) };
+    await db.collection('sales').updateOne(filter, { $unset: { 'items.$[].line_id': '' } });
+    const read = async () =>
+      (await mobile.receipts({ ...actor, query: { q: paid.receipt } })).receipts[0];
+    const receipt = await read();
+    if (duplicate) {
+      assert.ok(receipt.lines.every((line) => !line.returnKey));
+      continue;
+    }
+    const movements = await db.collection('stocklogs').countDocuments();
+    for (const count of [0, 1]) {
+      const current = await read();
+      assert.equal(current.lines[0].returnableQuantity, 2 - count);
+      const review = await returns.preview({
+        ...actor,
+        body: {
+          journal: current.returnJournal,
+          count,
+          reason: 'Correction',
+          selection: [{ key: current.lines[0].returnKey, quantity: 1, damaged: false }],
+        },
+      });
+      assert.equal(review.items[0].quickSale, true);
+      const result = await returns.confirm({ ...actor, body: { review: review.review } });
+      assert.equal(result.amount, 500);
+    }
+    const bill = await db.collection('sales').findOne(filter);
+    assert.equal(bill.items_total, 0);
+    assert.equal(bill.items_return_total, 10);
+    assert.equal((await read()).lines[0].returnableQuantity, 0);
+    assert.equal(await db.collection('stocklogs').countDocuments(), movements);
+  }
+});
+
 test('mobile partial cash return uses the sale ledger and rejects replay, foreign staff and duplicate units', async () => {
   const returns = require('../src/services/mobile-returns');
   const actor = { ...req, user: { ...req.user, access: { sales: { write: true, read: true } } } };
@@ -2220,14 +2382,77 @@ test('Razorpay binds one QR to the validated sale and books only a captured INR 
     const second = await returns.preview({ ...req, body: { ...body, count: 1 } });
     assert.equal(second.digital, 50);
     assert.equal(second.cash, 1000);
-    const other = await confirm(second.review);
-    assert.equal(other.status, 'processed');
-    assert.equal(other.cash, 1000);
-    assert.equal(attempts, 2);
+    // A list can lag behind an accepted refund. Keep both SDK and direct
+    // requests on the same local adapter and lose the first POST response.
+    const axios = require('axios');
     assert.equal(
-      refunds.reduce((s, r) => s + r.amount, 0),
-      1100
+      require.resolve('axios'),
+      require.resolve('axios', { paths: [require.resolve('razorpay')] })
     );
+    const adapter = axios.defaults.adapter;
+    const requests = [];
+    const accepted = new Map();
+    const reviews = db.collection('mobile_return_reviews');
+    const original = await reviews.findOne({ _id: new ObjectId(first.review) });
+    const retry = () =>
+      returns.confirm({ ...req, body: { review: second.review, destination: 'original' } });
+    try {
+      axios.defaults.adapter = async (config) => {
+        if (config.method === 'get') return { data: { items: [] } };
+        const key = config.headers.get('X-Refund-Idempotency');
+        const payload = JSON.parse(config.data);
+        requests.push({ key, payload, url: config.url });
+        const identity = key || String(requests.length);
+        if (!accepted.has(identity))
+          accepted.set(identity, {
+            ...payload,
+            payment_id: payment.id,
+            currency: 'INR',
+            id: 'rfnd_Transport' + requests.length,
+            status: 'processed',
+          });
+        if (requests.length === 1) throw Error('Lost provider reply');
+        return { data: accepted.get(identity) };
+      };
+      assert.equal((await retry()).status, 'pending');
+      const pending = await reviews.findOne({ _id: new ObjectId(second.review) });
+      const recovered = await retry();
+      assert.equal(requests.length, 2);
+      assert.equal(accepted.size, 1);
+      assert.equal(recovered.reference, 'rfnd_Transport1');
+      assert.equal(recovered.status, 'processed');
+      assert.equal(recovered.cash, 1000);
+      assert.equal(
+        requests[0].url,
+        'https://api.razorpay.com/v1/payments/' + payment.id + '/refund'
+      );
+      assert.match(requests[0].key, /^[0-9a-f-]{36}$/);
+      assert.equal(requests[0].key, pending.refundKey);
+      assert.notEqual(pending.refundKey, original.refundKey);
+      assert.deepEqual(requests[0], requests[1]);
+      assert.equal(requests[0].payload.amount, 50);
+      assert.equal(refunds[0].amount + requests[0].payload.amount, 1100);
+      assert.deepEqual(await retry(), recovered);
+      assert.equal(requests.length, 2);
+
+      // Old unkeyed submissions may be missing from the list temporarily.
+      // They may only be reconciled by receipt, never sent a second time.
+      const legacy = { ...pending, _id: new ObjectId() };
+      delete legacy.refundKey;
+      await reviews.insertOne(legacy);
+      const settle = require('../src/services/mobile-digital-refunds').settle;
+      assert.equal((await settle(req, legacy)).status, 'review');
+      assert.equal(requests.length, 2);
+      const prior = { ...accepted.get(pending.refundKey), receipt: 'mobile_' + legacy._id };
+      const lookupOnly = { fetchMultipleRefund: async () => ({ items: [prior] }) };
+      assert.equal(
+        (await settle(req, legacy, { razorpay: { payments: lookupOnly } })).status,
+        'processed'
+      );
+      await reviews.deleteOne({ _id: legacy._id });
+    } finally {
+      axios.defaults.adapter = adapter;
+    }
     const delayed = { ...draft, id: crypto.randomUUID() };
     assert.equal((await send(delayed, { cancel: true })).status, 'cancelled');
     assert.equal((await send(delayed)).status, 'cancelled');
@@ -2588,6 +2813,9 @@ test('linked exchange validates the replacement, recovers lost stock response an
     returns.preview({ ...actor, body: { ...body, replacement: { ...replacement, total: 1 } } }),
     /totals/
   );
+  const priorMovements = await db
+    .collection('stocklogs')
+    .distinct('_id', { view_item_id: item._id });
   const review = await returns.preview({ ...actor, body });
   assert.equal(review.amount, 1050);
   assert.equal(review.replacement.total, 2100);
@@ -2628,6 +2856,18 @@ test('linked exchange validates the replacement, recovers lost stock response an
   const outcome = await confirm();
   assert.deepEqual(await confirm(), outcome);
   assert.equal(await stock(), before - 1);
+  const movements = await db
+    .collection('stocklogs')
+    .find({ view_item_id: item._id, _id: { $nin: priorMovements } })
+    .sort({ created_date: -1, _id: -1 })
+    .toArray();
+  assert.equal(movements.length, 2);
+  assert.deepEqual(
+    movements.slice(0, 2).map((entry) => entry.process),
+    ['Add Sale', 'Return Sale']
+  );
+  assert.equal(Number(movements[0].closing_balance), await stock());
+  assert.equal(Number(movements[0].opening_balance), Number(movements[1].closing_balance));
   const [exchanged] = (await mobile.receipts({ ...actor, query: { q: paid.receipt } })).receipts;
   assert.equal(exchanged.lines[0].quantity, 2);
   assert.equal(exchanged.lines[0].returnableQuantity, 1);
@@ -2636,6 +2876,12 @@ test('linked exchange validates the replacement, recovers lost stock response an
   assert.equal(replaced.length, 1);
   assert.equal(replaced[0].exchangeReturn, outcome.returnId);
   assert.equal(replaced[0].exchangeFor, paid.receipt);
+  const byReturn = async (q) => (await mobile.receipts({ ...actor, query: { q } })).receipts;
+  const [returnId] = exchanged.returnIds;
+  assert.equal(returnId, outcome.returnId);
+  assert.deepEqual(await byReturn(' ' + returnId.toLowerCase() + ' '), replaced);
+  assert.deepEqual(await byReturn(returnId.slice(0, -1)), []);
+  assert.deepEqual(await byReturn(returnId.slice(0, -1) + '.'), []);
 });
 
 test('offline quick sales respect the original permission and current branch preference', async () => {
