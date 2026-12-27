@@ -254,10 +254,9 @@ describe('the trades a shop can choose from', () => {
      * catalogue is grey placeholders is a trade nobody would pick.
      *
      * The restaurant pack is the one exception and it is a real gap, not a
-     * relaxation: there is no licensed photography for Indian dishes in the
-     * manifest, and sourcing food photography is not something a code change
-     * can invent. Its dishes show icons meanwhile - see the next test - and
-     * it should get pictures.
+     * relaxation: there is no licensed photography for the Persian demo menu
+     * in the manifest. Its dishes carry explicit icons meanwhile - see the
+     * next test - and should get pictures when assets exist.
      */
     for (const p of demo.listDemoPacks()) {
       if (p.key === 'restaurant') continue;

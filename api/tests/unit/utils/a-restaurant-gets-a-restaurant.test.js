@@ -51,6 +51,10 @@ describe('the word "restaurant"', () => {
 });
 
 describe('the menu it hands over', () => {
+  test('ships twenty Persian dishes for Iran demo menus', () => {
+    expect(pack.products.length).toBe(20);
+  });
+
   test('every dish belongs to a section the pack defines', () => {
     /* The installer looks each category up and simply skips a product whose
        category it cannot find, with nothing to say why. */
@@ -115,7 +119,7 @@ describe('the spice choice, which is the whole argument for it being per dish', 
 
   test('nothing sweet or poured offers it', () => {
     for (const dish of pack.products) {
-      if (dish.category === 'Desserts' || dish.category === 'Beverages') {
+      if (dish.category === 'دسر' || dish.category === 'نوشیدنی') {
         expect(dish.spice_choice).not.toBe(true);
       }
     }
@@ -127,7 +131,7 @@ describe('the spice choice, which is the whole argument for it being per dish', 
      * service. They are in the pack precisely so the menu shows a curry that
      * CANNOT be made mild sitting beside ones that can.
      */
-    for (const name of ['Dal Tadka', 'Chicken Biryani']) {
+    for (const name of ['قرمه سبزی', 'باقالی پلو']) {
       const dish = pack.products.find((d) => d.name === name);
       expect(dish).toBeTruthy();
       expect(dish.spice_choice).not.toBe(true);
@@ -160,10 +164,10 @@ describe('nutrition, on some dishes and not all', () => {
   });
 
   test('the numbers a dish states earn it real badges', () => {
-    /* Grilled Fish is lean and high in protein. Nothing says so on the dish;
+    /* ماهی کبابی is lean and high in protein. Nothing says so on the dish;
        it is worked out from the figures at read time. */
     const dishFacts = require('../../../src/utils/dish-facts');
-    const fish = pack.products.find((d) => d.name === 'Grilled Fish');
+    const fish = pack.products.find((d) => d.name === 'ماهی کبابی');
     const facts = dishFacts.factsFor({ nutrition: fish.nutrition, food_tags: fish.food_tags });
     expect(facts.claims.length).toBeGreaterThan(0);
   });
