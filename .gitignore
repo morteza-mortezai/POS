@@ -80,6 +80,8 @@ builds/.brand-backup/
 # Run download-mongodb.bat once after cloning. scripts/check-mongodb-binaries.js
 # runs before every build and says exactly this if they are missing.
 mongodb/bin/
+mongodb.zip
+mongodb-windows-x86_64-*.zip
 
 # Electron supplies its own Node, and the API runs in-process on it. Nothing
 # packaged ever used this copy.
