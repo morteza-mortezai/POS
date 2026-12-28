@@ -127,7 +127,7 @@ function spokenNumber(value) {
 async function chatLines(
   req,
   text,
-  { deferChoices = false, forSale = false, channel, lookupItem, stockTarget = false } = {}
+  { deferChoices = false, forSale = false, channel, lookupItem, shortPlurals = false } = {}
 ) {
   const dashboard = require('../controllers/dashboard.controller');
   const drafts = require('./ask-posnic-sale-draft.service');
@@ -188,7 +188,7 @@ async function chatLines(
       !forSale ||
       channel !== 'pos' ||
       Number(qty) <= 1 ||
-      (!/^[a-z][a-z -]*[a-z]{3}s$/i.test(query) && !(stockTarget && /^[a-z]{3}s$/i.test(query))) ||
+      (!/^[a-z][a-z -]*[a-z]{3}s$/i.test(query) && !(shortPlurals && /^[a-z]{3}s$/i.test(query))) ||
       /(?:ss|us|is)$/i.test(query)
     )
       return;
@@ -421,7 +421,8 @@ function checkoutLines(req, previous) {
       !(
         previous.checkout_draft_active === true &&
         (['price_estimate', 'item_availability'].includes(previous.intent) ||
-          (previous.intent === 'receipt_help' && previous.customer_pricing)) &&
+          (previous.intent === 'receipt_help' &&
+            (previous.customer_pricing || previous.cart_presence))) &&
         previous.scope?.branch_id === branch_id &&
         Array.isArray(previous.basket_context) &&
         previous.basket_context.map(({ qty, id }) => qty + ' x ' + id).join('\n') === lines_text

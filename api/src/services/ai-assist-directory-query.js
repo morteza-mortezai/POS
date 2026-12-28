@@ -25,17 +25,17 @@ const reports = {
   Inventory:
     'stockCover surplusStock stockVelocity compareBranchStock suggestTransfers clearanceReview dormantStock stockForecast negativeStock zeroStock depletedStock stockValuation adjustmentOutliers stockHealth stockAgeing countVariance',
   Products:
-    'duplicateProducts catalogNameReview incompleteCatalog missingProductImages missingSellingPrices marginReview belowPurchaseCost missingPurchaseCosts productMargin productLoss productRevenue productProfit items slow unsold categories',
+    'duplicateProducts catalogNameReview incompleteCatalog missingProductImages missingSellingPrices marginReview belowPurchaseCost missingPurchaseCosts productMargin negativeProductMargin zeroTaxSales productLoss productRevenue productProfit items slow unsold categories',
   Purchasing:
     'purchaseBudget payableAgeing supplierBalances supplierTerms alternativeSuppliers supplierPrices cheapestSupplier purchaseIncreases supplierPerformance lateSuppliers orderMatch orderExceptions outstandingOrders inboundDeliveries',
   Customers:
-    'paymentReminders overdueCustomers customerBalances receivableAgeing lowerSpend spendingGroups retentionOpportunities customerBreakdown customerRanking loyaltyPoints customerMatches lapsedCustomers repeatBuyers multiMethodCustomers returningCustomers openAccounts customerStatement customerPurchases customerSuggestions customer',
+    'paymentReminders overdueCustomers customerBalances receivableAgeing lowerSpend spendingGroups retentionOpportunities customerBreakdown customerRanking loyaltyPoints customerMatches customerExists lapsedCustomers repeatBuyers distinctBuyers customerBirthdays unconvertedCustomers multiMethodCustomers returningCustomers openAccounts customerStatement customerPurchases customerSuggestions customer',
   Employees:
     'afterHours accessDenials staffCommission shiftPerformance staffAttendance staffSignals staffActivity sensitiveActivity overrideActivity operationalAudit reversalReview refundPatterns cancellationPatterns teamDiscounts cashierComparison teamSales employeeLeader employee',
   Finance:
-    'productMargin profitOpportunities productLoss productRevenue productProfit grossProfit profitDrivers netProfit financialSummary netMargin grossMargin expenseCategories expenseComparison expenseOutliers payableAgeing receivableAgeing openAccounts cashFlow tax',
+    'productMargin negativeProductMargin zeroTaxSales profitOpportunities productLoss productRevenue productProfit grossProfit profitDrivers netProfit financialSummary netMargin grossMargin expenseCategories expenseComparison expenseOutliers payableAgeing receivableAgeing openAccounts cashFlow tax',
   Payments:
-    'settlementReview salesByTender cashFlow tillBalance tillOutliers openTillReview tillVariance reconcileTenders',
+    'settlementReview salesByTender cashFlow tillBalance tillPaidOuts tillOutliers openTillStatus openTillReview tillVariance reconcileTenders',
   Promotions: 'promotionMargin promotionWindows promotionLosses promotions dailyDiscounts',
   Pricing: 'marginReview belowPurchaseCost missingSellingPrices supplierPrices',
   Loyalty: 'loyaltyPoints',

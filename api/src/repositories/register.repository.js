@@ -22,9 +22,70 @@ const {
 
 const PARKED_TIMEOUT_MS = 120000;
 
+// Check inside the write so a claim acquired after reading the shift still wins.
+const noPendingPayments = {
+  'invoice_payment_locks.0': { $exists: false },
+  'refund_locks.0': { $exists: false },
+  'captain_payment_locks.0': { $exists: false },
+  'checkout_locks.0': { $exists: false },
+  'parked_checkout_locks.0': { $exists: false },
+  'payment_correction_locks.0': { $exists: false },
+};
+
 class RegisterRepository {
   constructor(model) {
     this.model = model || new RegisterModel();
+  }
+
+  // A drawer lock can outlive an assignment. Use the current tenant record
+  // for both opening and checkout, including manager demotions.
+  async cashierAssigned(userId, license, registerId) {
+    if (!ObjectId.isValid(userId)) return false;
+    const users = await this.model.getCollection('users');
+    const actor = await users.findOne(
+      {
+        _id: new ObjectId(String(userId)),
+        license,
+        activate: { $ne: false },
+        disabled: { $ne: true },
+        isActive: { $ne: false },
+        is_active: { $ne: false },
+      },
+      { projection: { registers: 1, usertype: 1, role: 1 } }
+    );
+    if (!actor) return false;
+    if (accountAuthority.storeManagerType(String(actor.usertype || actor.role || '').toLowerCase()))
+      return true;
+    const links = actor.registers;
+    return (
+      links == null ||
+      (Array.isArray(links) &&
+        (!links.length || links.some((link) => registerLinkId(link) === String(registerId))))
+    );
+  }
+
+  async canStartPayment(registerId, branchId, licenseId, userId, deviceId) {
+    const owner = await this.validateSessionOwner(registerId, userId, deviceId, {
+      acquire: false,
+      branchId,
+      licenseId,
+    });
+    if (!owner.status) return false;
+    const branches = await this.model.getCollection('branches');
+    const branch = await branches.findOne(
+      { _id: branchId, license: licenseId },
+      { projection: { register: 1, cash_register_enable: 1 } }
+    );
+    if (!branch || branch.cash_register_enable === false) return false;
+    // Legacy outlets may predate register lists. A configured list is authoritative.
+    return (
+      branch.register == null ||
+      (Array.isArray(branch.register) &&
+        branch.register.some(
+          (row) =>
+            String(row?.register_id || row?.id || row?._id) === String(owner.data.register_id)
+        ))
+    );
   }
 
   async validateSessionOwner(
@@ -81,6 +142,9 @@ class RegisterRepository {
           'This register needs to be resumed on this device. Open Cash Register and choose Resume.',
       };
     }
+
+    if (!(await this.cashierAssigned(userId, scope.license, document.register_id)))
+      return { status: false, message: ERROR_MESSAGES.UNAUTHORIZED };
 
     if (!document.lock_device_id && acquire) {
       const acquired = await collection.updateOne(
@@ -530,21 +594,8 @@ class RegisterRepository {
       }
       const deviceId = String(data.lock_device_id || 'unknown');
 
-      const role = String(this.model.user?.usertype || this.model.user?.role || '').toLowerCase();
-      if (!['owner', 'admin', 'super_admin', 'manager', 'store_manager'].includes(role)) {
-        const users = await this.model.getCollection('users');
-        const actor = await users.findOne(
-          { _id: currentUserIdToSave, license: licenseToSave },
-          { projection: { registers: 1 } }
-        );
-        const links = actor?.registers;
-        if (
-          Array.isArray(links) &&
-          links.length &&
-          !links.some((link) => registerLinkId(link) === String(registerId))
-        )
-          return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
-      }
+      if (!(await this.cashierAssigned(currentUserIdToSave, licenseToSave, registerId)))
+        return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
 
       let indexConflict = false;
       if (typeof collection.createIndex === 'function') {
@@ -597,10 +648,40 @@ class RegisterRepository {
 
       if (isReplica(document))
         return { status: false, statusCode: 409, message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED };
+      // Freeze the outlet scale when opening. Resuming or closing a till
+      // must not reinterpret the journal using a later currency setting.
+      const branches = await this.model.getCollection('branches');
+      const branch = await branches.findOne(
+        { _id: branchIdToSave, license: licenseToSave },
+        {
+          projection: {
+            cash_register_enable: 1,
+            register: 1,
+            currency: 1,
+            currencyCode: 1,
+            currency_code: 1,
+            currencyDigits: 1,
+            currency_digits: 1,
+            currency_text: 1,
+            currency_type: 1,
+          },
+        }
+      );
+      if (!branch || branch.cash_register_enable === false)
+        return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
+      // Older Community fixtures may predate the list. An explicit list is authoritative.
+      const configured = Array.isArray(branch.register)
+        ? branch.register.find(
+            (row) => String(row.register_id || row.id || row._id) === String(registerId)
+          )
+        : null;
+      if (Array.isArray(branch.register) && !configured)
+        return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
+
       if (document) {
         const ownerId = document.current_user_id ? String(document.current_user_id) : '';
         const requesterId = currentUserIdToSave ? String(currentUserIdToSave) : '';
-        // A DIFFERENT user is locked out. The SAME user always resumes: web
+        // A DIFFERENT user is locked out. The SAME user can resume: web
         // device ids derive from ip+user-agent, which changes across browsers
         // and networks, so matching on device here locked people out of their
         // own session (single-user shop, one register, refused as "another
@@ -629,6 +710,7 @@ class RegisterRepository {
             register_status: REGISTER_STATUS.OPENED,
             current_user_id: document.current_user_id ?? null,
             lock_device_id: document.lock_device_id ?? null,
+            ...(moved ? noPendingPayments : {}),
           },
           {
             ...(moved ||
@@ -673,33 +755,6 @@ class RegisterRepository {
         };
       }
 
-      // Freeze the outlet scale when opening. Resuming or closing a till
-      // must not reinterpret the journal using a later currency setting.
-      const branches = await this.model.getCollection('branches');
-      const branch = await branches.findOne(
-        { _id: branchIdToSave, license: licenseToSave },
-        {
-          projection: {
-            register: 1,
-            currency: 1,
-            currencyCode: 1,
-            currency_code: 1,
-            currencyDigits: 1,
-            currency_digits: 1,
-            currency_text: 1,
-            currency_type: 1,
-          },
-        }
-      );
-      if (!branch) return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
-      // Older Community fixtures may predate the list. An explicit list is authoritative.
-      const configured = Array.isArray(branch.register)
-        ? branch.register.find(
-            (row) => String(row.register_id || row.id || row._id) === String(registerId)
-          )
-        : null;
-      if (Array.isArray(branch.register) && !configured)
-        return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
       if (data.may_open === false)
         return { status: false, statusCode: 403, message: ERROR_MESSAGES.UNAUTHORIZED };
       const { currencyCode, currencyDigits } = policy(branch);
@@ -1066,6 +1121,13 @@ class RegisterRepository {
         const override =
           String(session.current_user_id || '') !== String(currentUserId) ||
           session.lock_device_id !== String(data.lock_device_id || 'unknown');
+        // Recovery mutates the journal before the final close predicate runs.
+        if (override && !manager)
+          return {
+            status: false,
+            statusCode: 409,
+            message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED,
+          };
         if (override && manager) {
           if (typeof data.closing_reason !== 'string' || !data.closing_reason.trim())
             return {
@@ -1076,12 +1138,6 @@ class RegisterRepository {
           registerCollectionData.closing_override = true;
         }
         if (session.invoice_payment_locks?.length) {
-          if (override && !manager)
-            return {
-              status: false,
-              statusCode: 409,
-              message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED,
-            };
           const sales = await this.model.getCollection('sales');
           const sources = { registers: collection, sales };
           for (const lock of session.invoice_payment_locks)
@@ -1093,12 +1149,6 @@ class RegisterRepository {
           };
         }
         if (session.refund_locks?.length) {
-          if (override && !manager)
-            return {
-              status: false,
-              statusCode: 409,
-              message: ERROR_MESSAGES.REGISTER_SESSION_LOCKED,
-            };
           const sales = await this.model.getCollection('sales');
           const { recoverRefund } = require('../services/business-return-register');
           let recovered = false;
@@ -1142,7 +1192,9 @@ class RegisterRepository {
               },
               { projection: { sales_id: 1 } }
             );
-            if (sale) await this.finishCheckout(session, lock, sale.sales_id);
+            if (lock.phase === 'prepared' || lock.phase === 'releasing') {
+              if (!sale) await this.releaseUnstartedCheckout(session, lock, currentUserId);
+            } else if (sale) await this.finishCheckout(session, lock, sale.sales_id);
           }
           return {
             status: false,
@@ -1256,12 +1308,7 @@ class RegisterRepository {
           license: licenseToMatch,
           ...localRegister,
           register_status: REGISTER_STATUS.OPENED,
-          'invoice_payment_locks.0': { $exists: false },
-          'refund_locks.0': { $exists: false },
-          'captain_payment_locks.0': { $exists: false },
-          'checkout_locks.0': { $exists: false },
-          'parked_checkout_locks.0': { $exists: false },
-          'payment_correction_locks.0': { $exists: false },
+          ...noPendingPayments,
           // Keep the close conditional on the exact journal read, even on standalone MongoDB.
           ...journal,
           // A count saved after the close calculation requires a fresh close.
@@ -1980,6 +2027,11 @@ class RegisterRepository {
     if (sourceProcess) lock.sourceProcess = sourceProcess;
     if (replace) lock.replacePending = true;
     if (partial) lock.partial = true;
+    if (
+      registerId &&
+      !(await this.canStartPayment(registerId, branchId, licenseId, userId, deviceId))
+    )
+      throw Object.assign(new Error(ERROR_MESSAGES.UNAUTHORIZED), { statusCode: 403 });
     const claimed = await collection.updateOne(
       {
         ...scope,
@@ -2017,14 +2069,14 @@ class RegisterRepository {
     const collection = await this.model.getCollection(
       session.register_status ? 'cashregister' : 'sales'
     );
+    // A local drawer can sell items downloaded from another device.
     const scope = {
-      ...(session.register_status ? localRegister : {}),
       license: session.license,
       branch_id: session.branch_id,
     };
     await require('../services/parked-sale-stock').retire(await BaseModel.getDb(), scope, marker);
     await collection.updateOne(
-      { ...scope, _id: session._id },
+      { ...scope, ...(session.register_status ? localRegister : {}), _id: session._id },
       {
         ...(session.register_status ? { $currentDate: { updated_date: true } } : {}),
         $pull: { parked_stock_cleanup: { attempt: marker.attempt } },
@@ -2235,26 +2287,148 @@ class RegisterRepository {
     }
   }
 
-  async reserveCheckout({ registerId, branchId, licenseId, userId, deviceId, sale, entry }) {
+  async releaseUnstartedCheckout(session, lock, actor) {
+    const collection = await this.model.getCollection('cashregister');
+    const scope = { branch_id: session.branch_id, license: session.license };
+    const drawer = {
+      ...scope,
+      _id: session._id,
+      ...localRegister,
+      register_status: REGISTER_STATUS.OPENED,
+    };
+    const attempt = lock.attempt;
+    if (lock.phase === 'prepared') {
+      // Compete with beginInsert in a single drawer write. Age alone never
+      // permits releasing a legacy checkout or a writer past this boundary.
+      const claimed = await collection.updateOne(
+        {
+          ...drawer,
+          checkout_locks: {
+            $elemMatch: {
+              attempt,
+              phase: 'prepared',
+              started: { $lte: new Date(Date.now() - PARKED_TIMEOUT_MS) },
+            },
+          },
+        },
+        { $set: { 'checkout_locks.$.phase': 'releasing' }, $currentDate: { updated_date: true } }
+      );
+      if (!claimed.modifiedCount) return;
+    }
+    const lines = lock.rollback;
+    const marker = { attempt, lines: lines.map(({ id, forward }) => ({ id, forward })) };
+    if (lines.length)
+      await require('../services/parked-sale-stock').finish(
+        await BaseModel.getDb(),
+        scope,
+        {
+          lines,
+          audit: { register: true, document: session._id, attempt, checkoutRelease: true },
+        },
+        true
+      );
+    const result = await collection.updateOne(
+      { ...drawer, checkout_locks: { $elemMatch: { attempt, phase: 'releasing' } } },
+      {
+        $pull: { checkout_locks: { attempt } },
+        $push: {
+          ...(lines.length ? { parked_stock_cleanup: marker } : {}),
+          checkout_recoveries: {
+            attempt,
+            sale: lock.sale,
+            actor,
+            at: new Date(),
+            reason: 'before-insert',
+          },
+        },
+        $inc: { payment_correction_revision: 1 },
+        $currentDate: { updated_date: true },
+      }
+    );
+    if (result.modifiedCount && lines.length) await this.clearParkedReceipts(session, marker);
+  }
+
+  async reserveCheckout({
+    registerId,
+    branchId,
+    licenseId,
+    userId,
+    deviceId,
+    sale,
+    entry,
+    reservedStock,
+  }) {
     const collection = await this.model.getCollection('cashregister');
     const session = { _id: new ObjectId(registerId), branch_id: branchId, license: licenseId };
+    if (!(await this.canStartPayment(registerId, branchId, licenseId, userId, deviceId)))
+      return null;
     const lock = { sale, entry, started: new Date(), attempt: new ObjectId() };
+    if (reservedStock) {
+      lock.phase = 'prepared';
+      lock.rollback = reservedStock.map(({ itemId, quantity }) => {
+        const milli = Math.round(quantity * 1000);
+        if (!Number.isSafeInteger(milli) || milli <= 0 || milli / 1000 !== quantity)
+          throw new Error('Invalid stock quantity.');
+        return { id: new ObjectId(itemId), milli, forward: new ObjectId() };
+      });
+    }
     const ids = [sale, String(sale)];
-    const result = await collection.updateOne(
-      {
+    let result;
+    try {
+      result = await collection.updateOne(
+        {
+          ...session,
+          ...localRegister,
+          register_status: REGISTER_STATUS.OPENED,
+          current_user_id: userId,
+          lock_device_id: String(deviceId || 'unknown'),
+          'checkout_locks.sale': { $nin: ids },
+          'register_sales.sales_id': { $nin: ids },
+          'register_sales.sale_id': { $nin: ids },
+        },
+        { $currentDate: { updated_date: true }, $push: { checkout_locks: lock } }
+      );
+    } catch (error) {
+      // A prepared lock can arrive after the connection fails. Only its
+      // recovery path may compensate the same stock.
+      if (reservedStock) error.checkoutUncertain = true;
+      throw error;
+    }
+    if (!result.matchedCount) return null;
+    let attempted = false;
+    const beginInsert = async () => {
+      if (attempted) return false;
+      attempted = true;
+      const drawer = {
         ...session,
         ...localRegister,
         register_status: REGISTER_STATUS.OPENED,
         current_user_id: userId,
         lock_device_id: String(deviceId || 'unknown'),
-        'checkout_locks.sale': { $nin: ids },
-        'register_sales.sales_id': { $nin: ids },
-        'register_sales.sale_id': { $nin: ids },
-      },
-      { $currentDate: { updated_date: true }, $push: { checkout_locks: lock } }
-    );
-    if (!result.matchedCount) return null;
+      };
+      const match = (phase) => ({
+        ...drawer,
+        checkout_locks: { $elemMatch: { attempt: lock.attempt, phase } },
+      });
+      try {
+        const claim = await collection.updateOne(match('prepared'), {
+          $set: { 'checkout_locks.$.phase': 'writing' },
+          $currentDate: { updated_date: true },
+        });
+        return claim.modifiedCount === 1;
+      } catch {
+        // Only this invocation could have moved this attempt to writing.
+        // Verify a lost reply on the primary before permitting an insert.
+        return Boolean(
+          await collection.findOne(match('writing'), {
+            projection: { _id: 1 },
+            readPreference: 'primary',
+          })
+        );
+      }
+    };
     return {
+      beginInsert: reservedStock ? beginInsert : undefined,
       finish: (number) => this.finishCheckout(session, lock, number),
       cancel: () => this.finishCheckout(session, lock, null),
     };
@@ -2275,7 +2449,9 @@ class RegisterRepository {
         branch_id: session.branch_id,
         ...localRegister,
         register_status: REGISTER_STATUS.OPENED,
-        'checkout_locks.attempt': lock.attempt,
+        checkout_locks: {
+          $elemMatch: { attempt: lock.attempt, phase: { $nin: ['prepared', 'releasing'] } },
+        },
       },
       { ...update, $currentDate: { updated_date: true } }
     );

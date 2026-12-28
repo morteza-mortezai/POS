@@ -505,7 +505,22 @@ function collectedTaxRequest(question) {
   );
 }
 
+function isTenderCollection(question) {
+  const text = question.toLowerCase();
+  return (
+    /\b(?:net|gross) (?:cash|upi|(?:(?:credit|debit) )?card) (?:payments?|collections?|takings)\b/.test(
+      text
+    ) ||
+    /\bhow much (?:cash|upi|(?:(?:credit|debit) )?card)(?: (?:payment|money))? (?:did (?:we|i) (?:collect|receive)|was (?:collected|received))\b/.test(
+      text
+    )
+  );
+}
+
 function intentFrom(question) {
+  if (require('./ai-assist-team-metrics').cashierMetric(question)) return 'cashier_comparison';
+  if (require('./ai-assist-income-language').soldCost(question)) return 'cost_of_goods_sold';
+  if (reportLanguage.zeroTaxSales(question)) return 'zero_tax_sales';
   if (collectedTaxRequest(question)) return 'tax';
   const reorder = require('./ask-posnic-reorder.service');
   if (reorder.outletForecast(question) || reorder.productRequest(question))
@@ -621,6 +636,7 @@ function intentFrom(question) {
   if (activity) return activity;
   const review = require('./ai-assist-reversal-review').intentFrom(question);
   if (review) return review;
+  if (require('./ai-assist-customer-matches').accountName(question)) return 'customer_exists';
   if (require('./ai-assist-customer-matches').matches(question)) return 'customer_matches';
   if (
     /\b(?:cashiers?|employees?|staff|salespeople|salesperson|team)\b/i.test(question) &&
@@ -826,15 +842,7 @@ function intentFrom(question) {
     /\b(sales?|bills?|receipts?|transactions?|checkouts?)\b/.test(text)
   )
     return 'largest_bill';
-  if (
-    /\b(?:net|gross) (?:cash|upi|(?:(?:credit|debit) )?card) (?:payments?|collections?|takings)\b/.test(
-      text
-    ) ||
-    /\bhow much (?:cash|upi|(?:(?:credit|debit) )?card)(?: (?:payment|money))? (?:did (?:we|i) (?:collect|receive)|was (?:collected|received))\b/.test(
-      text
-    )
-  )
-    return 'tender_collections';
+  if (isTenderCollection(text)) return 'tender_collections';
   if (
     /\btotal\s+(?:cash|upi|(?:(?:debit|credit)[ -])?card)(?:-only)?\s+(?:sales|takings|revenue)\b/.test(
       text
@@ -1103,12 +1111,20 @@ function money(value, digits = 2) {
   return Number(value || 0).toFixed(digits);
 }
 
-function answerHelp(intent) {
+function answerHelp(intent, user) {
+  if (
+    intent === 'receipt_help' &&
+    !require('../utils/access-resolver').moduleAccessAllowed(user, 'branch', 'write')
+  )
+    return {
+      answer: 'Ask your shop admin to change the receipt settings.',
+      source: 'Posnic settings',
+    };
   const answers = {
     receipt_help: {
       answer:
-        'Open Manage, then Receipt Designer to change the receipt layout. Printer and paper settings are available from Print settings.',
-      link: '#/receiptdesigner',
+        'Open Core Settings → Print.\nChoose Printer Settings for paper and printing, or Receipt Design for the layout.',
+      link: '#/settings/printers',
       source: 'Ghazal settings',
     },
     offline_help: {
@@ -1758,6 +1774,7 @@ module.exports = {
   normalizeCalendarPhrases,
   dateRange,
   intentFrom,
+  isTenderCollection,
   answerHelp,
   answerOverview,
   supportsOverview,

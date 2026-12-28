@@ -2205,7 +2205,7 @@ $(function () {
             Number.isFinite(value) && value!==0 && Math.abs(value)<0.000001 && Math.abs(value)>=1e-9
             ? value.toFixed(9).replace(/0+$/,'') : value;
         const adjustmentReview=intent==='stock_movements' && report?.stock_direction==='outliers' && view?.layout==='visitHistory';
-        const productEarnings = ['product_revenue','product_profit','product_margin','product_loss'].includes(intent);
+        const productEarnings = ['product_revenue','product_profit','product_margin','negative_product_margin','zero_tax_sales','product_loss'].includes(intent);
         const moneyCell=(value,column)=>Number.isFinite(value)&&(view.currencyColumn===column||
             (view.layout==='profitReconciliation' && column>0)||
             (view.currencyColumns?.includes(column) ?? (productEarnings && column>=2 && column!==view.percentageColumn)))&&
@@ -2889,9 +2889,11 @@ $(function () {
                     }
                 }
                 let registerFilter='';
-                if(['register_variance','tender_reconciliation','stale_registers'].includes(intent)){
+                const sessionStatus=intent==='open_registers'||intent==='stale_registers';
+                if(sessionStatus||['register_variance','tender_reconciliation'].includes(intent)){
                     const group=$('<div class="assist-display-options" role="group" aria-label="Register results" data-t-aria-label="lang_register_results">').insertBefore(toolbar);
-                    for(const label of intent==='stale_registers'?['All','Open '+(report?.scope?.hours||24)+'h+','Check records']:['All','Differences','Unverified','Balanced']){
+                    const openLabel=intent==='open_registers'?'Open':'Open '+(report?.scope?.hours||24)+'h+';
+                    for(const label of sessionStatus?['All',openLabel,'Check records']:['All','Differences','Unverified','Balanced']){
                         $('<button type="button">').text(label).attr('aria-pressed',String(label==='All')).appendTo(group).on('click',function(){
                             registerFilter=label==='All'?'':label;
                             group.children().attr('aria-pressed','false');
@@ -3035,7 +3037,7 @@ $(function () {
                         if(accountCurrency && view.rows[i][1]!==accountCurrency)return false;
                         if(registerFilter){
                             const result=view.rows[i][3];
-                            const category=intent==='stale_registers'?view.rows[i][2]:result==='Balanced'?result:/^(Over|Short) /.test(result)?'Differences':'Unverified';
+                            const category=sessionStatus?view.rows[i][2]:result==='Balanced'?result:/^(Over|Short) /.test(result)?'Differences':'Unverified';
                             if(category!==registerFilter)return false;
                         }
                         if(supplier && String(view.supplierGroups[i])!==supplier)return false;
@@ -5380,7 +5382,7 @@ $(function () {
             });
             return;
         }
-        if(['stale_registers','cash_balance','register_variance','tender_reconciliation','register_outliers'].includes(report.intent) && report.link==='#/registerreport'){
+        if(['open_registers','stale_registers','cash_balance','register_variance','tender_reconciliation','register_outliers','till_paid_outs'].includes(report.intent) && report.link==='#/registerreport'){
             const actions=$('<div class="assist-record-actions">').appendTo(feed);
             recordLink(actions,report.link,'View register report');
             if(report.register_export && report.scope?.branch_id)downloadButton(actions,report.scope.branch_id,async current=>{
@@ -5389,7 +5391,7 @@ $(function () {
                 if(!current())return 0;
                 const view=verified?.view;
                 if(verified?.check!==report.register_export || !Array.isArray(view?.rows)||!view.rows.length)throw Error('Run the register report again.');
-                if(report.intent==='stale_registers'){
+                if(report.intent==='stale_registers'||report.intent==='open_registers'){
                     await current.saveCsv(['\uFEFF',csvRow([...view.columns,'Checked UTC','Coverage']),
                         ...view.rows.map(row=>csvRow([...row,asOf,view.note]))],'open-tills');
                     return view.rows.length;
@@ -5640,6 +5642,10 @@ $(function () {
                 return;
             }
         }
+        if(report.intent==='purchase_totals' && report.scope && report.link==='#/receivingreport'){
+            recordLink(reportControls(report),report.link,i18n.t('lang_view_report','View report'));
+            return;
+        }
         // Older saved totals only carry the bill count in the answer.
         const oldEmptyTotal=report.intent==='recorded_total' && report.sales_export?.empty===undefined && / across 0 bills\./.test(report.answer||'');
         if(!report.scope || oldEmptyTotal || report.sales_export?.empty || report.sales_summary?.bills===0 || report.recent_sales?.entries?.length===0)return;
@@ -5798,7 +5804,7 @@ $(function () {
         const invoiceRows=report.periodList||report.outstanding||report.entries.some(row=>row.invoiceNumber);
         if(invoiceRows)wrap.addClass('assist-invoice-receipts');
         const table=$('<table>').appendTo(wrap), head=$('<tr>').appendTo($('<thead>').appendTo(table));
-        for(const label of [i18n.t('lang_receipt_title','Receipt'),i18n.t('lang_date_title','Date'),...(report.periodList && !report.outstanding?[i18n.t('lang_payment_method','Payment method')]:[]),i18n.t('lang_total','Total'),...(report.outstanding?[i18n.t('lang_balance_due_2','Balance due')]:[])])$('<th scope="col">').text(label).appendTo(head);
+        for(const label of [i18n.t('lang_receipt_title','Receipt'),i18n.t('lang_date_title','Date'),...(report.periodList && !report.outstanding?[i18n.t('lang_payment','Payment')]:[]),i18n.t('lang_total','Total'),...(report.outstanding?[i18n.t('lang_balance_due_2','Balance due')]:[])])$('<th scope="col">').text(label).appendTo(head);
         const body=$('<tbody>').appendTo(table);
         for(const row of report.entries){
             const tr=$('<tr>').appendTo(body),receipt=$('<td>').appendTo(tr);
@@ -10036,7 +10042,12 @@ $(function () {
                 $('<button type="button" class="assist-inline-action">').text(i18n.t('lang_back_to_checkout','Back to checkout'))
                     .appendTo(returnNotice).on('click',()=>{if(!sending)resume();});
             }
+            // Keep the checkout button in view after a short reply. Leave
+            // the scroll position alone when the operator is reading above it.
+            const pane=feed[0];
+            const nearEnd=pane.scrollHeight-pane.clientHeight-pane.scrollTop<=64;
             returnNotice.appendTo(feed);
+            if(nearEnd)pane.scrollTop=pane.scrollHeight;
         }
         function awaitingResolution(openingHistory=false){
             if(editor&&!busy){
@@ -10104,6 +10115,7 @@ $(function () {
         }
         if(bill?.can_hold && bill.hold_requested)chooseHold(true);
         refreshApprovalButtons();
+        return choices;
     }
     function kitchenDish(result,row){
         const dish=$('<div>').appendTo(result);
@@ -10989,14 +11001,18 @@ $(function () {
                 }
             }
             if(r.item_picker)itemPicker($('<div class="assist-item-choice">').appendTo(feed),r.item_picker,revision);
+            let reviewItems;
             if(r.cash_review){
-                cashConfirmation(feed,r.cash_review,revision);
+                const choices=cashConfirmation(feed,r.cash_review,revision);
                 // Do not interrupt someone composing a follow-up or navigating away.
                 const fromComposer=keyboardChoice && document.activeElement===input[0] &&
                     !input.val() && !queue.length && !panel.prop('hidden');
                 if(!r.receipt_summary?.hold_requested && (fromComposer || document.activeElement===pending[0])){
-                    const cash=feed.find('.assist-sale-review .assist-cash-tender input:enabled').last();
-                    (cash.length?cash:input).trigger('focus');
+                    if(r.receipt_summary?.review_items)reviewItems=choices?.find('[data-review-items]');
+                    else {
+                        const cash=feed.find('.assist-sale-review .assist-cash-tender input:enabled').last();
+                        (cash.length?cash:input).trigger('focus');
+                    }
                 }
             }
             if(r.action?.type==='sale_checkout' && r.action.lines_text){
@@ -11540,6 +11556,24 @@ $(function () {
                 once.on('click',()=>refresh(null));
             }
             if(r.tool==='diagnose_printer')PosnicPro.assistPrinter.show(feed,r,()=>request('printer/sample',{}),()=>access.cloud && access.mode!=='read' && revision===turn);
+            if(r.tool==='about' && document.getElementById('posnic_about_dialog') && PosnicPro.versionBadge?.show){
+                $('<button type="button" class="assist-choose-file" data-assist-about>')
+                    .text($('.posnic-about-link').first().text().trim()||i18n.t('lang_about_posnic','About Posnic'))
+                    .on('click',function(){
+                        const source=this;
+                        $('#posnic_about_dialog').one('hidden.bs.modal',()=>{if(source.isConnected)source.focus();});
+                        PosnicPro.versionBadge.show();
+                    }).appendTo(feed);
+            }
+            // Reuse the dashboard's runtime and branding decision. Never take
+            // an account URL from a chat message or follow it automatically.
+            if(r.tool==='cloud_account'){
+                const account=document.getElementById('posnic_account');
+                const available=()=>account?.isConnected && account.closest('#posnic_account_item')?.style.display==='' &&
+                    PosnicPro.authority.installationOwner(PosnicPro.local.get('usertype'));
+                if(available())$('<button type="button" class="assist-choose-file" data-assist-account>')
+                    .text(account.textContent.trim()).on('click',()=>{if(available())account.click();}).appendTo(feed);
+            }
             if(r.tool==='support')$('<button type="button" class="assist-choose-file" data-assist-support>').append('<lang class="lang_help_feedback">Help &amp; feedback</lang>').appendTo(feed);
             if(['attach','photo','sheet','pdf'].includes(r.tool)){
                 const actions=$('<div class="assist-file-actions">').appendTo(feed);
@@ -12038,6 +12072,11 @@ $(function () {
             }
             feedback(r.exchange_id);
             feed.scrollTop(feed[0].scrollHeight);
+            // Use the same item table and return-to-payment control as the review button.
+            if(reviewItems?.length){
+                pending.remove();
+                reviewItems.trigger('click');
+            }
             const details=pending.nextAll('.assist-price-setup').first()[0];
             if(details){
                 pending.remove();

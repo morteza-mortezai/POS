@@ -175,7 +175,11 @@ describe('RegisterRepository', () => {
       branchName: 'Main Branch',
       timeZone: 'Asia/Kolkata',
       loggedUserId: FAKE_USER,
-      getCollection: jest.fn().mockResolvedValue(col),
+      getCollection: jest
+        .fn()
+        .mockImplementation(async (name) =>
+          name === 'users' ? { findOne: async () => ({ usertype: 'admin' }) } : col
+        ),
       getSelectFields: jest.fn().mockReturnValue({}),
     };
 
@@ -398,14 +402,16 @@ describe('RegisterRepository', () => {
       'stores exact opening amounts only (%i digits, %p)',
       async (currencyDigits, raw, expected) => {
         modelMock.getCollection = jest.fn(async (name) =>
-          name === 'branches'
-            ? {
-                findOne: async () => ({
-                  currencyDigits,
-                  register: [{ register_id: FAKE_ID, register_name: 'Main' }],
-                }),
-              }
-            : col
+          name === 'users'
+            ? { findOne: async () => ({ usertype: 'cashier' }) }
+            : name === 'branches'
+              ? {
+                  findOne: async () => ({
+                    currencyDigits,
+                    register: [{ register_id: FAKE_ID, register_name: 'Main' }],
+                  }),
+                }
+              : col
         );
         const result = await repo.registeraddInsert({ register_Id: FAKE_ID, opening_float: raw });
         if (expected === null) {
@@ -420,13 +426,15 @@ describe('RegisterRepository', () => {
     );
     test('creates new register', async () => {
       modelMock.getCollection = jest.fn(async (name) =>
-        name === 'branches'
-          ? {
-              findOne: async () => ({
-                register: [{ register_id: FAKE_ID, register_name: 'Main' }],
-              }),
-            }
-          : col
+        name === 'users'
+          ? { findOne: async () => ({ usertype: 'cashier' }) }
+          : name === 'branches'
+            ? {
+                findOne: async () => ({
+                  register: [{ register_id: FAKE_ID, register_name: 'Main' }],
+                }),
+              }
+            : col
       );
       const r = await repo.registeraddInsert({ register_Id: FAKE_ID, opening_float: '100' });
       expect(r.status).toBe(true);
@@ -551,8 +559,10 @@ describe('RegisterRepository', () => {
   });
 
   describe('registercloseUpdate', () => {
+    const owner = { current_user_id: FAKE_USER, lock_device_id: 'unknown' };
     test('an unbalanced split keeps the session open', async () => {
       col.findOne.mockResolvedValue({
+        ...owner,
         register_sales: [{ multi_payment: { cash: 1 }, register_amount: 2 }],
       });
       expect((await repo.registercloseUpdate({ cash_register_id: FAKE_ID })).statusCode).toBe(409);
@@ -560,7 +570,7 @@ describe('RegisterRepository', () => {
     });
 
     test('closes register', async () => {
-      col.findOne.mockResolvedValue({ _id: FAKE_ID });
+      col.findOne.mockResolvedValue({ ...owner, _id: FAKE_ID });
       modelMock.getCollection = jest.fn().mockResolvedValue(col);
       const r = await repo.registercloseUpdate({ cash_register_id: FAKE_ID });
       expect(r.status).toBe(true);
@@ -570,6 +580,7 @@ describe('RegisterRepository', () => {
 
     test('persists expected/counted/over_short from the session at close', async () => {
       col.findOne.mockResolvedValue({
+        ...owner,
         _id: FAKE_ID,
         register_status: REGISTER_STATUS.OPENED,
         opening_float: '100',
@@ -619,6 +630,7 @@ describe('RegisterRepository', () => {
 
     test('a blind close (nothing counted) stores expected with null counted', async () => {
       col.findOne.mockResolvedValue({
+        ...owner,
         _id: FAKE_ID,
         register_status: REGISTER_STATUS.OPENED,
         opening_float: 100,

@@ -8,7 +8,7 @@ const germanThreshold =
 // Match a complete question after a list request. An explicit present
 // marker is required for verbs that otherwise describe a historical change.
 const listRequest =
-  /^(?:(?:can|could|would) you (?:please |just )?)?(?:run a check on|check|run|give|show|pull up|get|grab|fetch|list)(?: me)? (?:a (?:quick )?list of )?/;
+  /^(?:(?:can|could|would) you (?:please |just )?)?(?:run a check on|check|run|give|show|display|pull up|get|grab|fetch|list)(?: me)? (?:a (?:quick )?list of )?/;
 const point =
   '(?:(?:their|the) )?(?:(?:reorder|restock) (?:points?|levels?|thresholds?)|minimum stock levels?)';
 const presentOnly = [
@@ -302,10 +302,14 @@ function productCount(text) {
   if (typeof text !== 'string') return;
   const request = /^(?:how many|count(?: the)?|number of) (.+)$/.exec(text);
   if (!request) return;
-  const body = request[1]
+  return productCondition(request[1], true);
+}
+// Lists and counts must consume the same complete stock predicate.
+function productCondition(input, count = false) {
+  let body = input
     .replace(/ (?:right now|now|currently|today)$/, '')
-    .replace(/ (?:here|(?:at|in) this (?:outlet|branch|store))$/, '')
-    .replace(/ (?:do we have|are there)$/, '');
+    .replace(/ (?:here|(?:at|in) this (?:outlet|branch|store))$/, '');
+  if (count) body = body.replace(/ (?:do we have|are there)$/, '');
   const match = /^(?:items|products|skus|goods) (.+)$/.exec(body);
   const condition = match
     ? match[1].replace(/^(?:(?:that|which) )?(?:are|have|with) (?:currently )?/, '')
@@ -317,10 +321,17 @@ function productCount(text) {
     )
   )
     return { below: false };
-  if (/^(?:out[ -]of[ -]stock|sold[ -]out)$/.test(condition)) return { report: 'depletedStock' };
-  if (/^negative (?:stock|inventory|quantities)$/.test(condition))
+  if (
+    /^(?:out[ -]of[ -]stock|sold[ -]out|no stock(?: left)?)$/.test(condition) ||
+    (match && /^(?:that )?(?:we have|we've got) no stock (?:left )?of$/.test(condition))
+  )
+    return { report: 'depletedStock' };
+  const balance = condition
+    .replace(/^a (?=(?:negative|zero|0) )/, '')
+    .replace(/ (?:stock|inventory) (?:count|balance|level|quantity)$/, ' stock');
+  if (/^negative (?:stock|inventory|quantit(?:y|ies)|balances?)$/.test(balance))
     return { report: 'negativeStock' };
-  if (/^(?:exactly )?(?:zero|0) (?:stock|inventory|units(?: left| on hand)?)$/.test(condition))
+  if (/^(?:exactly )?(?:zero|0) (?:stock|inventory|units(?: left| on hand)?)$/.test(balance))
     return { report: 'zeroStock' };
   if (match) {
     const comparison = 'which products are ' + condition;
@@ -441,10 +452,62 @@ function unresolvedCount(question) {
     !countRequest(question)
   );
 }
+// A conversational subject can identify the whole outlet catalog. Keep
+// names, locations, dates and extra conditions out of this grammar.
+function catalogBalance(input) {
+  const text = input
+    .replace(listRequest, '')
+    .replace(/ (?:please|pls)$/, '')
+    .replace(/ (?:right now|now|currently)$/, '')
+    .replace(/ (?:in|at) (?:my|this) (?:outlet|store|branch)$/, '');
+  const body = text.replace(/^(?:do we have |are there |is there )?(?:any |all |the )?/, '');
+  const bare = body.replace(/^(?:(?:what|which) |what's )?/, '');
+  const stock =
+    /^(?:stock|inventory) (?:is )?(?:below|less than|under) (?:zero|0)$|^(?:stock|inventory) in (?:minus|negative)$/.test(
+      bare
+    );
+  if (stock) return { report: 'negativeStock' };
+  if (/^(?:what have we|what (?:items|products|skus) have we) run out of$/.test(body))
+    return { report: 'depletedStock' };
+  if (/^(?:stock low|low stock) list$/.test(body)) return { below: false };
+  const match =
+    /^(?:what(?:'s| is)|anything|(?:what |which )?(?:products|items|goods|skus)) (?:(?:that |which )?(?:are|have|with|showing) )?(.+)$/.exec(
+      body
+    );
+  if (!match && body === text) return;
+  const condition = (match ? match[1] : body).replace(/^currently /, '');
+  if (/^(?:getting low|running (?:low|out))(?: on stock)?$/.test(condition))
+    return { below: false };
+  if (/^(?:below|under) (?:the |their )?minimum stock(?: level)?$/.test(condition))
+    return { below: true };
+  if (
+    /^(?:we (?:don't|do not) have in stock|completely sold out|no stock left|sold out|out of stock)$/.test(
+      condition
+    )
+  )
+    return { report: 'depletedStock' };
+  if (/^(?:at )?(?:zero|0) (?:balance in stock|stock|inventory)$/.test(condition))
+    return { report: 'zeroStock' };
+  if (
+    /^(?:(?:negative|minus) (?:stock|inventory|quantities)|(?:inventory|stock) (?:under|below|less than) (?:0|zero))$/.test(
+      condition
+    )
+  )
+    return { report: 'negativeStock' };
+}
+
 function quantityReport(question) {
   const count = countRequest(question);
   if (count) return count.report;
   const text = conversationalBody(question);
+  const balance = catalogBalance(text);
+  if (balance?.report) return balance.report;
+  const list = text.replace(listRequest, '');
+  if (list !== text) {
+    const subject = list.replace(/^(?:only |just |all )?(?:the )?/, '');
+    const result = productCondition(subject);
+    if (result?.report) return result.report;
+  }
   for (const pattern of quantityPatterns) {
     const match = pattern.exec(text);
     if (match) return Object.keys(match.groups).find((key) => match.groups[key] !== undefined);
@@ -554,6 +617,8 @@ function snapshot(question) {
     .replace(/\s+/gu, ' ')
     .trim()
     .replace(/री[- ]ऑर्डर/gu, 'रीऑर्डर');
+  const balance = catalogBalance(text);
+  if (balance && !balance.report) return balance;
   const tamil =
     /^(?:மறு ?ஆர்டர்|ரீ-? ?ஆர்டர்) (அளவுக்குக் கீழே|அளவில் அல்லது கீழே)(?: உள்ள பொருட்கள்)?$/u.exec(
       text

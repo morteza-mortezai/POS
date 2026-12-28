@@ -3,6 +3,7 @@
 const assistant = require('./ask-posnic.service');
 // Only read-only reports can inherit context. Never repeat a write/action.
 const { employeeReportIntents } = require('./ai-assist-report-capabilities');
+const { financial: productMeasures } = require('./ai-assist-product-ranking');
 const REPORTS = new Set([
   'business_performance',
   'inventory_health',
@@ -16,11 +17,7 @@ const REPORTS = new Set([
   'sales_averages',
   'daily_sales_average',
   'receipt_average',
-  'profit',
-  'gross_profit',
-  'financial_summary',
-  'net_margin',
-  'gross_margin',
+  ...require('./ai-assist-earnings').intents,
   'tax',
   'tax_payable',
   'cash_flow',
@@ -30,11 +27,8 @@ const REPORTS = new Set([
   'slow_items',
   'no_sale_items',
   'category_performance',
-  'product_revenue',
-  'product_profit',
+  ...productMeasures,
   'profit_opportunities',
-  'product_loss',
-  'product_margin',
   'customer_average',
   'customer_segments',
   'promotion_performance',
@@ -237,6 +231,8 @@ function needsContext(question) {
   if (require('./ai-assist-staff-sales').follow.test(question.trim())) return true;
   const purchasing = require('./ai-assist-purchase-budget');
   if (
+    purchasing.revision(question) ||
+    purchasing.quantityEdit(question) ||
     purchasing.stockList.test(question.trim()) ||
     purchasing.spendingReply(question) ||
     purchasing.shortfallRequest(question) ||
@@ -322,9 +318,7 @@ function resolve(question, previous, { community = false } = {}) {
     };
   }
   if (
-    ['product_margin', 'product_profit', 'product_revenue', 'product_loss'].includes(
-      previous?.intent
-    ) &&
+    productMeasures.includes(previous?.intent) &&
     previous.scope?.from &&
     previous.scope.to &&
     previous.period
@@ -469,6 +463,16 @@ function resolve(question, previous, { community = false } = {}) {
         period: allTimeOnly.test(phrase) ? 'all_time' : assistant.periodFrom(phrase),
       };
   }
+  if (
+    previous?.intent === 'distinct_buyers' &&
+    previous.scope?.buyerProduct &&
+    periodOnly.test(question.trim())
+  )
+    return {
+      intent: previous.intent,
+      period: assistant.periodFrom(question),
+      buyerScope: previous.scope,
+    };
   const visits = require('./ai-assist-customer-visits');
   if (
     previous?.scope?.from &&
@@ -692,7 +696,9 @@ function resolve(question, previous, { community = false } = {}) {
     community &&
     previous?.intent === 'help' &&
     previous.report_guide === 'purchase_budget' &&
-    (purchasing.spendingReply(question) ||
+    (purchasing.revision(question) ||
+      purchasing.quantityEdit(question) ||
+      purchasing.spendingReply(question) ||
       purchasing.followAmount(question) ||
       purchasing.shortfallRequest(question))
   )
@@ -706,13 +712,17 @@ function resolve(question, previous, { community = false } = {}) {
   if (
     previous?.intent === 'clarification' &&
     previous.scope?.pendingBudget &&
-    (purchasing.followAmount(question) || purchasing.spendingReply(question))
+    (purchasing.revision(question) ||
+      purchasing.followAmount(question) ||
+      purchasing.spendingReply(question))
   )
     return { intent: 'purchase_budget', planning: previous.scope };
   if (
     previous?.intent === 'purchase_budget' &&
     previous.scope?.budget &&
-    (purchasing.followAmount(question) ||
+    (purchasing.revision(question) ||
+      purchasing.quantityEdit(question) ||
+      purchasing.followAmount(question) ||
       purchasing.spendingReply(question) ||
       purchasing.shortfallRequest(question) ||
       purchasing.supplierFollow.test(question.trim()) ||
@@ -1124,7 +1134,16 @@ function resolve(question, previous, { community = false } = {}) {
             'Dashboard profit summary': 'profit',
             'Sales period comparison': 'sales',
           }[previous.source];
-        if (['profit', 'sales', 'gross_profit', 'gross_margin', 'net_margin'].includes(metric))
+        if (
+          [
+            'profit',
+            'sales',
+            'gross_profit',
+            'gross_margin',
+            'net_margin',
+            'cost_of_goods_sold',
+          ].includes(metric)
+        )
           return {
             intent: 'comparison',
             comparison_metric: metric,
@@ -1205,6 +1224,8 @@ function outsideScope(question) {
 
 const reportLabels = Object.freeze({
   low_stock: 'Show low stock',
+  negative_stock: 'Find products with negative inventory',
+  cash_balance: "Show today's cash balance",
   top_items: 'Show top products this month',
   no_sale_items: 'Show unsold items this month',
   sales: 'Show sales today',
@@ -1214,6 +1235,24 @@ const reportLabels = Object.freeze({
 const fallbackReports = new Map(Object.entries(reportLabels).map(([key, label]) => [label, key]));
 
 function fallback(question, reason) {
+  const topic = question
+    .toLowerCase()
+    .trim()
+    .replace(/[?!.]+$/, '')
+    .replace(/\s+/g, ' ');
+  if (/^(?:what (?:do (?:i|we) need to|should (?:i|we)) top up|what needs topping up)$/.test(topic))
+    return {
+      answer: 'Are you checking stock to replenish or cash in the till?',
+      suggestions: [reportLabels.low_stock, reportLabels.cash_balance],
+    };
+  if (
+    /^(?:which|what) (?:items|products|skus) (?:have )?(?:gone|turned|went) negative$/.test(topic)
+  )
+    return {
+      answer:
+        'Check negative stock for current balances.\nFor when a balance fell below zero, check Inventory logs.',
+      suggestions: [reportLabels.negative_stock],
+    };
   if (/^\s*(?:hi|hello|hey|good morning|good evening)[!.?\s]*$/i.test(question))
     return {
       answer:
