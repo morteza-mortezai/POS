@@ -21239,6 +21239,62 @@
         "description": "Request body is not yet documented. This endpoint has no validation middleware, so its shape cannot be derived from the source. Adding validation improves both runtime safety and this document."
       }
     },
+    "/pair/pair-i18n.js": {
+      "get": {
+        "summary": "allow",
+        "operationId": "get_pair_pair_i18n_js",
+        "tags": [
+          "Pair"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/pair/locales/{file}": {
+      "get": {
+        "summary": "allow",
+        "operationId": "get_pair_locales_file",
+        "tags": [
+          "Pair"
+        ],
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
     "/pair": {
       "get": {
         "summary": "html",
