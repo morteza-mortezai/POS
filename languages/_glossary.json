@@ -803,8 +803,7 @@
       "sw": "Tumia",
       "de": "Anwenden",
       "nl": "Toepassen",
-      "it": "Applica",
-      "fa": "اعمال"
+      "it": "Applica"
     },
     "Browse": {
       "ta": "ப்ரவுஸ்",
@@ -1315,7 +1314,7 @@
       "hi": "खरीद",
       "ml": "വാങ്ങൽ",
       "kn": "ಖರೀದಿ",
-      "te": "కొనుగోলు",
+      "te": "కొనుగోలు",
       "si": "මිලදී ගැනීම",
       "ne": "खरिद",
       "ar": "شراء",
@@ -1327,8 +1326,7 @@
       "sw": "Manunuzi",
       "de": "Einkauf",
       "nl": "Inkoop",
-      "it": "Acquisto",
-      "fa": "خرید"
+      "it": "Acquisto"
     },
     "Purchases": {
       "ta": "கொள்முதல் ஆர்டர்கள்",
@@ -1404,8 +1402,7 @@
       "sw": "Bidhaa",
       "de": "Artikel",
       "nl": "Artikel",
-      "it": "Articolo",
-      "fa": "کالا"
+      "it": "Articolo"
     },
     "Items": {
       "ta": "பொருட்கள்",
@@ -1779,7 +1776,7 @@
     "Branch": {
       "ta": "கிளை",
       "hi": "शाखा",
-      "ml": "ബ്രാഞ্চ്",
+      "ml": "ബ്രാഞ്ച്",
       "kn": "ಶಾಖೆ",
       "te": "శాఖ",
       "si": "ශාඛාව",
@@ -1793,8 +1790,7 @@
       "sw": "Tawi",
       "de": "Filiale",
       "nl": "Filiaal",
-      "it": "Filiale",
-      "fa": "شعبه"
+      "it": "Filiale"
     },
     "Inventory": {
       "ta": "சரக்கு",
@@ -2551,8 +2547,7 @@
       "sw": "Dashibodi",
       "de": "Übersicht",
       "nl": "Dashboard",
-      "it": "Cruscotto",
-      "fa": "داشبورد"
+      "it": "Cruscotto"
     },
     "Home": {
       "ta": "முகப்பு பக்கம்",
@@ -2571,8 +2566,7 @@
       "sw": "Mwanzo",
       "de": "Start",
       "nl": "Start",
-      "it": "Home",
-      "fa": "خانه"
+      "it": "Home"
     },
     "Cash Register": {
       "ta": "பண ரிஜிஸ்டர்",
@@ -2591,14 +2585,7 @@
       "sw": "Sanduku la fedha",
       "de": "Kasse",
       "nl": "Kassa",
-      "it": "Cassa",
-      "fa": "صندوق"
-    },
-    "Employee": {
-      "fa": "کارمند"
-    },
-    "Cashier": {
-      "fa": "صندوقدار"
+      "it": "Cassa"
     },
     "Recycle Bin": {
       "ta": "மறுசுழற்சி தொட்டி",
