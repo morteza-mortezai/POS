@@ -17,10 +17,51 @@ const PERIODS = new Set([
 
 const allTime = /\b(?:all[ -]time|lifetime|since (?:the beginning|opening)|from the beginning)\b/i;
 
+function salesComparisonGuide() {
+  return 'In Sales History, compare the same part of each period for this outlet.\nCheck bill count and average bill to see what changed.';
+}
+
+// Only consume day counts when the entire request can be honoured.
+function comparisonDays(question) {
+  const text = String(question || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[?.!]+$/, '')
+    .replace(/\s+/g, ' ');
+  if (!/\bdays\b|\b(?:\d+|one) day\b/.test(text)) return;
+  const m =
+    /^(?:please )?(?:compare (?:my |our )?(?:sales|revenue|takings)|why (?:are|were|have) (?:my |our )?(?:sales|takings) (?:down|up|dropped|fallen|falling|dropping|increased))(?: for| over| in)?(?: the)?(?: last| past)? ([a-z\d-]+(?: [a-z]+)??) (complete |full )?days?(?: (?:against|with|vs\.?|versus|to) (?:the )?(?:previous|prior|preceding) (?:([a-z\d-]+(?: [a-z]+)?) )?days?)?$/.exec(
+      text
+    );
+  if (!m) return { invalid: true };
+  const count = (value) =>
+    /^\d+$/.test(value) ? Number(value) : require('./ai-assist-order-lines').spokenNumber(value);
+  const days = count(m[1]);
+  if (!Number.isInteger(days) || days < 1 || days > 366 || (m[3] && count(m[3]) !== days))
+    return { invalid: true };
+  return { days, complete: Boolean(m[2]) };
+}
+
 function adjacentCalendarPeriods(question) {
   const text = String(question || '')
     .trim()
     .toLowerCase();
+  const reference =
+    /^(?:how (?:are (?:our |my )?sales (?:doing )?compared (?:with|to)|do (?:our |my )?sales compare (?:with|to)|did (?:our |my )?sales change from)|compare (?:our |my )?sales (?:with|to)) (?:the )?(?:last|previous) (week|month|year)[?.!]*$/.exec(
+      text
+    );
+  if (reference) return reference[1];
+  if (
+    /^(?:compare )?(?:sales )?(?:yesterday (?:with|vs\.?|and|against|to) today|today (?:with|vs\.?|and|against|to) yesterday)[?.!]*$/.test(
+      text
+    )
+  )
+    return 'today';
+  const earlier =
+    /^compare (?:sales )?(?:last|previous) (week|month|year) (?:with|to|against|vs\.?) the \1 before[?.!]*$/.exec(
+      text
+    );
+  if (earlier) return 'last_' + earlier[1];
   const pair =
     /^(?:please\s+)?(?:compare\s+)?(?:(?:sales|revenue|profit|net profit|gross margin|net margin)\s+)?(?:for\s+)?(this|last|previous)\s+(week|month|year)\s+(?:with|against|to|and|versus|vs\.?)\s+(this|last|previous)\s+\2[?.!]*$/.exec(
       text
@@ -523,6 +564,7 @@ function intentFrom(question) {
   if (reportLanguage.zeroTaxSales(question)) return 'zero_tax_sales';
   if (collectedTaxRequest(question)) return 'tax';
   const reorder = require('./ask-posnic-reorder.service');
+  if (reorder.coverProduct(question)) return 'stock_cover';
   if (reorder.outletForecast(question) || reorder.productRequest(question))
     return 'reorder_suggestions';
   const daily = require('./ai-assist-daily-measure').dailyMeasure(question);
@@ -735,7 +777,9 @@ function intentFrom(question) {
   if ((byWeekday && /\b(?:revenue|sales|takings|grossing)\b/i.test(question)) || byTraffic) {
     if (
       /\b(?:cash|upi|credit|card|employee|cashier|items?|products?|category|profit|customers?|average|forecast|excluding|except|across|all time|lifetime)\b/i.test(
-        question
+        byWeekday && !byTraffic && require('./ask-posnic-trends.service').dayGroups(question)
+          ? question.replace(/\baverage (?:daily )?(?=sales|revenue|takings)/i, '')
+          : question
       )
     )
       return 'unknown';
@@ -1125,17 +1169,17 @@ function answerHelp(intent, user) {
       answer:
         'Open Core Settings → Print.\nChoose Printer Settings for paper and printing, or Receipt Design for the layout.',
       link: '#/settings/printers',
-      source: 'Ghazal settings',
+      source: 'Posnic settings',
     },
     offline_help: {
       answer:
         'The desktop POS can keep the local shop running without internet. Cloud sync and online services resume when the connection returns.',
       link: '#/settings',
-      source: 'Ghazal product guidance',
+      source: 'Posnic product guidance',
     },
     refund_help: {
       answer:
-        'Open Sales History, select the sale, and choose Return. Ghazal will request manager approval when the cashier does not have refund permission.',
+        'Open Sales History, select the sale, and choose Return. Posnic will request manager approval when the cashier does not have refund permission.',
       link: '#/sales',
       source: 'Sales workflow',
     },
@@ -1647,7 +1691,7 @@ function answerComparison(
   } else if (change === null) {
     answer = `${title} changed from ${amountText(previousAmount)} to ${amountText(currentAmount)}. Percentage change is unavailable because the previous total was zero.`;
   } else {
-    answer = `${title} ${change > 0 ? 'increased' : 'decreased'} ${Math.abs(change).toFixed(1)}% compared with the previous equivalent period.`;
+    answer = `${title} ${change > 0 ? 'increased' : 'decreased'} ${Math.abs(change).toFixed(1)}% from ${amountText(previousAmount)} to ${amountText(currentAmount)}.`;
   }
   if (metric === 'profit') {
     if (previousAmount < 0 && currentAmount > 0)
@@ -1769,6 +1813,8 @@ module.exports = {
   receiptListChoice,
   PERIODS,
   periodFrom,
+  comparisonDays,
+  salesComparisonGuide,
   localPeriod,
   activityPeriod,
   normalizeCalendarPhrases,

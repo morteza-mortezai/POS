@@ -121,7 +121,7 @@ PosnicPro.customermail = {
                     let rowHTMLLine = ' <tr> ' +
                             '<td class="text-left">' + escape(data.items[i].item_name) + '</td>' +
                             '<td class="text-center">' + data.items[i].item_quantity + '</td>' +
-                            '<td class="text-right">' + data.branch_PosnicPro.formatMoney((price * data.items[i].item_quantity)) + ' </td>' +
+                            '<td class="text-right">' + escape(data.branch_currency) + '&nbsp;' + (price * data.items[i].item_quantity).toFixed(digits) + ' </td>' +
                             '</tr>';
                     $('#customer_item_list tbody').append(rowHTMLLine);
 
@@ -182,12 +182,12 @@ PosnicPro.customermail = {
                         $('.customer_hide-show-igst').show();
                         $('.customer_hide-show-scgst').hide();
                         $('.customer_gst-text-value').html(PosnicPro.removeDuplicates(taxText));
-                        $('.print_igst_tax_view').html(escape(data.branch_currency) + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(igst) + '</span>');
+                        $('.print_igst_tax_view').html(escape(data.branch_currency) + '&nbsp;<span class="number">' + igst.toFixed(digits) + '</span>');
                     } else if (parseFloat(cgst) > 0) {
                         $('.customer_hide-show-scgst').show();
                         $('.customer_hide-show-igst').hide();
                         $('.customer_cgst-text-value').html(PosnicPro.removeDuplicates(taxCgstText));
-                        $('.print_csgst_tax_view').html(escape(data.branch_currency) + '&nbsp;<span class="number">' + PosnicPro.formatMoneyAmount(cgst) + '</span>');
+                        $('.print_csgst_tax_view').html(escape(data.branch_currency) + '&nbsp;<span class="number">' + cgst.toFixed(digits) + '</span>');
                     } else {
                         $('.customer_indian-gstr').hide();
                     }
@@ -209,7 +209,7 @@ PosnicPro.customermail = {
                 $('#customer_roundoff_view').hide();
                 if (roundOffValue !== 0) {
                     $('#customer_roundoff_view').show();
-                    $('.customer_roundoff_view').html(escape(data.branch_currency) + '<span class="number">' + PosnicPro.formatMoneyAmount(roundOffValue) + '</span>');
+                    $('.customer_roundoff_view').html(escape(data.branch_currency) + '<span class="number">' + roundOffValue.toFixed(digits));
                 }
 
                 $('#receipt-progress').prop('hidden', true);

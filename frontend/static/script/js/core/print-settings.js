@@ -21,55 +21,15 @@
         }
         return Object.assign({ printerName: '', paperSize: def ? def.paperSize : 'a4', method: def ? def.methods[0] : 'html', copies: 1, landscape: false, scaling: 'shrink', ...(id === 'product-label' ? {widthMm:50,heightMm:30} : {}) }, legacy, (state || fromLocal()).documents && (state || fromLocal()).documents[id]);
     }
-    var sheets = function () {
-        return { a4: 'A4', a5: 'A5', letter: t('lang_us_letter', 'US Letter') };
-    };
-    function thermalPapers() {
-        return Object.assign({
-            '58mm': tf('lang_print_thermal_mm', '{0} mm thermal', '58'),
-            '80mm': tf('lang_print_thermal_mm', '{0} mm thermal', '80'),
-            '112mm': tf('lang_print_thermal_mm', '{0} mm thermal', '112')
-        }, sheets());
-    }
-    function panelLabels() {
-        return {
-            sales: t('lang_print_sales_receipts', 'Sales receipts'),
-            purchase: t('lang_purchases', 'Purchases'),
-            invoice: t('lang_invoices_enable', 'Invoices'),
-            quotation: t('lang_print_quotations', 'Quotations')
-        };
-    }
-    function salePaperCatalog(extra) {
-        var tp = thermalPapers();
-        return Object.assign({
-            '44/44': tf('lang_print_roll_mm', '{0} mm roll', '44'),
-            '50/50': tf('lang_print_roll_mm', '{0} mm roll', '50'),
-            '57/57': tf('lang_print_roll_mm', '{0} mm roll', '57'),
-            '58mm': tp['58mm'],
-            '76/76': tf('lang_print_roll_mm', '{0} mm roll', '76'),
-            '80mm': tp['80mm'],
-            '80/80': tf('lang_print_roll_full_width_mm', '{0} mm roll · full width', '80'),
-            '100/100': tf('lang_print_roll_mm', '{0} mm roll', '100'),
-            '112mm': tp['112mm'],
-            '112/112': tf('lang_print_roll_full_width_mm', '{0} mm roll · full width', '112'),
-            '105/105/148': 'A6',
-            a5: 'A5',
-            a4: 'A4',
-            letter: t('lang_us_letter', 'US Letter'),
-            '215.9/215.9/355.6': t('lang_us_legal', 'US Legal'),
-            custom: t('lang_custom_size', 'Custom size')
-        }, extra || {});
-    }
+    var sheets = { a4: 'A4', a5: 'A5', letter: 'US Letter' };
+    var papers = Object.assign({ '58mm': '58 mm thermal', '80mm': '80 mm thermal', '112mm': '112 mm thermal' }, sheets);
 
     var esc = function (value) { return PosnicPro.escapeHtml(String(value == null ? '' : value)); };
-    function t(key, fb) { return PosnicPro.i18n.t(key, fb); }
-    function tf(key, fb, value) { return String(t(key, fb)).replace(/\{0\}/g, value); }
     var desktop = function () { return !!(window.electronAPI && window.electronAPI.preferences); };
     function parse(value, fallback) { try { return (typeof value === 'string' ? JSON.parse(value) : value) || fallback; } catch (_) { return fallback; } }
     function sheet(value) {
         value = value || {};
-        var sheetKeys = sheets();
-        return { printerName: String(value.printerName || ''), paperSize: sheetKeys[value.paperSize] ? value.paperSize : 'a4', copies: Math.min(20, Math.max(1, parseInt(value.copies, 10) || 1)), ...(value.method === 'save-pdf' ? {method:'save-pdf'} : {}) };
+        return { printerName: String(value.printerName || ''), paperSize: sheets[value.paperSize] ? value.paperSize : 'a4', copies: Math.min(20, Math.max(1, parseInt(value.copies, 10) || 1)), ...(value.method === 'save-pdf' ? {method:'save-pdf'} : {}) };
     }
     // TSP100 queues can interpret ESC/POS raster bytes as ordinary text.
     // Leave the method unset until the actual system default is resolved.
@@ -132,9 +92,17 @@
         var title = sale ? PosnicPro.i18n.t('lang_print_sales_receipts', 'Sales receipts') : kind === 'invoice' ? PosnicPro.i18n.t('lang_invoices_enable', 'Invoices') : PosnicPro.i18n.t('lang_print_quotations', 'Quotations');
         var format = String(value.pageSize || value.paperSize || '80mm').toLowerCase();
         if (['58', '80', '112'].indexOf(format) !== -1) format += 'mm';
-        var sizes = sale ? salePaperCatalog() : sheets();
+        var sizes = Object.assign({}, sale ? papers : sheets);
         if (sale && !sizes[format]) sizes[format] = format;
-        var output = !desktop() ? (sale ? '<select data-setting="mode" aria-label="Print method" data-t-aria-label="lang_print_method" class="form-control"><option value="driver">' + esc(t('lang_print_browser_dialogue_pdf', 'Browser print dialogue · PDF or printer')) + '</option></select>' : esc(t('lang_print_browser_dialog', 'Browser print dialogue'))) : sale ? select({exact:t('lang_print_route_thermal_image', 'Exact layout · thermal image (ESC/POS)'),fast:t('lang_print_route_thermal_text', 'ESC/POS · fast text'),driver:t('lang_print_route_system_html', 'System printer driver · HTML'),pdf:t('lang_print_route_pdf_driver', 'PDF · printer driver'),'save-pdf':t('lang_print_route_pdf_file', 'PDF · save to file')},receiptMode(name, value.printMode),'data-setting="mode" data-explicit="' + !!value.printMode + '" aria-label="Print method" data-t-aria-label="lang_print_method"') : select({pdf:t('lang_print_route_pdf_driver', 'PDF · printer driver'),'save-pdf':t('lang_print_route_pdf_file', 'PDF · save to file')}, value.method || 'pdf','data-setting="output" aria-label="Print method" data-t-aria-label="lang_print_method"');
+        if (sale) {
+            sizes = Object.assign({
+                '44/44':'44 mm roll','50/50':'50 mm roll','57/57':'57 mm roll','58mm':papers['58mm'],
+                '76/76':'76 mm roll','80mm':papers['80mm'],'80/80':'80 mm roll · full width',
+                '100/100':'100 mm roll','112mm':papers['112mm'],'112/112':'112 mm roll · full width',
+                '105/105/148':'A6',a5:'A5',a4:'A4',letter:'US Letter','215.9/215.9/355.6':'US Legal'
+            },sizes,{custom:'Custom size'});
+        }
+        var output = !desktop() ? (sale ? '<select data-setting="mode" aria-label="Print method" data-t-aria-label="lang_print_method" class="form-control"><option value="driver">Browser print dialogue · PDF or printer</option></select>' : 'Browser print dialogue') : sale ? select({exact:PosnicPro.i18n.t('lang_print_route_thermal_image', 'Exact layout · thermal image (ESC/POS)'),fast:PosnicPro.i18n.t('lang_print_route_thermal_text', 'ESC/POS · fast text'),driver:PosnicPro.i18n.t('lang_print_route_system_html', 'System printer driver · HTML'),pdf:PosnicPro.i18n.t('lang_print_route_pdf_driver', 'PDF · printer driver'),'save-pdf':PosnicPro.i18n.t('lang_print_route_pdf_file', 'PDF · save to file')},receiptMode(name, value.printMode),'data-setting="mode" data-explicit="' + !!value.printMode + '" aria-label="Print method" data-t-aria-label="lang_print_method"') : select({pdf:PosnicPro.i18n.t('lang_print_route_pdf_driver', 'PDF · printer driver'),'save-pdf':PosnicPro.i18n.t('lang_print_route_pdf_file', 'PDF · save to file')}, value.method || 'pdf','data-setting="output" aria-label="Print method" data-t-aria-label="lang_print_method"');
         return '<tr data-profile="' + kind + '"><th scope="row">' + esc(title) + (sale && index ? ' ' + (index + 1) : '') + '</th><td>' +
             (desktop() ? select(choices, name, 'data-setting="printer" aria-label="' + esc(title + ' - ' + PosnicPro.i18n.t('lang_printer', 'Printer')) + '"') : '<div class="form-control" style="height:auto"><lang class="lang_choose_in_browser_print_dialogue">Choose in browser print dialogue</lang></div>') +
             '</td><td>' + select(sizes, sale && value.receiptLayout ? 'custom' : format, 'data-setting="paper" aria-label="' + esc(title + ' - ' + PosnicPro.i18n.t('lang_print_paper_size', 'Paper size')) + '"') +
@@ -158,7 +126,7 @@
             '<details data-receipt-advanced ' + (m.source?'open ':'') + 'data-search-aliases="orientation|margins|paper size|calibration|printer driver|custom roll">' +
             '<summary class="text-primary">Paper dimensions &amp; margins</summary>' +
             '<p class="small mt-2"><lang class="lang_measurements_are_in_mm_the_design_controls">Measurements are in mm. The design controls the receipt content.</lang></p>' +
-            '<label class="w-100"><lang class="lang_receipt_design">Receipt design</lang>' + select(thermalPapers(),template,'data-receipt-template') + '</label>' +
+            '<label class="w-100">Receipt design' + select(papers,template,'data-receipt-template') + '</label>' +
             '<div class="print-fields"><label>Output paper' + select({ design:'Match design',system:'System driver form',roll:'Custom roll · automatic length',sheet:'Fixed sheet or panel'},m.source || 'design','data-media="source"') + '</label>' +
             field('Paper width','width',dims[0],15,300) + field('Printable width','printable',dims[1],15,300) +
             field('Fixed height','height',dims[2] || 150,15,1000) +
@@ -171,7 +139,7 @@
             '<small class="d-block">Ask each time opens the system dialogue for operator printing. Queued bills need silent printing. Check barcodes when shrinking or removing backgrounds.</small></details>' +
             '<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-pin-queue><lang class="lang_use_this_printer_even_if_the_system_defaul">Use this printer even if the system default changes</lang></button><details class="mt-2"><summary>Printer diagnostics</summary><div class="small my-2" data-receipt-diagnostic></div>' +
             '<p class="small">Symbols or extra slips? Stop testing and check older jobs on both queues. Confirm the working driver and port. For blank output check paper, cover and preview. For slow output compare time to first mark and cut.</p></details></td>' +
-            '<td class="receipt-live"><div><strong><lang class="lang_receipt_preview">Receipt preview</lang> <span class="receipt-live-badge"><lang class="lang_live_preview">Live preview</lang></span></strong><div class="receipt-stage"><small data-width-guide></small>' +
+            '<td class="receipt-live"><div><strong><lang class="lang_receipt_preview">Receipt preview</lang></strong><div class="receipt-stage"><small data-width-guide></small>' +
             '<div data-paper-sample><div data-sample-body><b data-sample-shop></b><br>Sample receipt<hr><div class="receipt-header"><span>1 × Brush</span><span>3.50</span></div><div class="receipt-header"><span>2 × Tape</span><span>4.00</span></div><div class="receipt-header"><span>1 × Gloves</span><span>5.00</span></div><hr><b class="receipt-header"><span><lang class="lang_total_title">Total</lang></span><span>12.50</span></b><div class="receipt-bars"></div>Thank you for shopping!</div></div>' +
             '<small data-cut-guide></small></div><small data-geometry></small><p class="small mt-2"><lang class="lang_use_preview_test_to_see_your_saved_design">Use Preview &amp; test to see your saved design.</lang></p></div></td>';
     }
@@ -221,14 +189,11 @@
             fontSize:Math.max(5,3.5*factor*scale)+'px'});
         var content=preview.find('[data-sample-body]').css({color:output?.colour==='colour'?'#0563ba':'#1d2834',
             background:output?.colour==='colour'&&output.background?'#eff7ff':'white'});
-        preview.find('[data-cut-guide]').text(h ? (content[0].offsetHeight > (h-m.top-m.bottom-y*2)*factor ? t('lang_sample_exceeds_one_page', 'Sample exceeds one page') : tf('lang_print_page_edge_mm', '{0} mm · Page edge', String(h))) :
-            m.source==='system' ? t('lang_length_set_by_driver', 'Length set by driver') : t('lang_automatic_length', 'Automatic length'));
+        preview.find('[data-cut-guide]').text(h ? (content[0].offsetHeight > (h-m.top-m.bottom-y*2)*factor ? 'Sample exceeds one page' : h+' mm · Page edge') :
+            m.source==='system'?'Length set by driver':'Automatic length');
         preview.find('[data-sample-shop]').text(featureState.branch_name || 'POSNIC');
         var info=preview.find('[data-geometry]').empty();
-        [[t('lang_print_paper_size', 'Paper size'), w + ' × ' + (h || t('lang_print_auto_dimension', 'Auto'))],
-            [t('lang_content_width', 'Content width'), +((w-2*x-m.left-m.right)*scale).toFixed(1)+' mm'],
-            [t('lang_orientation', 'Orientation'), m.landscape ? t('lang_landscape', 'Landscape') : t('lang_portrait', 'Portrait')],
-            [t('lang_copies_per_sale', 'Copies per sale'), row.find('[data-setting="copies"]').val()]].forEach(function(pair){
+        [['Paper size',w+' × '+(h || 'Auto')],['Content width',+((w-2*x-m.left-m.right)*scale).toFixed(1)+' mm'],['Orientation',m.landscape?'Landscape':'Portrait'],['Copies per sale',row.find('[data-setting="copies"]').val()]].forEach(function(pair){
             info.append($('<div>').append($('<small>').text(pair[0]),$('<b>').text(pair[1])));
         });
     }
@@ -237,8 +202,7 @@
         if (!src) return;
         row.find('[data-media]').not('[data-media="source"]').prop('disabled',src === 'design');
         var paper = row.find('[data-setting="paper"]').val();
-        var sheetKeys = sheets();
-        var sheet = src === 'sheet' || (src === 'design' && !!sheetKeys[paper]);
+        var sheet = src === 'sheet' || (src === 'design' && !!sheets[paper]);
         row.find('[data-media="height"]').prop('disabled',src !== 'sheet').closest('label').prop('hidden',src !== 'sheet');
         row.find('[data-media="orientation"]').prop('disabled',!sheet);
         if (!sheet) row.find('[data-media="orientation"]').val('portrait');
@@ -247,7 +211,7 @@
         var q = queues.find(function (v) { return name === 'default' ? v.isDefault : name === v.name; });
         row.find('[data-pin-queue]').prop('hidden',name !== 'default' || !q);
         var summary = row.find('[data-receipt-info]'), mode = row.find('[data-setting="mode"]').val();
-        var queue = !desktop() ? t('lang_print_browser_dialog', 'Browser print dialogue') : q ? q.name : name === 'default' ? t('lang_system_default_resolve_at_print', 'System default (resolve at print time)') : name;
+        var queue = !desktop() ? 'Browser print dialogue' : q ? q.name : name === 'default' ? 'System default (resolve at print time)' : name;
         var raw = mode === 'fast' || mode === 'exact';
         var star = receiptMode(queue) === 'driver';
         row.find('[data-read-queue]').prop('hidden',mode==='save-pdf' || !q || !window.electronAPI?.printer?.describeQueue);
@@ -268,7 +232,7 @@
             if (raw && !['58mm','80mm','112mm'].includes(paper)) throw Error('Direct printing requires 58, 80 or 112 mm thermal paper.');
             var m = readLayout(row).receiptLayout;
             var detail = m ? +((m.landscape?m.height:m.printable)-m.left-m.right).toFixed(1) + ' mm content · ' +
-              (src === 'roll' ? t('lang_print_detail_automatic_length', 'automatic length') : src === 'system' ? t('lang_print_detail_driver_form', 'driver form') : m.landscape ? t('lang_print_detail_landscape', 'landscape') : t('lang_print_detail_portrait', 'portrait')) : t('lang_design_size', 'Design size');
+              (src === 'roll' ? 'automatic length' : src === 'system' ? 'driver form' : m.landscape?'landscape':'portrait') : 'Design size';
             if (receiptMode(queue) === 'driver' && ['exact','fast'].includes(mode)) detail += ' · Check that the printer supports direct ESC/POS printing.';
             if (output) detail += ' · ' + output.scale + '%';
             if (output?.ask) detail += ' · Manual dialogue. Queued bills require silent printing.';
@@ -413,7 +377,7 @@
         var dimensions={a4:[210,297],a5:[148,210],letter:[215.9,279.4]}[size];
         if(!dimensions) return;
         var panel=fields.closest('[data-print-panel]');
-        panel.find('[data-sheet-dimensions]').text(sheets()[size]+' · '+dimensions.join(' × ')+' mm');
+        panel.find('[data-sheet-dimensions]').text(sheets[size]+' · '+dimensions.join(' × ')+' mm');
         panel.find('.sheet-sample').css({width:dimensions[0]*0.82+'px',aspectRatio:dimensions.join(' / ')});
     }
     function purchasePreview(host) {
@@ -439,11 +403,11 @@
         return '<section class="print-document-card" data-print-panel="' + esc(def.id) + '" data-doc-profile="' + esc(def.id) + '"><h5>' + esc(def.label) + '</h5><p class="text-muted small">' + esc(def.extensionName || 'POSNIC') + '</p><div class="print-fields">' +
             field('Print method', select(choicesMethods, v.method, attrs('method')), 'method') +
             field('Printer', select(choices, v.printerName, attrs('printerName')), 'printerName') +
-            field(t('lang_print_paper_size', 'Paper size'), select(def.id === 'report' ? sheets() : def.id === 'product-label' ? {custom:t('lang_custom_label_size', 'Custom label size'),a4:t('lang_a4_label_sheet', 'A4 label sheet')} : documentPapers, v.paperSize, attrs('paperSize')), 'paperSize') +
+            field('Paper size', select(def.id === 'report' ? sheets : def.id === 'product-label' ? {custom:'Custom label size',a4:'A4 label sheet'} : documentPapers, v.paperSize, attrs('paperSize')), 'paperSize') +
             field('Copies', '<input class="form-control" type="number" min="1" max="20" value="' + v.copies + '" ' + attrs('copies') + '>', 'copies') + '</div>' +
             '<div class="print-fields mt-3" data-custom-paper' + (v.paperSize === 'custom' ? '' : ' hidden') + '>' + field('Width · mm','<input class="form-control" type="number" min="15" max="300" step="0.1" value="' + Number(v.widthMm || 100) + '" ' + attrs('widthMm') + '>','widthMm') + field('Height · mm','<input class="form-control" type="number" min="15" max="1000" step="0.1" value="' + Number(v.heightMm || 150) + '" ' + attrs('heightMm') + '>','heightMm') + '</div>' +
             (roll ? '<div class="print-fields mt-3" data-custom-paper' + (v.paperSize === 'custom' ? '' : ' hidden') + '>' + roll.placementFields('doc-roll-',false) + '</div>' : '') +
-            '<details class="mt-3"><summary><lang class="lang_advanced_settings">Advanced settings</lang></summary>' +
+            '<details class="mt-3"><summary>Advanced settings</summary>' +
             (roll ? '<div data-custom-paper' + (v.paperSize === 'custom' ? '' : ' hidden') + '><div class="print-fields mt-3">' +
                 roll.placementFields('doc-roll-',true) + '</div><small>Use the printable width, excluding the roll edges. Extra space increases the length of each label. For pre-cut rolls, calibrate the printer first.</small></div>' : '') +
             '<div class="print-fields mt-3">' +
@@ -468,11 +432,11 @@
         var host = $('#document-print-settings');
         // Keep existing receipt and invoice contracts; organize their controls by document.
         var rows = $('<tbody>').html(state.sales.map(function (v, i) { return row('sales',v,i); }).join('') + row('invoice',state.invoice) + row('quotation',state.quotation)).children();
-        var groups = ['sales','invoice','quotation'], labels = panelLabels();
+        var groups = ['sales','invoice','quotation'], labels = { sales: 'Sales receipts', purchase:'Purchases', invoice: 'Invoices', quotation: 'Quotations' };
         var pages = groups.map(function (kind) {
             var content = $('<tbody>').append(rows.filter('[data-profile="' + kind + '"]')).html();
-            return '<section class="print-document-card" data-print-panel="' + kind + '"><h5><lang class="' + (kind === 'sales' ? 'lang_print_sales_receipts' : kind === 'invoice' ? 'lang_invoices_enable' : 'lang_print_quotations') + '">' + esc(labels[kind]) + '</lang></h5><div class="table-responsive"><table class="table"><thead><tr><th><lang class="lang_document">Document</lang></th><th><lang class="lang_printer">Printer</lang></th><th><lang class="lang_desktop_paper">Paper</lang></th><th><lang class="lang_method_title">Method</lang></th><th><lang class="lang_print_copies">Copies</lang></th><th></th></tr></thead><tbody>' + content + '</tbody></table></div>' +
-                (kind === 'sales' ? '<button type="button" class="btn btn-outline-primary mb-3" data-print-add><lang class="lang_add_sales_printer">Add sales printer</lang></button><details><summary><lang class="lang_print_methods_and_item_languages">Print methods &amp; item languages</lang></summary>' + modeDetails() + languageSettings() + '</details>' : '<p class="small text-muted"><lang class="lang_print_pdf_layout_independent">Uses the document’s PDF layout. The printer and paper are independent of sales receipts.</lang></p>') + '</section>';
+            return '<section class="print-document-card" data-print-panel="' + kind + '"><h5>' + labels[kind] + '</h5><div class="table-responsive"><table class="table"><thead><tr><th><lang class="lang_document">Document</lang></th><th><lang class="lang_printer">Printer</lang></th><th><lang class="lang_desktop_paper">Paper</lang></th><th><lang class="lang_method_title">Method</lang></th><th><lang class="lang_print_copies">Copies</lang></th><th></th></tr></thead><tbody>' + content + '</tbody></table></div>' +
+                (kind === 'sales' ? '<button type="button" class="btn btn-outline-primary mb-3" data-print-add><lang class="lang_add_sales_printer">Add sales printer</lang></button><details><summary>Print methods & item languages</summary>' + modeDetails() + languageSettings() + '</details>' : '<p class="small text-muted">Uses the document’s PDF layout. The printer and paper are independent of sales receipts.</p>') + '</section>';
         }).join('');
         var docs = desktop() ? definitions() : [];
         var mediaStyles = '<style>' +
@@ -491,12 +455,9 @@
             '#document-print-settings tr[data-profile="sales"] .receipt-live{grid-column:3;grid-row:1/5}}' +
             '</style>';
         var behaviour = $('#receipt-print-behaviour').detach();
-        host.html(mediaStyles+'<style>#document-print-settings .print-settings-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px}#document-print-settings .print-settings-nav{display:flex;flex-direction:column;gap:6px}#document-print-settings .print-settings-nav button{text-align:start}#document-print-settings .print-settings-nav button.active{background:#e8f1ff;color:#075cbb;border-color:#c4d9f7}#document-print-settings .print-document-card{padding:20px;border:1px solid #dce3ed;border-radius:8px}#document-print-settings .print-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}#document-print-settings .print-panel-inactive{display:none}#document-print-settings .print-document-card table,#document-print-settings .print-document-card tbody{display:block;width:100%}#document-print-settings .print-document-card thead{display:none}#document-print-settings .print-document-card tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}#document-print-settings .print-document-card th{display:none}#document-print-settings .print-document-card td{display:block;border:0;padding:0;min-width:0}#document-print-settings .print-document-card td::before{display:block;margin-bottom:7px}#document-print-settings td:nth-child(2)::before{content:"Printer"}#document-print-settings td:nth-child(3)::before{content:"Paper size"}#document-print-settings td:nth-child(4)::before{content:"Print method"}#document-print-settings td:nth-child(5)::before{content:"Copies"}#document-print-settings .print-settings-footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}@media(max-width:700px){#document-print-settings .print-settings-layout{grid-template-columns:1fr}#document-print-settings .print-settings-nav{flex-direction:row;flex-wrap:wrap}#document-print-settings .print-fields,#document-print-settings .print-document-card tr{grid-template-columns:1fr}}</style>' +
+        host.html(mediaStyles+'<style>#document-print-settings .print-settings-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px}#document-print-settings .print-settings-nav{display:flex;flex-direction:column;gap:6px}#document-print-settings .print-settings-nav button{text-align:left}#document-print-settings .print-settings-nav button.active{background:#e8f1ff;color:#075cbb;border-color:#c4d9f7}#document-print-settings .print-document-card{padding:20px;border:1px solid #dce3ed;border-radius:8px}#document-print-settings .print-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}#document-print-settings .print-panel-inactive{display:none}#document-print-settings .print-document-card table,#document-print-settings .print-document-card tbody{display:block;width:100%}#document-print-settings .print-document-card thead{display:none}#document-print-settings .print-document-card tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}#document-print-settings .print-document-card th{display:none}#document-print-settings .print-document-card td{display:block;border:0;padding:0;min-width:0}#document-print-settings .print-document-card td::before{display:block;margin-bottom:7px}#document-print-settings td:nth-child(2)::before{content:"Printer"}#document-print-settings td:nth-child(3)::before{content:"Paper size"}#document-print-settings td:nth-child(4)::before{content:"Print method"}#document-print-settings td:nth-child(5)::before{content:"Copies"}#document-print-settings .print-settings-footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}@media(max-width:700px){#document-print-settings .print-settings-layout{grid-template-columns:1fr}#document-print-settings .print-settings-nav{flex-direction:row;flex-wrap:wrap}#document-print-settings .print-fields,#document-print-settings .print-document-card tr{grid-template-columns:1fr}}</style>' +
             '<h4><lang class="lang_printing">Printing</lang></h4><p class="text-muted">' + (desktop() ? PosnicPro.i18n.t('lang_printer_and_paper_choices_are_saved_for_th', 'Printer and paper choices are saved for this shop on this computer.') : PosnicPro.i18n.t('lang_choose_printers_in_your_browser_print_dial', 'Choose printers in your browser print dialog.')) + '</p><div class="print-settings-layout"><nav class="print-settings-nav" aria-label="Document print settings" data-t-aria-label="lang_document_print_settings">' +
-            ['sales','purchase','invoice','quotation'].map(function (id) {
-                var key = id === 'sales' ? 'lang_print_sales_receipts' : id === 'purchase' ? 'lang_purchases' : id === 'invoice' ? 'lang_invoices_enable' : 'lang_print_quotations';
-                return '<button class="btn btn-light" type="button" id="print-tab-' + id + '" data-print-tab="' + id + '"><lang class="' + key + '">' + esc(labels[id]) + '</lang></button>';
-            }).join('') +
+            ['sales','purchase','invoice','quotation'].map(function (id) { return '<button class="btn btn-light" type="button" id="print-tab-' + id + '" data-print-tab="' + id + '">' + labels[id] + '</button>'; }).join('') +
             docs.map(function (d) { return '<button class="btn btn-light" type="button" id="print-tab-' + esc(d.id.replace(/[^a-z0-9-]/g, '-')) + '" data-print-tab="' + esc(d.id) + '">' + esc(d.label) + '</button>'; }).join('') +
             '</nav><div>' + pages + purchaseForm() + docs.map(documentForm).join('') + '<div class="print-settings-footer"><button type="button" class="btn btn-primary" data-print-save><lang class="lang_save_title">Save</lang></button><button type="button" class="btn btn-outline-primary" data-print-refresh><lang class="lang_print_refresh_printers">Refresh printers</lang></button><button type="button" class="btn btn-link" data-reset-print><lang class="lang_discard_edits">Discard edits</lang></button><span role="status" data-print-status></span></div></div></div>');
         if(desktop()){
@@ -515,17 +476,17 @@
             var panel=host.find('[data-print-panel="'+kind+'"]');
             var original=panel.find('[data-profile]');
             var fields=$('<div class="receipt-setup"></div>').attr('data-profile',kind);
-            fields.append($('<h5><lang class="' + (kind === 'invoice' ? 'lang_invoices_enable' : 'lang_print_quotations') + '">' + esc(labels[kind]) + '</lang></h5>'));
+            fields.append($('<h5></h5>').text(labels[kind]));
             function move(key,title){
                 var input=original.find('[data-setting="'+key+'"]').detach();
                 fields.append($('<label></label>').text(title).append(input));
             }
-            if(desktop()) move('printer', t('lang_printer', 'Printer'));
-            move('paper', t('lang_print_paper_size', 'Paper size'));
+            if(desktop()) move('printer','Printer');
+            move('paper','Paper size');
             fields.append(original.find('[data-detection]'));
             if(desktop()){
-                move('output', t('lang_print_method', 'Print method'));
-                move('copies', t('lang_print_copies', 'Copies'));
+                move('output','Print method');
+                move('copies','Copies');
             }
             fields.append($('<small></small>').text(desktop()?'This PDF uses its own printer and paper settings.':'Choose the printer and copies in the browser print dialogue.'));
             fields.append($('<div class="purchase-actions"></div>').append(original.find('[data-print-test]')));
@@ -552,7 +513,7 @@
             var controls=row.children('td').slice(0,5);
             var fields=$('<div class="receipt-main"></div>').appendTo(setup);
             $('<h5><lang class="lang_print_sales_receipts">Sales receipts</lang></h5>').prependTo(setup);
-            [t('lang_printer', 'Printer'), t('lang_print_paper_size', 'Paper size'), t('lang_print_method', 'Print method'), t('lang_print_copies', 'Copies')].forEach(function(title,i){
+            ['Printer','Paper size','Print method','Copies'].forEach(function(title,i){
                 var label=$('<label></label>').text(title).attr('data-receipt-field',i).appendTo(fields);
                 label.append(controls.eq(i).contents());
             });
@@ -565,16 +526,16 @@
             var tools=controls.eq(4).contents().detach();
             controls.remove();
             var details=cell.find('[data-receipt-advanced]');
-            var custom=$('<section data-custom-card><div class="receipt-header"><b><lang class="lang_custom_size">Custom size</lang></b><small><lang class="lang_millimetres">Millimetres</lang></small></div><div class="receipt-switch"><button type="button" data-roll-choice="roll"><lang class="lang_roll_auto_length">Roll · Auto length</lang></button><button type="button" data-roll-choice="sheet"><lang class="lang_fixed_size">Fixed size</lang></button></div><div class="print-fields"></div></section>').appendTo(setup);
+            var custom=$('<section data-custom-card><div class="receipt-header"><b><lang class="lang_custom_size">Custom size</lang></b><small><lang class="lang_millimetres">Millimetres</lang></small></div><div class="receipt-switch"><button type="button" data-roll-choice="roll">Roll · Auto length</button><button type="button" data-roll-choice="sheet"><lang class="lang_fixed_size">Fixed size</lang></button></div><div class="print-fields"></div></section>').appendTo(setup);
             ['width','printable','height'].forEach(function(k){custom.find('.print-fields').append(row.find('[data-media="'+k+'"]').closest('label'));});
             custom.append(row.find('[data-media="orientation"]').closest('label'));
             custom.append('<small><lang class="lang_use_the_printable_width_shown_by_your_prin">Use the printable width shown by your printer driver.</lang></small>');
-            var more=$('<details data-advanced><summary><lang class="lang_advanced_settings">Advanced settings</lang></summary><div class="advanced-body"></div></details>').appendTo(setup).find('.advanced-body');
+            var more=$('<details data-advanced><summary>Advanced settings</summary><div class="advanced-body"></div></details>').appendTo(setup).find('.advanced-body');
             more.append('<small data-custom-tip><lang class="lang_choose_custom_size_to_adjust_the_printable">Choose Custom size to adjust the printable area and margins.</lang></small>');
-            var lookup=$('<details><summary><lang class="lang_find_paper_by_printer_model">Find paper by printer model</lang></summary><label><lang class="lang_printer_model">Printer model</lang><input class="form-control" maxlength="100" data-model placeholder="Enter the model number" data-t-placeholder="lang_enter_the_model_number"></label><button class="btn btn-outline-primary btn-sm mt-2" type="button" data-find-model><lang class="lang_find_roll_sizes">Find roll sizes</lang></button><small class="d-block mt-2"><lang class="lang_local_lookup_only_check_the_roll_fitted_to">Local lookup only. Check the roll fitted to your printer.</lang></small><a href="https://github.com/Posnic/POS/issues/new?template=hardware_test.yml" target="_blank" rel="noopener noreferrer"><lang class="lang_suggest_a_printer_on_github">Suggest a printer on GitHub</lang></a><small class="d-block"><lang class="lang_public_form_leave_out_shop_customer_and_ne">Public form. Leave out shop, customer and network details.</lang></small></details>').appendTo(more);
+            var lookup=$('<details><summary>Find paper by printer model</summary><label>Printer model<input class="form-control" maxlength="100" data-model placeholder="Enter the model number" data-t-placeholder="lang_enter_the_model_number"></label><button class="btn btn-outline-primary btn-sm mt-2" type="button" data-find-model><lang class="lang_find_roll_sizes">Find roll sizes</lang></button><small class="d-block mt-2"><lang class="lang_local_lookup_only_check_the_roll_fitted_to">Local lookup only. Check the roll fitted to your printer.</lang></small><a href="https://github.com/Posnic/POS/issues/new?template=hardware_test.yml" target="_blank" rel="noopener noreferrer"><lang class="lang_suggest_a_printer_on_github">Suggest a printer on GitHub</lang></a><small class="d-block"><lang class="lang_public_form_leave_out_shop_customer_and_ne">Public form. Leave out shop, customer and network details.</lang></small></details>').appendTo(more);
             if(!host.find('#receipt-model').length) lookup.find('input').attr('id','receipt-model');
             if(!desktop()) lookup.find('button').after('<div data-detection role="status"></div>');
-            var margins=$('<details><summary><lang class="lang_margins">Margins</lang></summary><div class="print-fields"></div></details>').appendTo(more);
+            var margins=$('<details><summary>Margins</summary><div class="print-fields"></div></details>').appendTo(more);
             ['left','right','top','bottom'].forEach(function(k){margins.find('.print-fields').append(row.find('[data-media="'+k+'"]').closest('label'));});
             details.children('summary').text(PosnicPro.i18n.t('lang_receipt_design_and_paper_source', 'Receipt design and paper source'));
             details.prop('open',false);
@@ -644,7 +605,7 @@
 #document-print-settings .receipt-setup #printall{margin-top:3px}
 #document-print-settings .receipt-setup .wallet-box label{margin:0}
 #document-print-settings .receipt-setup [data-advanced]>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;color:#145da9}
-#document-print-settings [data-advanced]>summary::after{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-inline-start:5px;flex-shrink:0}
+#document-print-settings [data-advanced]>summary::after{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-right:5px}
 #document-print-settings [data-advanced][open]>summary::after{transform:rotate(225deg)}
 #document-print-settings [data-advanced]>summary::-webkit-details-marker{display:none}
 #document-print-settings .print-settings-nav button{border:1px solid transparent;background:transparent;color:#425a77;padding:8px 13px;font-size:14px}
@@ -663,7 +624,7 @@
 #document-print-settings .purchase-grid:not(.print-panel-inactive){display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:22px;align-items:start;margin-bottom:16px}
 #document-print-settings .purchase-grid .receipt-live{grid-column:auto}
 #document-print-settings .sheet-sample{background:white;padding:18px 14px;box-shadow:0 3px 12px #1d40701c;border-top:4px solid #2169ca;color:#203957;font-size:12px;max-width:100%}
-#document-print-settings .sheet-sample div{text-align:end;font-weight:600}
+#document-print-settings .sheet-sample div{text-align:right;font-weight:600}
 #document-print-settings .sheet-sample span{display:block;height:5px;background:linear-gradient(to right,#c5d6e9 60%,transparent 60% 78%,#b9cde4 78%);margin:13px 0}
 #document-print-settings .purchase-grid .text-muted{color:#506580!important}
 #document-print-settings .receipt-setup [data-print-save]{min-width:78px}
@@ -671,7 +632,7 @@
 #document-print-settings .receipt-setup .purchase-actions{gap:8px}
 #document-print-settings [data-print-save]{order:1}
 #document-print-settings [data-profile="invoice"] .purchase-actions,#document-print-settings [data-profile="quotation"] .purchase-actions{justify-content:flex-end}
-#document-print-settings .purchase-actions [data-reset-print]{margin-inline-end:auto;padding-inline-start:0}
+#document-print-settings .purchase-actions [data-reset-print]{margin-right:auto;padding-left:0}
 #document-print-settings .purchase-sample{font:13px/1.6 monospace;background:white;max-width:100%;margin:12px auto;padding:20px;text-align:center;box-shadow:0 3px 12px #1231}
 #document-print-settings [data-purchase-options] h6{margin:18px 0 6px}
 #document-print-settings [data-purchase-options] label{margin-bottom:12px}
@@ -696,16 +657,16 @@
 #document-print-settings #receipt-print-behaviour .form-group{margin-bottom:0}
 #document-print-settings .print-settings-footer{justify-content:flex-end;border-top:1px solid var(--edge);padding:16px 0;margin:0}
 #document-print-settings .print-settings-footer:not(:has([data-print-save])){display:none}
-#document-print-settings [data-print-status]{order:-2;margin-inline-end:auto}
+#document-print-settings [data-print-status]{order:-2;margin-right:auto}
 #document-print-settings .receipt-actions [data-print-status]{order:2;flex-basis:100%;font-size:14px}
 #document-print-settings [data-print-status]:empty{display:none}
 #document-print-settings .receipt-actions{justify-content:flex-end}
 #document-print-settings .purchase-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:14px}
 #document-print-settings .purchase-actions [data-print-status]{order:2;flex-basis:100%;font-size:14px}
-#document-print-settings .receipt-actions [data-reset-print]{margin-inline-end:auto;padding-inline-start:0}
+#document-print-settings .receipt-actions [data-reset-print]{margin-right:auto;padding-left:0}
 #document-print-settings [data-reset-print]{order:-1}
 #document-print-settings .receipt-main{position:relative}
-#document-print-settings [data-detect]{position:absolute;inset-inline-end:0;top:-4px;font-size:13px}
+#document-print-settings [data-detect]{position:absolute;right:0;top:-4px;font-size:13px}
 #document-print-settings [data-detection]:empty{display:none}
 #document-print-settings [data-detection]:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#365273;font-size:14px;margin:6px 0}
 #document-print-settings .receipt-main{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:16px}
@@ -723,19 +684,18 @@
 #document-print-settings .print-document-card td.receipt-live::before{display:none;content:none}
 #document-print-settings [data-document-picker]{display:none}
 #document-print-settings .print-settings-nav button:hover{background:#f0f6ff;color:#074f9e}
-#document-print-settings .print-settings-nav [data-edit-receipt]{margin-inline-start:auto;color:#0759b9;border-color:var(--edge);display:inline-flex;align-items:center;gap:7px}
+#document-print-settings .print-settings-nav [data-edit-receipt]{margin-left:auto;color:#0759b9;border-color:var(--edge);display:inline-flex;align-items:center;gap:7px}
 #document-print-settings .print-settings-nav button[hidden]{display:none!important}
 #document-print-settings .receipt-setup .receipt-actions{border-top:1px solid #dbe3ef;padding-top:14px}
 #document-print-settings .receipt-live>div>strong{font-size:19px;padding:18px 20px 0}
-#document-print-settings .receipt-live-badge{color:#06755c;float:inline-end;font-size:13px;font-weight:600;line-height:27px;margin-inline-start:8px}
-#document-print-settings .receipt-live-badge::before{content:"●  "}
+#document-print-settings .receipt-live>div>strong:after{content:"●  Live preview";color:#06755c;float:right;font-size:13px;line-height:27px}
 #document-print-settings .receipt-stage{border-radius:0;margin:0;padding:12px;min-height:280px;grid-template-columns:minmax(0,1fr);align-content:center}
 #document-print-settings .receipt-header,#document-print-settings .receipt-actions{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
 #document-print-settings .receipt-live [data-geometry]{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:0 19px;font-size:15px}
 #document-print-settings .receipt-live [data-geometry] small{display:block;color:#536985;font-size:13px}
 #document-print-settings .receipt-live p{padding:0 19px 16px;margin:0;color:#536985}
 #document-print-settings [data-sample-body]{padding:14px 6px}
-#document-print-settings [data-sample-body] .receipt-header{flex-wrap:nowrap;text-align:start}
+#document-print-settings [data-sample-body] .receipt-header{flex-wrap:nowrap;text-align:left}
 #document-print-settings .receipt-bars{width:72%;margin:12px auto 5px;height:25px;background:repeating-linear-gradient(90deg,#172331 0 2px,transparent 2px 4px,#172331 4px 5px,transparent 5px 7px,#172331 7px 11px,transparent 11px 13px)}
 #document-print-settings .receipt-setup .mb-2:empty,#document-print-settings [data-driver-info]:empty,#document-print-settings .receipt-setup .print-fields:empty{display:none}
 @container(max-width:695px){
@@ -751,13 +711,13 @@
 #document-print-settings .receipt-actions .btn,#document-print-settings .purchase-actions .btn{font-size:13px!important;padding:7px 9px}
 #document-print-settings .receipt-actions [data-reset-print]{padding-left:0}
 #document-print-settings .receipt-live>div>strong{font-size:16px;padding:14px 14px 0}
-#document-print-settings .receipt-live-badge{font-size:12px}
+#document-print-settings .receipt-live>div>strong:after{font-size:12px}
 #document-print-settings .receipt-setup .form-control{font-size:14px}
 }
 @container(max-width:540px){#document-print-settings .receipt-setup{padding:12px}#document-print-settings .receipt-main{grid-template-columns:minmax(0,1fr)}#document-print-settings [data-receipt-field="1"],#document-print-settings .paper-location{grid-row:auto}
 #document-print-settings .receipt-setup .print-fields{grid-template-columns:1fr}
-#document-print-settings .print-settings-nav [data-edit-receipt]{margin-inline-start:0}
-#document-print-settings .receipt-actions [data-reset-print]{margin-inline-end:0}
+#document-print-settings .print-settings-nav [data-edit-receipt]{margin-left:0}
+#document-print-settings .receipt-actions [data-reset-print]{margin-right:0}
 #document-print-settings .receipt-actions{justify-content:space-between}}
 @container(max-width:360px){
 #document-print-settings .print-settings-nav [data-edit-receipt] svg{display:none}
@@ -767,7 +727,6 @@
 #document-print-settings .receipt-setup [data-print-save]{min-width:66px}
 }`));
         selectPanel(host.find('[data-print-tab]').filter(function(){return this.dataset.printTab===activeProfile && !this.hidden;}).length ? activeProfile : 'sales');
-        if (PosnicPro.i18n && PosnicPro.i18n.apply) PosnicPro.i18n.apply(host[0]);
     }
     function collect() {
         var next = { sales: [], invoice: state.invoice, quotation: state.quotation, documents: Object.assign({}, state.documents || {}), itemLanguages: { receipt: $('#print-item-receipt').val() || '', kot: $('#print-item-kot').val() || '', bilingual: $('#print-item-bilingual').prop('checked') === true } };
@@ -933,11 +892,11 @@
                         row.find('[data-media="printable"]').val(dims[1]);
                         row.find('[data-media="height"]').val(dims[2] || 150);
                     }
-                    if (sheets()[key] && ['fast','exact'].includes(mode.val())) mode.val('driver').attr('data-explicit','true');
+                    if (sheets[key] && ['fast','exact'].includes(mode.val())) mode.val('driver').attr('data-explicit','true');
                 } else if (this === source[0] && source.val()==='design') {
                     paper.val(template.val());
                 } else {
-                    if (source.val()==='design') source.val(sheets()[template.val()]?'sheet':'roll');
+                    if (source.val()==='design') source.val(sheets[template.val()]?'sheet':'roll');
                     paper.val('custom');
                     if (['fast','exact'].includes(mode.val()) || source.val()==='system') mode.val('driver').attr('data-explicit','true');
                     if (this === paper[0]) row.find('[data-receipt-advanced]').prop('open',false);

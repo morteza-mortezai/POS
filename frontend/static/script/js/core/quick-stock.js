@@ -230,7 +230,7 @@
       if (info.prices) {
         const add = document.createElement('button');
         add.className = 'btn btn-outline-primary btn-block';
-        add.textContent = '+ ' + app.i18n.t('lang_create_item', 'Create Item');
+        add.textContent = '+ Create Item';
         add.onclick = () => {
           seq++;
           edit(null, scan.value.trim());

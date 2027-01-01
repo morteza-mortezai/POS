@@ -353,6 +353,16 @@ module.exports = async function startServer(options = {}) {
         .migrateCustomerEmailIndex(mongoose.connection.db);
       await require(path.join(apiPath, 'src/database/migrations/receiving-number-indexes'))
         .migrateReceivingNumberIndexes(mongoose.connection.db);
+
+      // Embedded installs skip the cloud migration registry. Receipt reads
+      // require its named indexes and stay unavailable until they exist.
+      // Keep optional report setup off the checkout startup path.
+      if (process.env.POSNIC_BUSINESS_RECEIPTS === '1') {
+        const { ensureCloudReportingIndexes } = require(path.join(apiPath, 'src/services/business-cloud-reports'));
+        void ensureCloudReportingIndexes(mongoose.connection.db).catch(() => {
+          console.warn('[Business] Receipt indexes unavailable. Check the sales indexes before enabling reports.');
+        });
+      }
     
     // Add mongoClient to app.locals for session filter utility
     app.locals.mongoClient = mongoClient;
@@ -586,6 +596,7 @@ module.exports = async function startServer(options = {}) {
       if (terminalListener) return;
       try {
         terminalListener = terminalAccess.start(mongoose.connection.db, server);
+        terminalListener?.once('close', () => { terminalListener = undefined; });
       } catch { console.warn('The encrypted terminal listener could not start.'); }
     };
     server.startTerminalListener();

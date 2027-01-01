@@ -89,7 +89,7 @@ async function renderAndPrint() {
         else if (fulfilment === "delivery") text = t("Your order is in. It's on its way as soon as it's ready.");
         if (lead) lead.textContent = text;
         if (pay && localStorage.getItem("order_pay") === "offline" && receiptData.total != null) {
-            const amount = "\u20b9" + Number(receiptData.total).toFixed(shopMoneyDigits()).replace(/\.00$/, "");
+            const amount = "\u20b9" + Number(receiptData.total).toFixed(2).replace(/\.00$/, "");
             pay.textContent = fulfilment === "delivery"
                 ? t("Pay {amount} on delivery.", { amount })
                 : (fulfilment === "pickup" || fulfilment === "takeaway")
@@ -132,12 +132,12 @@ async function renderAndPrint() {
 
         const itemTax = totalTax / qty;
         const itemDisc = discount / qty;
-        const totalLine = `₹${item.item_total.toFixed(shopMoneyDigits())}`;
+        const totalLine = `₹${item.item_total.toFixed(2)}`;
 
         const subInfoParts = [];
-        subInfoParts.push(`₹${item.item_base_price.toFixed(shopMoneyDigits())}`);
-        if (itemTax > 0) subInfoParts.push(`₹${itemTax.toFixed(shopMoneyDigits())} tax`);
-        if (itemDisc > 0) subInfoParts.push(`-₹${itemDisc.toFixed(shopMoneyDigits())} disc`);
+        subInfoParts.push(`₹${item.item_base_price.toFixed(2)}`);
+        if (itemTax > 0) subInfoParts.push(`₹${itemTax.toFixed(2)} tax`);
+        if (itemDisc > 0) subInfoParts.push(`-₹${itemDisc.toFixed(2)} disc`);
 
         const itemName = document.createElement("div");
         itemName.className = "item-name";
@@ -162,22 +162,22 @@ async function renderAndPrint() {
         itemsContainer.appendChild(row);
     });
 
-    $("#subtotal").text(`₹${receiptData.subtotal.toFixed(shopMoneyDigits())}`);
-    $("#discount").text(`-₹${receiptData.discount.toFixed(shopMoneyDigits())}`);
-    $("#tax").text(`₹${receiptData.tax.toFixed(shopMoneyDigits())}`);
+    $("#subtotal").text(`₹${receiptData.subtotal.toFixed(2)}`);
+    $("#discount").text(`-₹${receiptData.discount.toFixed(2)}`);
+    $("#tax").text(`₹${receiptData.tax.toFixed(2)}`);
     /* The fee for the way it travelled, when there was one. */
     const parcel = (receiptData.charges || []).find(c => c.source === 'parcel');
     if (parcel) {
-        $("#parcel-amount").text(`₹${Number(parcel.amount).toFixed(shopMoneyDigits())}`);
+        $("#parcel-amount").text(`₹${Number(parcel.amount).toFixed(2)}`);
         $("#parcel-row").prop("hidden", false);
     }
     if (Number(receiptData.delivery_fee) > 0) {
         const how = String(receiptData.fulfilment || localStorage.getItem("order_fulfilment") || "");
         $("#fee-label").text(how === "delivery" ? "Delivery" : how === "dine_in" ? "Service" : "Packing");
-        $("#fee").text(`₹${Number(receiptData.delivery_fee).toFixed(shopMoneyDigits())}`);
+        $("#fee").text(`₹${Number(receiptData.delivery_fee).toFixed(2)}`);
         $("#fee-row").prop("hidden", false);
     }
-    $("#total").text(`₹${receiptData.total.toFixed(shopMoneyDigits())}`);
+    $("#total").text(`₹${receiptData.total.toFixed(2)}`);
     $("#orderTypePrint").text(orderType);
 
     /*
@@ -234,7 +234,7 @@ async function getLatestShopPayment(shopId) {
  * pay - which is the one bug this must not have.
  */
 function upiLinks({ upiId, upiName, amount, token, orderId }) {
-    const money = Number(amount || 0).toFixed(shopMoneyDigits());
+    const money = Number(amount || 0).toFixed(2);
     const fields =
         "pa=" + encodeURIComponent(upiId) +
         "&pn=" + encodeURIComponent(upiName || "") +
@@ -571,10 +571,10 @@ async function generatePdfFromHtmlFile() {
     $externalDoc.find('#orderToken').text(receiptData.tokenId);
     $externalDoc.find('#orderDate').text(new Date().toLocaleString());
     $externalDoc.find('#orderTypePrint').text(orderType);
-    $externalDoc.find('#subtotal').text("₹" + receiptData.subtotal.toFixed(shopMoneyDigits()));
-    $externalDoc.find('#discount').text("-₹" + receiptData.discount.toFixed(shopMoneyDigits()));
-    $externalDoc.find('#tax').text("₹" + receiptData.tax.toFixed(shopMoneyDigits()));
-    $externalDoc.find('#total').text("₹" + receiptData.total.toFixed(shopMoneyDigits()));
+    $externalDoc.find('#subtotal').text("₹" + receiptData.subtotal.toFixed(2));
+    $externalDoc.find('#discount').text("-₹" + receiptData.discount.toFixed(2));
+    $externalDoc.find('#tax').text("₹" + receiptData.tax.toFixed(2));
+    $externalDoc.find('#total').text("₹" + receiptData.total.toFixed(2));
 
     const $itemsBody = $externalDoc.find('#items-body');
 
@@ -593,11 +593,11 @@ async function generatePdfFromHtmlFile() {
         const itemDisc = discount / quantity;
         const $tr = $("<tr>");
         $("<td>").text(String(item.item_name ?? "Unknown")).appendTo($tr);
-        $("<td>").addClass("right").text(`₹${item.item_base_price.toFixed(shopMoneyDigits())}`).appendTo($tr);
-        $("<td>").addClass("right").text(`₹${itemTax.toFixed(shopMoneyDigits())}`).appendTo($tr);
-        $("<td>").addClass("right").text(`-₹${itemDisc.toFixed(shopMoneyDigits())}`).appendTo($tr);
+        $("<td>").addClass("right").text(`₹${item.item_base_price.toFixed(2)}`).appendTo($tr);
+        $("<td>").addClass("right").text(`₹${itemTax.toFixed(2)}`).appendTo($tr);
+        $("<td>").addClass("right").text(`-₹${itemDisc.toFixed(2)}`).appendTo($tr);
         $("<td>").addClass("right").text(String(quantity)).appendTo($tr);
-        $("<td>").addClass("right").text(`₹${item.item_total.toFixed(shopMoneyDigits())}`).appendTo($tr);
+        $("<td>").addClass("right").text(`₹${item.item_total.toFixed(2)}`).appendTo($tr);
         $itemsBody.append($tr);
     });
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Ghazal Cloud</title>
+    <title>Posnic Cloud</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -60,7 +60,7 @@
   <link rel="stylesheet" href="desktop-design.css">
 </head>
 <body class="desktop-window" data-desktop-window="cloud">
-    <h1>☁️ Ghazal Cloud</h1>
+    <h1>☁️ Posnic Cloud</h1>
     <div class="subtitle">Offline-safe sync between this shop and your cloud account.</div>
     <button type="button" class="btn secondary" id="shopsOnComputer">Shops on this computer</button>
 
@@ -101,7 +101,7 @@
     <!-- Not connected: connect form + subscription link -->
     <div id="disconnectedView">
         <div class="card">
-            <h3>Connect this machine to Ghazal Cloud</h3>
+            <h3>Connect this machine to Posnic Cloud</h3>
             <p class="subtitle">Approve this computer in your browser. Staff login stays local after the first download, including when offline.</p>
             <button class="btn" id="browserBtn">Sign in with browser</button>
             <button class="btn secondary" id="trialBtn">Start cloud trial</button>
@@ -110,7 +110,7 @@
             <button class="btn secondary" id="pairBtn">Pair this computer</button>
             <details style="margin-top:18px;"><summary>Advanced connection</summary>
             <label>Cloud Server</label>
-            <input type="text" id="server" value="https://gateway.ghazal.ir">
+            <input type="text" id="server" value="https://gateway.posnic.com">
             <label>Email</label>
             <input type="email" id="email" autocomplete="username">
             <label>Password</label>
@@ -167,11 +167,16 @@
             const heldRegister = !sync.cloudPaused && (sync.failureKind === 'register_conflict' || sync.registerConflict);
             $('syncState').textContent = heldRegister ? 'Register needs review' : sync.cloudPaused ? 'Paused — cloud access required' : sync.online ? 'Online, syncing' : 'Offline, retrying automatically';
             $('syncState').className = 'value ' + (heldRegister ? 'warn' : sync.online ? 'ok' : 'bad');
-            $('initialSync').textContent = sync.initialSyncComplete
-                ? 'Complete'
-                : (sync.initialProgress
-                    ? 'Downloading… ' + sync.initialProgress.percent + '% (' + sync.initialProgress.localDocs.toLocaleString() + ' / ' + sync.initialProgress.cloudDocs.toLocaleString() + ')'
-                    : 'In progress…');
+            // Local counts include pending uploads. Only the agent's readiness
+            // flag confirms completion, even when the two counts match.
+            const p = sync.initialProgress;
+            const showEstimate = p && Number.isSafeInteger(p.localDocs) && p.localDocs >= 0 &&
+                Number.isSafeInteger(p.cloudDocs) && p.localDocs < p.cloudDocs &&
+                Number.isFinite(p.percent) && p.percent >= 0 && p.percent < 100;
+            $('initialSync').textContent = sync.initialSyncComplete ? 'Complete'
+                : heldRegister || sync.cloudPaused ? $('syncState').textContent
+                : showEstimate ? 'Downloading… ' + p.percent + '% (' + p.localDocs.toLocaleString() + ' / ' + p.cloudDocs.toLocaleString() + ')'
+                : 'In progress…';
             $('initialSync').className = 'value ' + (sync.initialSyncComplete ? 'ok' : 'warn');
             $('lastSync').textContent = fmtTime(sync.lastSuccessAt);
             $('pending').textContent = heldRegister && !sync.pending ? 'Review required' : sync.pending == null ? '—' : `${sync.pending} record(s)`;
@@ -231,7 +236,7 @@
 
         $('disconnectBtn').addEventListener('click', async () => {
             const sure = confirm(
-                'Disconnect this device from Ghazal Cloud?\n\n' +
+                'Disconnect this device from Posnic Cloud?\n\n' +
                 'Local data stays untouched and the app keeps working offline. ' +
                 'Sync stops until you connect again.'
             );

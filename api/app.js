@@ -38,16 +38,12 @@ const suppliersRoutes = require('./src/routes/suppliers.routes');
 const app = express();
 // Support credentials are valid exclusively for the maintenance action router.
 app.use((req, res, next) => {
-  if (
-    /^Bearer branchadm_/i.test(req.get('authorization') || '') &&
-    !(req.method === 'POST' && /^\/api\/branch-administration\/actions\/[a-z-]+$/.test(req.path))
-  ) {
+  if (/^Bearer branchadm_/i.test(req.get('authorization') || '') &&
+      !(req.method === 'POST' && /^\/api\/branch-administration\/actions\/[a-z-]+$/.test(req.path))) {
     return res.sendStatus(403);
   }
-  if (
-    /^Bearer maint_/i.test(req.get('authorization') || '') &&
-    !(req.method === 'POST' && /^\/api\/maintenance\/actions\/[a-z-]+$/.test(req.path))
-  ) {
+  if (/^Bearer maint_/i.test(req.get('authorization') || '') &&
+      !(req.method === 'POST' && /^\/api\/maintenance\/actions\/[a-z-]+$/.test(req.path))) {
     return res.sendStatus(403);
   }
   next();
@@ -212,13 +208,13 @@ const localBase = localHeaders(cspDirectives);
 const localGa = localHeaders(gaCspDirectives);
 const directLocal = require('./src/middleware/direct-local');
 app.use((req, res, next) => {
-  const local =
-    directLocal(req) &&
-    /^(GET|HEAD)$/.test(req.method) &&
+  const local = directLocal(req) && /^(GET|HEAD)$/.test(req.method) &&
     /^\/public\/(?:[^/]+\.html)?$/.test(req.path);
   getAnalytics()
     .then((a) => {
-      const policy = local ? (a.enabled ? localGa : localBase) : a.enabled ? helmetGa : helmetBase;
+      const policy = local
+        ? (a.enabled ? localGa : localBase)
+        : (a.enabled ? helmetGa : helmetBase);
       return policy(req, res, next);
     })
     .catch(() => (local ? localBase : helmetBase)(req, res, next));
@@ -685,7 +681,7 @@ function brandLogoBytes(brand, which) {
 // /public/static/.., and the double /static/static/.. of the bundled build all
 // occur -- and an exact list of prefixes only has to miss one to put our logo
 // on a customer's till.
-const BRAND_LOGO_RE = /(?:^|\/)images\/logo\/(ghazal-logo|ghazal|posnic-logo|posnic)\.svg$/;
+const BRAND_LOGO_RE = /(?:^|\/)images\/logo\/(posnic-logo|posnic)\.svg$/;
 
 // Both paths on purpose. The desktop app serves its pages from /public/, so
 // the page's own relative request lands on /public/brand.json, which was a 404
@@ -793,10 +789,7 @@ app.use(async (req, res, next) => {
   try {
     const brand = await loadBrand();
     if (!brand) return next();
-    const bytes = brandLogoBytes(
-      brand,
-      m[1] === 'posnic-logo' || m[1] === 'ghazal-logo' ? 'logo' : 'loginLogo'
-    );
+    const bytes = brandLogoBytes(brand, m[1] === 'posnic-logo' ? 'logo' : 'loginLogo');
     if (!bytes) return next();
     res.set('content-type', 'image/png');
     res.set('cache-control', 'no-cache');
@@ -1134,11 +1127,8 @@ app.use(attachDb);
  * fetched itself; see src/realtime/ for both halves.
  */
 const { changeEvents } = require('./src/realtime/change-events');
-const {
-  subscribe: sseSubscribe,
-  closeAll: closeEventStreams,
-} = require('./src/realtime/event-bus');
-process.once('posnic:api-shutdown', closeEventStreams);
+const { subscribe: sseSubscribe, beginDrain } = require('./src/realtime/event-bus');
+process.once('posnic:api-shutdown', beginDrain);
 const { protect: sseProtect } = require('./src/middleware/auth');
 app.use(changeEvents);
 
@@ -1156,21 +1146,10 @@ app.use(
 app.use(['/api/captain/v1', '/captain/v1'], require('./src/routes/captain-access.routes'));
 app.use('/api/kitchen', require('./src/routes/kitchen-board.routes'));
 app.get(/^\/kitchen$/, (_req, res) => res.redirect('/kitchen/'));
-const kitchenLocaleFiles = fs
-  .readdirSync(path.join(__dirname, 'src', 'kitchen-board', 'locales'))
+const kitchenLocaleFiles = fs.readdirSync(path.join(__dirname, 'src', 'kitchen-board', 'locales'))
   .filter((file) => /^(?:index|[a-z]{2}(?:-[A-Z]{2})?)\.json$/.test(file))
   .map((file) => 'locales/' + file);
-for (const file of [
-  'index.html',
-  'board.js',
-  'board.css',
-  'device.js',
-  'i18n.js',
-  'manifest.webmanifest',
-  'sw.js',
-  'icon.svg',
-  ...kitchenLocaleFiles,
-]) {
+for (const file of ['index.html', 'board.js', 'board.css', 'device.js', 'i18n.js', 'manifest.webmanifest', 'sw.js', 'icon.svg', ...kitchenLocaleFiles]) {
   app.get(
     file === 'index.html' ? ['/kitchen/', '/kitchen/index.html'] : '/kitchen/' + file,
     (_req, res) => {
@@ -1186,18 +1165,14 @@ for (const extension of ['html', 'js', 'css']) {
   const suffix = extension === 'html' ? '' : '.' + extension;
   app.get(['/api/captain-setup' + suffix, '/captain-setup' + suffix], (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.sendFile(require('path').join(__dirname, 'src/routes/captain-setup.' + extension), {
-      dotfiles: 'allow',
-    });
+    res.sendFile(require('path').join(__dirname, 'src/routes/captain-setup.' + extension), {dotfiles:'allow'});
   });
 }
 for (const extension of ['html', 'js', 'css']) {
   const suffix = extension === 'html' ? '' : '.' + extension;
   app.get(['/api/mobile-pos-setup' + suffix, '/mobile-pos-setup' + suffix], (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.sendFile('mobile-pos-setup.' + extension, {
-      root: require('path').join(__dirname, 'src/routes'),
-    });
+    res.sendFile('mobile-pos-setup.' + extension, { root: require('path').join(__dirname, 'src/routes') });
   });
 }
 

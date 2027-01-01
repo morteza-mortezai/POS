@@ -12,6 +12,15 @@ function allowed(user) {
     !user.access?.sales?.session_filter
   );
 }
+// A reference to last month in "how are we doing compared to last month?"
+// sets the baseline. It is not a request to report the last completed month.
+function performancePeriod(text) {
+  const match =
+    /^how (?:did (?:we|i|the shop|the store|the business) (?:do|perform)|(?:are we|am i|is (?:the|my|our) (?:shop|store|business)) (?:doing|performing))(?: (?:so far|financially))? (?:compared (?:to|with)|versus|vs\.?|against) (?:the )?(?:last|previous) (week|month|year)[?.!]*$/i.exec(
+      text.trim().replace(/\s+/g, ' ')
+    );
+  return match?.[1].toLowerCase();
+}
 function topic(text) {
   return (
     (/\b(?:business|shop|store|outlet|trading|company)\b/i.test(text) &&
@@ -38,15 +47,21 @@ function requestsAdvice(text) {
   );
 }
 function matches(text) {
+  if (performancePeriod(text)) return true;
   return (
     topic(text) &&
     supported(text) &&
-    /\b(?:monthly|annual\w*|weekly|year\w*|compare|review|improv\w*|recommend\w*|suggest\w*|report|results|scorecard)\b/i.test(
-      text
-    )
+    (/^(?:(?:please )?(?:show|check|give)(?: me)? )?(?:(?:my|our|the) )?(?:business|shop|store|outlet) performance(?: for)? (?:today|yesterday|(?:this|last|previous) (?:week|month|year))[.?!]*$/i.test(
+      text.trim()
+    ) ||
+      /\b(?:monthly|annual\w*|weekly|year\w*|compare|review|improv\w*|recommend\w*|suggest\w*|report|results|scorecard)\b/i.test(
+        text
+      ))
   );
 }
 function periodFor(text, requested) {
+  const reference = performancePeriod(text);
+  if (reference) return reference;
   if (/\b(?:annual\w*|yearly)\b/i.test(text) && !/\b(?:this|last|previous) year\b/i.test(text))
     return 'last_year';
   if (
@@ -66,6 +81,48 @@ function windows(start, end, unit, timezone, complete) {
     { starting_date: previous.toDate(), ending_date: priorEnd.toDate() },
     { starting_date: start, ending_date: end },
   ];
+}
+
+function manualGuide(user, period, combined) {
+  if (!allowed(user)) return 'Ask your shop admin for sales and financial report access.';
+  const periods = {
+    today: 'today',
+    yesterday: 'yesterday',
+    week: 'Sunday to today',
+    last_week: 'last week (Sun to Sat)',
+    month: 'this month',
+    last_month: 'last month',
+    year: 'Jan 1 to today',
+    last_year: 'Jan to Dec of last year',
+  };
+  const label = Object.hasOwn(periods, period) ? periods[period] : 'the requested dates';
+  return (
+    'On Dashboard, select ' +
+    label +
+    ' and check sales and net profit.\n' +
+    (combined
+      ? 'Also check current stock and outstanding balances.'
+      : 'Compare with the same span one period earlier.')
+  );
+}
+
+// Name both windows in the reply itself. A chart or a scheduled attachment
+// may not be visible alongside the answer.
+function rangeLabel({ starting_date, ending_date }, zone) {
+  const start = moment.tz(starting_date, zone).locale('en'),
+    end = moment.tz(ending_date, zone).locale('en');
+  const full = (unit) =>
+    start.isSame(start.clone().startOf(unit)) && end.isSame(start.clone().endOf(unit));
+  if (full('year')) return start.format('YYYY');
+  if (full('month')) return start.format('MMM YYYY');
+  if (start.isSame(end, 'day')) return start.format('D MMM YYYY');
+  return (
+    start.format(
+      start.isSame(end, 'month') ? 'D' : start.isSame(end, 'year') ? 'D MMM' : 'D MMM YYYY'
+    ) +
+    ' to ' +
+    end.format('D MMM YYYY')
+  );
 }
 
 function compare(code, prior, current, dates) {
@@ -109,7 +166,8 @@ function compare(code, prior, current, dates) {
   const gain = delta(prior.revenue, current.revenue);
   const change =
     gain === 0 ? 'was unchanged' : (gain > 0 ? 'rose by ' : 'fell by ') + fmt(Math.abs(gain));
-  const notes = ['Sales before tax ' + change + '.'];
+  const comparable = prior.bills > 0 && current.bills > 0;
+  const notes = ['Sales before tax ' + (comparable ? change : fmt(current.revenue)) + '.'];
   if (!current.bills)
     advice.push(
       'No sales were recorded. Check opening hours and receipt sync before drawing conclusions.'
@@ -135,10 +193,14 @@ function compare(code, prior, current, dates) {
     const net = delta(prior.net_profit, current.net_profit);
     notes.push(
       'Net profit ' +
-        (net === 0 ? 'was unchanged' : (net > 0 ? 'rose by ' : 'fell by ') + fmt(Math.abs(net))) +
+        (!comparable
+          ? fmt(current.net_profit)
+          : net === 0
+            ? 'was unchanged'
+            : (net > 0 ? 'rose by ' : 'fell by ') + fmt(Math.abs(net))) +
         '.'
     );
-    if (gain >= 0 && net < 0)
+    if (comparable && gain >= 0 && net < 0)
       notes.push('Costs rose by ' + fmt(delta(net, gain)) + ', exceeding the revenue gain.');
     if (
       current.cogs > prior.cogs &&
@@ -247,8 +309,10 @@ async function review(model, branch, ranges) {
     tables.push(report.table);
     presentations.push(...report.views);
   }
+  const heading =
+    rangeLabel(ranges[1], model.timeZone) + ' vs ' + rangeLabel(ranges[0], model.timeZone);
   return {
-    answer: sections.join('\n\n'),
+    answer: heading + '\n' + sections.join('\n\n'),
     metrics: [],
     tables,
     presentations,
@@ -258,4 +322,14 @@ async function review(model, branch, ranges) {
     link: '#/dashboard',
   };
 }
-module.exports = { requestsAdvice, review, windows, periodFor, matches, topic, supported, allowed };
+module.exports = {
+  manualGuide,
+  requestsAdvice,
+  review,
+  windows,
+  periodFor,
+  matches,
+  topic,
+  supported,
+  allowed,
+};

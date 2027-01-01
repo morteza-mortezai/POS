@@ -265,7 +265,8 @@ const processSale = async (
     )
       return { status: false, message: 'Unsupported decision preview' };
     // Name-only checkout keeps a bill snapshot without inventing a customer account.
-    if (!data.customer_id && [true, 'true'].includes(data.partial_check))
+    // Quick Sale refuses partial tenders after the original request replay lookup.
+    if (!data.quick_sale && !data.customer_id && [true, 'true'].includes(data.partial_check))
       return { status: false, message: 'Choose a saved customer for customer credit.' };
     // 1. Basic Validation
     if ((parseFloat(data.sales_total) || 0) < 0) {
@@ -2004,6 +2005,24 @@ const processSale = async (
       if (existing) return await savedAnswer(existing._id, existing.sales_id, true);
     }
 
+    // Another process may have reserved the last units for this same request
+    // after prepare() but before its receipt became visible. Recheck the full
+    // scoped payload only on a definite shortage, after releasing our reservations.
+    const concurrentReceipt = async () => {
+      if (!submissionDb) return null;
+      for (const delay of [0, 40, 120, 240]) {
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+        const existing = await require('./desktop-submission').lookup(
+          submissionDb,
+          { branchId, license: licenseId },
+          String(userId || ''),
+          extensionSubmission || submittedPayload
+        );
+        if (existing) return savedAnswer(existing._id, existing.sales_id, true);
+      }
+      return null;
+    };
+
     let seatingAttempt = null;
     let seatingDb = null;
     const useSeating =
@@ -2056,6 +2075,8 @@ const processSale = async (
       }
 
       if (insufficientItems.length > 0) {
+        const receipt = await concurrentReceipt();
+        if (receipt) return receipt;
         return {
           status: false,
           stockRejected: true,
@@ -2123,6 +2144,8 @@ const processSale = async (
                 'Stock reservation could not be verified. Check inventory and Sales History before retrying.',
             };
           const latest = await itemRepository.findItemById(request.itemId);
+          const receipt = await concurrentReceipt();
+          if (receipt) return receipt;
           return {
             status: false,
             stockRejected: true,
@@ -2281,6 +2304,16 @@ const processSale = async (
               registerChanged: true,
             });
         }
+        if (counterHold && stockReservations.size && !assistPosting && !extensionStock) {
+          reservedSaleId = finalSaleData._id || reservedSaleId || new ObjectId();
+          await require('./parked-stock').record(
+            await BaseModel.getDb(),
+            reservedSaleId,
+            finalSaleData,
+            stockReservations
+          );
+          finalSaleData.parked_stock_local = true;
+        }
         result = await salesRepository.createSaleUnique(
           finalSaleData,
           async () => {
@@ -2411,7 +2444,7 @@ const processSale = async (
       // in between. Mongoose applies these conditions at the actual save too.
       // A hydration default was not stored on a legacy document: compare
       // absence rather than requiring that synthesized default in MongoDB.
-      doc.$where = { ...(doc.$where || {}) };
+      doc.$where = { ...(doc.$where || {}), parked_release_pending: { $exists: false } };
       for (const field of [
         'payment_correction_pending',
         'cashregister_id',
@@ -5322,6 +5355,7 @@ module.exports = {
       expectedRefund,
       expectedVersion,
       mobileReviewId,
+      reviewDevice,
       tillReturnRequestId,
       recordRefundAudit,
       beforeRefund,
@@ -5335,6 +5369,7 @@ module.exports = {
       expectedRefund,
       expectedVersion,
       mobileReviewId,
+      reviewDevice,
       tillReturnRequestId,
       recordRefundAudit,
       beforeRefund,
@@ -5586,9 +5621,10 @@ module.exports = {
     salesRepository.paginate(filter, options, { SaleModel: getModel(SaleModel) }),
   getLegacySaleDetails: async (id, { SaleModel, sessionDates } = {}) =>
     salesRepository.getLegacyDetails(id, { SaleModel: getModel(SaleModel), sessionDates }),
-  deleteSales: async (ids, { SaleModel, requireRecycleBackup } = {}) =>
+  deleteSales: async (ids, { SaleModel, requireRecycleBackup, expectedHold } = {}) =>
     salesRepository.deleteSales(ids, {
       SaleModel: getModel(SaleModel),
       ...(requireRecycleBackup ? { requireRecycleBackup: true } : {}),
+      ...(expectedHold ? { expectedHold: true } : {}),
     }),
 };

@@ -65,6 +65,9 @@ router.get('/discovery', (_req, res) =>
     product: 'posnic-business',
     apiVersion: 1,
     issuer: _req.businessOrigin,
+    ...(_req.query.offers === '1' && require('../services/business-offers').enabled()
+      ? { offers: 'branch-offers-v1' }
+      : {}),
     authorization: 'business-pkce-v1',
     audience: 'posnic-business',
     reporting: 'bounded-summary-v2',
@@ -80,7 +83,15 @@ router.get('/discovery', (_req, res) =>
           ...(_req.query.receiptFacts === '1' && process.env.POSNIC_BUSINESS_RECEIPT_FACTS === '1'
             ? { receiptFacts: 'receipt-facts-v1' }
             : {}),
-          ...(_req.query.orders === '1' ? { onlineOrders: 'online-orders-v1' } : {}),
+          ...(_req.query.orders === '1'
+            ? {
+                onlineOrders: 'online-orders-v1',
+                ...(_req.query.decisions === '1' &&
+                require('../services/business-order-decisions').enabled()
+                  ? { orderDecisions: 'order-decisions-v1' }
+                  : {}),
+              }
+            : {}),
         }
       : {}),
     ...(_req.query.insights === '1' &&
@@ -99,10 +110,10 @@ router.get('/discovery', (_req, res) =>
     ...(_req.query.insights === '1' ? { insightReporting: 'bounded-insights-v1' } : {}),
     ...(_req.query.items === '1' ? { itemReporting: 'bounded-items-v1' } : {}),
     ...(_req.query.stock === '1' ? { stockReporting: 'bounded-stock-v1' } : {}),
-    ...(_req.query.stockAlertPreferences === '1' && process.env.GHAZAL_BUSINESS_STOCK_ALERTS === '1'
+    ...(_req.query.stockAlertPreferences === '1' && process.env.POSNIC_BUSINESS_STOCK_ALERTS === '1'
       ? { stockAlertPreferences: 'stock-alert-preferences-v1' }
       : {}),
-    ...(_req.query.stockAlerts === '1' && process.env.GHAZAL_BUSINESS_STOCK_ALERTS === '1'
+    ...(_req.query.stockAlerts === '1' && process.env.POSNIC_BUSINESS_STOCK_ALERTS === '1'
       ? { stockAlerts: 'inbox-stock-v1' }
       : {}),
     ...(_req.query.registerSessions === '1'
@@ -112,7 +123,7 @@ router.get('/discovery', (_req, res) =>
           registerSchedules: 'register-close-v1',
         }
       : {}),
-    ...(_req.query.approvals === '1' && process.env.GHAZAL_BUSINESS_DECISIONS === '1'
+    ...(_req.query.approvals === '1' && process.env.POSNIC_BUSINESS_DECISIONS === '1'
       ? { approvalAlerts: 'inbox-approval-v1' }
       : {}),
   })
@@ -148,7 +159,7 @@ router.get(
       `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
     );
     res.type('html')
-      .send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Ghazal Business</title><style>body{margin:0;background:#f5f7f8;color:#172b37;font:16px/1.55 system-ui}main{max-width:460px;margin:5vh auto;padding:28px;border-radius:20px;background:white}h1{line-height:1.2}label{display:block;margin:18px 0 5px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;border:1px solid #ccd8dd;border-radius:12px}button{margin-top:12px;background:#146b54;color:white;cursor:pointer}button.secondary{background:white;color:#146b54}button:disabled{opacity:.5}code{font-size:22px;letter-spacing:3px}p{color:#566a77}@media(max-width:520px){main{margin:16px;padding:22px}}</style><main><strong>Ghazal Business</strong><h1>Connect your business</h1><p>Authorize <strong>${escape(row.deviceName)}</strong> to view permitted business information and review decisions your account allows. This connection cannot take sales.</p><p>Only continue if you started this request. Match this code with the one on your phone:</p><code>${escape(req.query.request.slice(-6).toUpperCase())}</code><form id="consent" method="post" action="${PATH}/approve"><label for="identifier">Email or username</label><input id="identifier" name="identifier" autocomplete="username" required maxlength="254" autocapitalize="none"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Connect Business</button><button class="secondary" id="deny" type="button">Cancel request</button></form><p id="status" role="status" aria-live="polite">Your password stays in this browser. Ghazal Business receives a separate session.</p><script nonce="${nonce}">
+      .send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Posnic Business</title><style>body{margin:0;background:#f5f7f8;color:#172b37;font:16px/1.55 system-ui}main{max-width:460px;margin:5vh auto;padding:28px;border-radius:20px;background:white}h1{line-height:1.2}label{display:block;margin:18px 0 5px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;border:1px solid #ccd8dd;border-radius:12px}button{margin-top:12px;background:#146b54;color:white;cursor:pointer}button.secondary{background:white;color:#146b54}button:disabled{opacity:.5}code{font-size:22px;letter-spacing:3px}p{color:#566a77}@media(max-width:520px){main{margin:16px;padding:22px}}</style><main><strong>Posnic Business</strong><h1>Connect your business</h1><p>Authorize <strong>${escape(row.deviceName)}</strong> to view permitted business information and review decisions your account allows. This connection cannot take sales.</p><p>Only continue if you started this request. Match this code with the one on your phone:</p><code>${escape(req.query.request.slice(-6).toUpperCase())}</code><form id="consent" method="post" action="${PATH}/approve"><label for="identifier">Email or username</label><input id="identifier" name="identifier" autocomplete="username" required maxlength="254" autocapitalize="none"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Connect Business</button><button class="secondary" id="deny" type="button">Cancel request</button></form><p id="status" role="status" aria-live="polite">Your password stays in this browser. Posnic Business receives a separate session.</p><script nonce="${nonce}">
 const form=document.getElementById('consent'),status=document.getElementById('status');
 const headers={'Content-Type':'application/json'};
 const globalCsrf=${jsonForHtml(res.get('X-CSRF-TOKEN') || '')};
@@ -158,9 +169,9 @@ const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disa
 try{const response=await fetch(${jsonForHtml(PATH + '/approve')},{method:'POST',credentials:'same-origin',redirect:'error',headers,body:JSON.stringify({request:${jsonForHtml(req.query.request)},csrf:${jsonForHtml(csrf)},decision,identifier:form.identifier.value,password:decision==='allow'?form.password.value:''})});
 form.password.value='';
 if(!response.ok){status.textContent=response.status===401?'Check your sign-in details and try again.':response.status===429?'Too many attempts. Please wait before trying again.':'This connection could not be authorized. Return to the app and start again.';return;}
-form.hidden=true;status.textContent=decision==='allow'?'Connected. Return to Ghazal Business.':'Request cancelled. You can close this page.';
+form.hidden=true;status.textContent=decision==='allow'?'Connected. Return to Posnic Business.':'Request cancelled. You can close this page.';
 if(decision==='allow'){
-const open=document.createElement('a');open.href='com.posnic.business://authorized';open.textContent='Open Ghazal Business';status.append(document.createElement('br'),open);
+const open=document.createElement('a');open.href='com.posnic.business://authorized';open.textContent='Open Posnic Business';status.append(document.createElement('br'),open);
 // No credential or authorization code travels through the app link. The phone
 // still exchanges its own single-use PKCE request with this exact issuer.
 if(/Android|iPhone|iPad|iPod/.test(navigator.userAgent))window.location.assign(open.href);
@@ -244,6 +255,12 @@ router.use((req, res, next) => {
   if (req.businessIdentity.session.ownerRead) {
     if (req.method === 'DELETE' && req.path === '/session') return next();
     if (
+      req.method === 'POST' &&
+      req.path === '/owner/v1/recovery/compare' &&
+      process.env.POSNIC_OWNER_RECOVERY_COMPARE === '1'
+    )
+      return next();
+    if (
       req.method !== 'GET' ||
       !/^\/owner\/v1\/(summary|stock|movements|report|statement)$/.test(req.path)
     )
@@ -272,6 +289,26 @@ router.use((req, res, next) => {
         return res.status(403).json({ error: { code: 'forbidden' } });
       res.json(result);
     });
+  router.post(
+    '/owner/v1/recovery/compare',
+    (req, res, next) => {
+      if (
+        !req.businessIdentity.session.ownerRead ||
+        process.env.POSNIC_OWNER_RECOVERY_COMPARE !== '1'
+      )
+        return res.status(403).json({ error: { code: 'forbidden' } });
+      if (
+        !req.is('application/json') ||
+        !req.body ||
+        Object.hasOwn(req.body, 'copy') ||
+        Object.keys(req.query).length
+      )
+        return res.status(422).json({ error: { code: 'unsupported' } });
+      res.set('Cache-Control', 'no-store');
+      next();
+    },
+    endpoint('compareRecovery')
+  );
   router.get('/owner/v1/summary', endpoint('summary'));
   router.get('/owner/v1/stock', endpoint('stock'));
   router.get('/owner/v1/movements', endpoint('movements'));
@@ -518,8 +555,33 @@ const listBusinessReceipts = wrap(async (req, res) =>
     )
   )
 );
+const branchOffers = wrap(async (req, res) =>
+  res.json(
+    await require('../services/business-offers').offers(req, () =>
+      req.businessAccess.authenticate(token(req))
+    )
+  )
+);
+router.get('/offers', branchOffers);
+router.post('/offers', limiter('business-offer-writes', 30), branchOffers);
 router.get('/sales', listBusinessReceipts);
 router.get('/sales/:id', listBusinessReceipts);
+router.post(
+  '/sales/:id/approval',
+  limiter('business-order-approval', 30),
+  wrap(async (req, res) =>
+    res.json(
+      await require('../services/business-order-decisions').decide(
+        req.db,
+        req.businessAccess,
+        req.businessIdentity.user,
+        req.params.id,
+        req.body,
+        () => req.businessAccess.authenticate(token(req))
+      )
+    )
+  )
+);
 router.get(
   '/insights',
   wrap(async (req, res) =>

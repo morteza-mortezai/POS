@@ -77,6 +77,8 @@ function observeDenials(req, res, user) {
   });
 }
 
+const logoutOnly = Symbol('verified browser sign-out');
+
 const continueWithTenant = async (req, res, next, currentUser, registration) => {
   if (currentUser.activate === false || currentUser.isActive === false) {
     return res.status(401).json({ type: 'error', message: 'This account is disabled.' });
@@ -85,7 +87,32 @@ const continueWithTenant = async (req, res, next, currentUser, registration) => 
   res.locals = res.locals || {};
   res.locals.user = currentUser;
   try {
+    if (registration !== undefined) {
+      const { workingBranch } = require('../utils/web-pos-registration');
+      const branch = await workingBranch(registration, currentUser);
+      if (!branch) {
+        return res.status(401).json({ status: 'error', message: 'Please sign in again.' });
+      }
+      req.webPosRegistration = registration;
+      req.webPosBranchId = branch;
+      if (req.session) {
+        if (String(req.session.selectedBranchId) !== branch) {
+          delete req.session.selectedRegisterId;
+          delete req.session.register_id;
+          delete req.session.branch_name;
+        }
+        req.session.selectedBranchId = branch;
+        req.session.branch_id = branch;
+      }
+    }
     await attachTenantContext(req, currentUser);
+    if (
+      req.session &&
+      req.webPosBranchId &&
+      String(req.tenantContext?.branchId) === req.webPosBranchId
+    ) {
+      req.session.branch_name = req.tenantContext.branchName;
+    }
     if (req.captainSession)
       await require('../services/captain-access').verifySession(req, currentUser);
 
@@ -123,21 +150,14 @@ const continueWithTenant = async (req, res, next, currentUser, registration) => 
       }
     }
 
-    if (registration !== undefined) {
-      if (
-        !(await require('../utils/web-pos-registration').active(
-          registration,
-          currentUser,
-          req.tenantContext?.branchId
-        ))
-      ) {
-        return res.status(401).json({ status: 'error', message: 'Please sign in again.' });
-      }
-      req.webPosRegistration = registration;
-    }
     const tenant = req.tenantContext || {};
-    if (process.env.POSNIC_COUNTER_MESSAGES_DB && tenant.validated)
-      res.set('X-Posnic-Counters', '1');
+    const counters = process.env.POSNIC_COUNTER_MESSAGES_DB;
+    if (tenant.validated && /^posnic_t_[a-z0-9_-]+$/.test(counters || '')) {
+      // A shared process must only advertise polling to the configured shop.
+      // A standalone till checks its local assignment when reading the inbox.
+      const shop = require('../db/tenant-context').currentTenant();
+      if (!shop || shop.db.databaseName === counters) res.set('X-Posnic-Counters', '1');
+    }
     observeDenials(req, res, currentUser);
     return runWithRequestContext(
       {
@@ -157,6 +177,18 @@ const continueWithTenant = async (req, res, next, currentUser, registration) => 
         .json({ error: { code: error.code || 'CAPTAIN_PERMISSION', message: error.message } });
     }
     if (error instanceof TenantContextError) {
+      // A verified Web POS registration can outlive its working branch.
+      // Only the logout route supplies a terminal handler. Never continue
+      // to a branch operation or silently switch to another outlet.
+      if (
+        error.code === 'BRANCH_UNAVAILABLE' &&
+        req.webPosRegistration &&
+        !req.handsetDevice &&
+        !req.captainSession &&
+        req[logoutOnly]
+      ) {
+        return req[logoutOnly](req, res);
+      }
       return res.status(error.statusCode).json({
         ...(error.code ? { code: error.code } : {}),
         type: 'error',
@@ -522,6 +554,11 @@ async function revalidateOperator(req) {
   return fresh;
 }
 
+const protectLogout = (req, res, next, logout) => {
+  req[logoutOnly] = logout;
+  return protect(req, res, next);
+};
+
 const protect = async (req, res, next) => {
   try {
     /*
@@ -814,6 +851,7 @@ module.exports = {
   protect,
   revalidateOperator,
   operatorLogin,
+  protectLogout,
   optionalProtect,
   isLoggedIn,
   restrictTo,

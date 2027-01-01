@@ -846,9 +846,9 @@ class SalesController extends BaseController {
       roundOff: true,
       branchSettings: {},
       branchState: '',
+      counterCheckout: true,
       salesTeamCounter: true,
       seatingProtocol: true,
-      counterCheckout: true,
     });
   }
 
@@ -991,6 +991,11 @@ class SalesController extends BaseController {
         if (coupon?.error) return this.error(res, coupon.error, 409);
         if (coupon?.quantityCoupon) context.quantityCoupon = coupon.quantityCoupon;
         if (coupon?.singleUseCoupon) context.singleUseCoupon = coupon.singleUseCoupon;
+      }
+
+      // Quick Sale never grants credit. Let processSale check the original request
+      // before rejecting partial or unpaid tenders with its definitive outcome.
+      if (processValue !== 'Hold' && !payload.quick_sale) {
         let creditCheck;
         if (
           payload.customer_id &&
@@ -1153,9 +1158,19 @@ class SalesController extends BaseController {
             );
           }
         }
+        const attempt = req.headers?.['idempotency-key'];
+        // A conflicting transport ID cannot release either pending Quick Sale.
+        if (
+          payload.quick_sale &&
+          result.data?.submission_outcome === 'not_saved' &&
+          (typeof payload.idempotencyKey !== 'string' ||
+            !payload.idempotencyKey.trim() ||
+            result.data.request_id !== payload.idempotencyKey ||
+            (attempt !== undefined && attempt !== payload.idempotencyKey))
+        )
+          return this.error(res, 'Check Sales History before retrying checkout.', 409);
         // Preserve the Classic shortage array. This identifies only the refused
         // attempt and cannot settle a previous submission with an unknown outcome.
-        const attempt = req.headers?.['idempotency-key'];
         if (
           result.stockRejected === true &&
           Array.isArray(result.data) &&
@@ -1308,8 +1323,8 @@ class SalesController extends BaseController {
       // Delegate Edit business logic to salesService.processSale (PHP
       // salesInsertUpdate parity for $process = 'Edit').
       // Enrich the context with branch-specific settings via the service
-      context = await salesService.enrichSaleContext(context);
       context.counterCheckout = true;
+      context = await salesService.enrichSaleContext(context);
       context.salesTeamCounter = true;
       context.allowCounterPriceOverride = this.canOverrideCounterPrice(req, payload);
 
@@ -2518,11 +2533,11 @@ class SalesController extends BaseController {
 
       // Pre-resolve logo paths used in header/footer
       const defaultStoreLogo = path.join(__dirname, '../img/store.png');
-      const defaultGhazalLogo = path.join(__dirname, '../img/posnicicon.png');
+      const defaultPosnicLogo = path.join(__dirname, '../img/posnicicon.png');
       // Footer branding: the white-label brand logo when this install has one,
       // so a shop's daily report never carries our mark; posnic only as a last
       // resort for an unbranded install.
-      const footerBrandLogo = require('../helpers/brand').brandLogoPath() || defaultGhazalLogo;
+      const footerBrandLogo = require('../helpers/brand').brandLogoPath() || defaultPosnicLogo;
 
       // Match the logo resolution behaviour used by the shared
       // pdfGenerator utilities so branch logos load reliably for
@@ -2711,7 +2726,7 @@ class SalesController extends BaseController {
              * The brand this installation goes by, never the product name.
              *
              * This is a receipt the shop hands to its own customers, so a
-             * white-labelled install printing "Ghazal" here is the most visible
+             * white-labelled install printing "Posnic" here is the most visible
              * leak there is - worse than an error message, because it leaves
              * the building. Blank when there is no brand: an empty space is
              * right for every brand, and a wrong name is right for none.
@@ -6409,6 +6424,12 @@ class SalesController extends BaseController {
         return this.error(res, ERROR_MESSAGES.UNAUTHORIZED, 403);
       }
 
+      // Preview is an internal calculation. A client flag must never consume
+      // manager approval or create a completed-refund audit entry.
+      if (req.body?.preview !== undefined && req.body.preview !== false) {
+        return this.error(res, 'This endpoint only accepts confirmed returns', 400);
+      }
+
       // Refund enforcement (mirrors the void gate). Require a valid manager
       // approval token when this user can't refund on their own; fails open for
       // unconfigured users so existing tills keep working.
@@ -6465,6 +6486,7 @@ class SalesController extends BaseController {
       };
       const result = await salesService.returnSalesOrder(data, {
         mobileReviewId: req.mobileReviewId,
+        reviewDevice: req.handsetDevice,
         tillReturnRequestId: req.tillReturnRequestId,
         expectedRefund: req.assistExpectedRefund,
         expectedVersion: req.assistRefundVersion,
@@ -9094,7 +9116,10 @@ class SalesController extends BaseController {
       }
 
       // Use the delete service which handles stock reversal and wallet updates
-      const result = await salesService.deleteSales([saleId], { SaleModel });
+      const result = await salesService.deleteSales([saleId], {
+        SaleModel,
+        ...(sale.sale_process === 'Hold' ? { expectedHold: true } : {}),
+      });
 
       if (result && result.status === true) {
         await writeSaleAudit(req, 'cancel', sale.sales_id || saleId, 'Sale cancelled', {
@@ -9121,7 +9146,11 @@ class SalesController extends BaseController {
         }
         return this.success(res, result.data, 'Sale cancelled');
       } else {
-        return this.error(res, result?.message || 'Failed to cancel sale', 500);
+        return this.error(
+          res,
+          result?.message || 'Failed to cancel sale',
+          result?.statusCode === 409 ? 409 : 500
+        );
       }
     } catch (error) {
       console.error('Error in cancel:', error);

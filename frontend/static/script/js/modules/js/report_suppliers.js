@@ -136,7 +136,7 @@ PosnicPro.supplierreport = {
                             $('<td class="text-center">').text(row.receiving_count).appendTo(trow);
                             [row.receiving_avg, row.receiving_payment].forEach(function (amount) {
                                 var cell = $('<td class="text-right">').text(currency + '\u00a0').appendTo(trow);
-                                $('<span class="number">').text(amount).number(true, PosnicPro.moneyDigits()).appendTo(cell);
+                                $('<span class="number">').text(amount).number(true, 2).appendTo(cell);
                             });
                             table.children('tbody').append(trow);
                         }
@@ -242,7 +242,7 @@ PosnicPro.supplierproductreport = {
                             var row_no = (table.data('current_page') - 1) * table.data('per_page') + i + 1;
                             var trow = '<tr> <td scope="row">' + row_no + '</td> <td><a href="#/supplierreport/' + row.supplier_id + '/product" ><i data-toggle="tooltip" class="table_model_item">' + row.supplier_name + '</i></a></td> <td class="text-center">' + row.item_count + '</td>  <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.selling_price + '</span></td></tr>';
                             $('#view_supplierproductreport').children('tbody').append(trow);
-                            $('span.number').number(true, PosnicPro.moneyDigits());
+                            $('span.number').number(true, 2);
                         }
                     } else {
                         var supplierproductreport = [];
@@ -358,9 +358,9 @@ PosnicPro.suppliersalereport = {
                         for (var i = 0; i < response.data.list.length; i++) {
                             var row = response.data.list[i];
                             var row_no = (table.data('current_page') - 1) * table.data('per_page') + i + 1;
-                            var trow = '<tr> <td scope="row">' + row_no + '</td> <td>' + row.name + '</td> <td class="text-center">' + row.item_quantity + '</td> <td class="text-center">' + row.sales_count + '</td> <td class="text-right">' + currency + '<span>' + PosnicPro.formatMoneyAmount(row.sales_profit) + '</span></td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.sales_avg + '</span></td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.total_amount + '</span></td></tr>';
+                            var trow = '<tr> <td scope="row">' + row_no + '</td> <td>' + row.name + '</td> <td class="text-center">' + row.item_quantity + '</td> <td class="text-center">' + row.sales_count + '</td> <td class="text-right">' + currency + '<span>' + row.sales_profit.toFixed(2) + '</span></td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.sales_avg + '</span></td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.total_amount + '</span></td></tr>';
                             $('#view_suppliersalereport').children('tbody').append(trow);
-                            $('span.number').number(true, PosnicPro.moneyDigits());
+                            $('span.number').number(true, 2);
                         }
                     } else {
                         var suppliersalereport = [];
@@ -462,7 +462,7 @@ PosnicPro.supplierproductdetails = {
 
                         var trow = '<tr> <td scope="row">' + row_no + '</td> <td>' + row.name + '</td> <td class="export-date">' + updateDate + '</td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.selling_price + '</span></td></tr>';
                         $('#view_supplierproductdetails').children('tbody').append(trow);
-                        $('span.number').number(true, PosnicPro.moneyDigits());
+                        $('span.number').number(true, 2);
                     }
 
                     $('.supplier_product_details_selling').html(response.data.total.total);

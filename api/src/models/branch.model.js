@@ -1,5 +1,5 @@
-const { isReplica } = require('../utils/register-authority');
 const registerLinkId = require('../utils/register-link');
+const { isReplica } = require('../utils/register-authority');
 const accountAuthority = require('../utils/account-authority');
 const { searchPattern } = require('../utils/safe-search');
 const { Schema, Types } = require('mongoose');
@@ -60,8 +60,6 @@ const branchSchema = new Schema(
     pincode: { type: String },
     currency_text: { type: String },
     currency_value: { type: Array, default: [] },
-    /** Ghazal: internal amount semantics (`toman`); not an ISO currency code. */
-    currency_amount_unit: { type: String },
     currency: { type: String },
     number_format: { type: String, enum: ['auto', 'international', 'indian'], default: 'auto' },
     time_zone: { type: String, default: 'Asia/Calcutta' },
@@ -699,38 +697,50 @@ class BranchModel {
 
       // Resolve links before choosing a session. An empty assignment list
       // means unrestricted. Never restore a removed or unassigned register.
+      const managed = Boolean(process.env.POSNIC_MANAGED_PROFILE);
       let offered = registerData;
       if (
+        managed &&
+        (!user?._id ||
+          !user.license ||
+          branch.disabled === true ||
+          branch.activate === false ||
+          branch.isActive === false ||
+          branch.is_active === false)
+      ) {
+        offered = [];
+      } else if (
         user?._id &&
         user.license &&
-        (process.env.POSNIC_MANAGED_PROFILE ||
-          !accountAuthority.storeManagerType(String(user.usertype || '').toLowerCase()))
+        (managed || !accountAuthority.storeManagerType(String(user.usertype || '').toLowerCase()))
       ) {
-        const actor = await this.model.db
-          .collection('users')
-          .findOne(
-            { _id: new Types.ObjectId(user._id), license: new Types.ObjectId(user.license) },
-            { projection: { registers: 1 } }
-          );
-        if (
-          process.env.POSNIC_MANAGED_PROFILE &&
-          (!actor || (actor.registers != null && !Array.isArray(actor.registers)))
-        ) {
+        const actor = await this.model.db.collection('users').findOne(
+          {
+            _id: new Types.ObjectId(user._id),
+            license: new Types.ObjectId(user.license),
+            ...(managed
+              ? {
+                  ...require('../utils/tenant-context').activeAssignment(user.license),
+                  activate: true,
+                  'branch_access.branch_id': { $in: [branch._id, String(branch._id)] },
+                }
+              : {}),
+          },
+          { projection: { registers: 1 } }
+        );
+        if (!actor || (actor.registers != null && !Array.isArray(actor.registers))) {
           offered = [];
-        } else if (Array.isArray(actor?.registers) && actor.registers.length) {
+        } else if (actor.registers?.length) {
           const allowed = new Set(actor.registers.map(registerLinkId));
           offered = registerData.filter((row) => allowed.has(row.register_id));
         }
       }
-      if (process.env.POSNIC_MANAGED_PROFILE) {
-        offered =
-          user?._id && user.license
-            ? await require('../utils/managed-profile').assignedRegisters(
-                this.model.db,
-                branchId,
-                offered
-              )
-            : [];
+      if (managed && offered.length) {
+        offered = await require('../utils/managed-profile').assignedRegisters(
+          this.model.db,
+          branchId,
+          offered
+        );
       }
       const enabled = branch.cash_register_enable !== false;
       const mine = enabled ? offered.filter((row) => row.resume_session_id) : [];
@@ -1117,7 +1127,7 @@ class BranchModel {
           return {
             status: false,
             message:
-              `Your Ghazal plan covers ${cloudBranchLimit} outlet${cloudBranchLimit > 1 ? 's' : ''}. ` +
+              `Your Posnic plan covers ${cloudBranchLimit} outlet${cloudBranchLimit > 1 ? 's' : ''}. ` +
               'Add another from your account, or contact your provider.',
             data: null,
           };
@@ -1569,44 +1579,25 @@ class BranchModel {
         return { status: false, message: 'Branch id is required' };
       }
 
-      // Process registers. A register that already exists on the branch KEEPS
-      // its register_id (matched by name) - regenerating ids on every edit
-      // would orphan user links and historical cashregister sessions that
-      // reference them. Only genuinely new names get a new id. If the current
-      // registers can't be read, fall back to minting ids (legacy behaviour)
-      // rather than failing the update.
-      let currentRegisters = [];
-      try {
-        const existing = await this.model
-          .findOne({
-            _id: id,
-            ...require('../utils/record-scope').scope(
-              { licenseId: user.license || user.license_id },
-              false
-            ),
-          })
-          .select('register')
-          .lean();
-        currentRegisters = (existing && existing.register) || [];
-      } catch (lookupErr) {
-        currentRegisters = [];
-      }
-      const existingByName = new Map(
-        currentRegisters
-          .filter((r) => r && r.register_name)
-          .map((r) => [String(r.register_name).trim(), r.register_id])
-      );
-      const registers = [];
+      const filter = {
+        _id: id,
+        ...require('../utils/record-scope').scope(
+          { licenseId: user.license || user.license_id },
+          false
+        ),
+      };
+      const registerUpdate = {};
       if (Array.isArray(data.register)) {
-        data.register.forEach((regName) => {
-          if (regName) {
-            const name = String(regName).trim();
-            registers.push({
-              register_id: existingByName.get(name) || new Types.ObjectId(),
-              register_name: name,
-            });
-          }
-        });
+        const existing = await this.model.findOne(filter).select('register').lean();
+        if (!existing) return { status: false, message: 'Branch not found' };
+        const edit = require('../utils/branch-register-edit').editRegisters(
+          existing,
+          data,
+          () => new Types.ObjectId()
+        );
+        if (!edit.status) return edit;
+        registerUpdate.register = edit.register;
+        filter.register = edit.match;
       }
 
       const updateData = {
@@ -1618,33 +1609,24 @@ class BranchModel {
         store_address: data.address?.trim(),
         store_email: data.email?.trim(),
         store_telephone: data.phone?.trim(),
-        register: registers,
-
-        // Settings that might be passed or preserved
-        stock_management: data.stock_management || false,
-        stock_management_log: data.stock_management_log || false,
-        sale_inline_editor: data.sale_inline_editor || false,
+        ...registerUpdate,
 
         updated_by_id: user._id,
         updated_by: user.username,
         updated_date: new Date(),
       };
 
+      // A register-only save must not reset settings managed by another form.
+      for (const key of ['stock_management', 'stock_management_log', 'sale_inline_editor']) {
+        if (data[key] !== undefined) updateData[key] = data[key] || false;
+      }
+
       const branch = await this.model
-        .findOneAndUpdate(
-          {
-            _id: id,
-            ...require('../utils/record-scope').scope(
-              { licenseId: user.license || user.license_id },
-              false
-            ),
-          },
-          { $set: updateData },
-          { new: true, runValidators: true }
-        )
+        .findOneAndUpdate(filter, { $set: updateData }, { new: true, runValidators: true })
         .lean();
 
       if (!branch) {
+        if (registerUpdate.register) return require('../utils/branch-register-edit').conflict();
         return { status: false, message: 'Branch not found' };
       }
 

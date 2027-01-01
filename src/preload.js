@@ -85,7 +85,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     activate:   (details) => ipcRenderer.invoke('cloud:activate', details),
     resume: () => ipcRenderer.invoke('cloud:resume'),
     manageShops: () => ipcRenderer.invoke('cloud:manage-shops'),
-    status:     () => ipcRenderer.invoke('cloud:status'),
+    status:     (setupOnly = false) => ipcRenderer.invoke('cloud:status', setupOnly === true),
     openWebPOS: () => ipcRenderer.invoke('cloud:open-web-pos'),
     passwordRecovery: () => ipcRenderer.invoke('cloud:password-recovery'),
     signup:     () => ipcRenderer.invoke('cloud:signup'),
@@ -404,11 +404,12 @@ contextBridge.exposeInMainWorld('electron', {
   getBackupConfig: () => ipcRenderer.invoke('backup:get-config'),
   runBackupNow: (force) => ipcRenderer.invoke('backup:run-now', force),
   listBackups: () => ipcRenderer.invoke('backup:list'),
+  exportReceiptComparison: number => ipcRenderer.invoke('backup:compare-receipt', number),
   restoreBackup: (folderPath, options) => ipcRenderer.invoke('backup:restore', folderPath, options),
   deleteBackup: (folderPath) => ipcRenderer.invoke('backup:delete', folderPath),
   getBackupHistory: () => ipcRenderer.invoke('backup:get-history'),
   // The operating-system scheduler commands, with this machine's real paths in
-  // them. Backups only run while Ghazal is open; this is how a shop that closes
+  // them. Backups only run while Posnic is open; this is how a shop that closes
   // the till every evening still gets an overnight one.
   getScheduleInstructions: (options) => ipcRenderer.invoke('backup:schedule-instructions', options),
   

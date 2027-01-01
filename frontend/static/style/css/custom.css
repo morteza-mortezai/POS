@@ -446,55 +446,42 @@
     background-color: #f84856;
     border-color: #f84856
 }
-/* Branch/settings stacked rows: register, email, variant, printer, cash denom */
-.register-input,
-.cashregisters-input,
-.variant-input,
-.email-input {
-    position: relative;
+/*branch table edit model button adjuce*/
+.save-field,.remove-variant-field,.remove-email-field, .remove-printer-field{
+    float: right;
+    margin-right: -45px;
+    margin-top: -40px;
+    width: 33px !important;
+    height: 34px !important;
+    padding: 6px 6px 6px 8px !important;
+}
+
+.add-variant-field,.add-email-field, .add-printer-field{
+    float: right;
+    margin-right: -85px;
+    margin-top: -40px;
+    width: 33px !important;
+    height: 34px !important;
+    padding: 6px 6px 6px 8px !important;
+}
+.add-field{
+    float: right;
+    margin-right: -85px;
+    margin-top: -40px;
+    width: 33px !important;
+    height: 34px !important;
+    padding: 6px 6px 6px 8px !important;
+}
+.remove-field,.remove-variant-field{
+    float: right;
+    margin-right: -45px;
+    margin-top: -40px;
+    width: 33px !important;
+    height: 34px !important;
+    padding: 6px 6px 6px 8px !important;
+}
+.register-input,.cashregisters-input,.variant-input{
     padding-bottom: 10px;
-}
-.register-input > input,
-.cashregisters-input > input,
-.variant-input > input,
-.email-input > input {
-    padding-inline-end: 5.25rem;
-}
-.register-input > :is(.remove-field, .add-field),
-.cashregisters-input > :is(.remove-field, .add-field),
-.variant-input > :is(.remove-variant-field, .add-variant-field),
-.email-input > :is(.remove-email-field, .add-email-field, .remove-printer-field, .add-printer-field) {
-    position: absolute;
-    inset-block-start: 5px;
-    float: none;
-    margin: 0;
-    width: 33px !important;
-    height: 34px !important;
-    padding: 6px 6px 6px 8px !important;
-    z-index: 1;
-}
-.register-input > :is(.remove-field),
-.cashregisters-input > :is(.remove-field),
-.variant-input > :is(.remove-variant-field),
-.email-input > :is(.remove-email-field, .remove-printer-field) {
-    inset-inline-end: 2.75rem;
-}
-.register-input > :is(.add-field),
-.cashregisters-input > :is(.add-field),
-.variant-input > :is(.add-variant-field),
-.email-input > :is(.add-email-field, .add-printer-field) {
-    inset-inline-end: 0.25rem;
-}
-.save-field {
-    position: absolute;
-    inset-block-start: 5px;
-    inset-inline-end: 2.75rem;
-    float: none;
-    margin: 0;
-    width: 33px !important;
-    height: 34px !important;
-    padding: 6px 6px 6px 8px !important;
-    z-index: 1;
 }
 .select_page{
     padding: 1px 25px 1px 5px !important;
@@ -894,6 +881,32 @@ label{
 
 .import-table > thead > tr > th {
     font-size: 9px;
+}
+
+/* Keep the complete import result visible on desktop, including Status. */
+@media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+    #import_modal .modal-dialog {
+        max-width: 880px;
+    }
+
+    #import_modal .hide-import-table {
+        max-height: 40vh !important;
+        overflow: auto !important;
+    }
+
+    #import_modal .import-table > tbody > tr > td,
+    #import_modal .import-table > thead > tr > th {
+        font-size: 14px;
+        line-height: 1.4;
+        padding: 8px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    #import_modal #importNumberHelp,
+    #import_modal #errorMessages:not(:empty) {
+        margin: 0 16px 12px;
+    }
 }
 
 input[type="checkbox"], .checkbox input[type="checkbox"], .checkbox-inline input[type="checkbox"] {
@@ -1408,17 +1421,6 @@ input[type="checkbox"]:checked:after, .checkbox input[type="checkbox"]:checked:a
 #dashboard #dashboard_refresh:disabled{cursor:progress;opacity:.65}
 #dashboard #dashboard_refresh:focus-visible{outline:2px solid var(--theme-primary-color,#506fe4);outline-offset:2px}
 #dashboard #dashboard_refresh_status{grid-column:1/-1;margin-top:8px!important}
-#dashboard .dashboard-kpi-cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.35rem .25rem;min-height:3.5rem}
-#dashboard .dashboard-kpi-label{font-size:.75rem;line-height:1.35;font-weight:500;color:var(--theme-text-muted,#6c757d);margin:0 0 .35rem;max-width:11.5rem}
-#dashboard .dashboard-kpi-value{font-size:1.0625rem;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums;color:var(--theme-text-primary,#183047);margin:0;word-break:break-word}
-#dashboard .dashboard-kpi-value .dashboard-kpi-currency{display:block;font-size:.6875rem;font-weight:500;line-height:1.2;color:var(--theme-text-muted,#6c757d);margin-bottom:.12rem}
-#dashboard .dashboard-kpi-value .dashboard-kpi-amount{display:block;font-size:inherit;font-weight:inherit;font-variant-numeric:tabular-nums}
-@media(min-width:992px){#dashboard .dashboard-kpi-value{font-size:1.1875rem}}
-#dashboard .dashboard-profit-grid .dashboard-kpi-value{font-size:1rem}
-#dashboard .dashboard-kpi-value--hero{font-size:1.5rem;font-weight:700;line-height:1.2}
-#dashboard .dashboard-kpi-sub{font-size:.75rem;line-height:1.35;color:var(--theme-text-muted,#6c757d);margin-top:.3rem}
-#dashboard .dashboard-kpi-cell--hero{border-inline-start:1px solid var(--theme-border-color,#eef0f3);padding-inline-start:.85rem}
-@media(max-width:767px){#dashboard .dashboard-kpi-cell--hero{border-inline-start:none;border-block-start:1px solid var(--theme-border-color,#eef0f3);padding-inline-start:.25rem;padding-block-start:.75rem;margin-block-start:.15rem}}
 @media(max-width:600px){#dashboard .dashboard-period-controls{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:6px}#dashboard #btnDashboardCountDay{grid-column:1}}
 @media (max-width: 320px) {
     .shop_button_group,.shop_name,.shop_img{
@@ -1733,9 +1735,6 @@ input[type="checkbox"]:checked:after, .checkbox input[type="checkbox"]:checked:a
     padding: 15px;
     border-radius: 25px;
     background: #fdfdfd;
-}
-#sales_new_item_name{
-    width:23% !important;
 }
 .custom-control-label {
     cursor: pointer;
@@ -2089,16 +2088,9 @@ main {
 }
 
 #dropdownMenuButton{
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
     background-color: rgba(150,163,182,0.1);
     border: none;
     color: #96a3b6;
-}
-#dropdownMenuButton > .feather {
-    margin: 0 !important;
-    flex-shrink: 0;
 }
 #dropdownMenuButton:hover{
     background-color: var(--theme-primary-color, #506fe4) !important;
@@ -2513,22 +2505,16 @@ input:checked + .slider:before {
     align-items: center;
     column-gap: 12px;
 }
-.topbar .togglebar { justify-self: start; }
-.topbar .header-search-slot { justify-self: stretch; min-width: 0; width: 100%; max-width: 400px; }
-.topbar .infobar { justify-self: end; }
 .header-search-slot {
     container-type: inline-size;
     display: flex;
     justify-content: center;
-    align-items: center;
 }
 .global-search-trigger {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    box-sizing: border-box;
     width: min(100%, 400px);
-    min-width: 36px;
     height: 36px;
     padding: 0 12px;
     border: 1px solid var(--theme-border-color, #c8d2e0);
@@ -2537,37 +2523,13 @@ input:checked + .slider:before {
     color: var(--theme-text-primary, #263859);
     white-space: nowrap;
     cursor: pointer;
-    flex-shrink: 0;
 }
 .global-search-trigger:hover, .global-search-trigger:focus-visible { border-color: var(--theme-primary-color, #506fe4); }
-.global-search-trigger span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.global-search-trigger kbd { margin-inline-start: auto; flex-shrink: 0; background: transparent; color: inherit; opacity: .75; }
-@container (max-width: 300px) { .global-search-trigger kbd { display: none; } }
-@container (max-width: 160px) {
+.global-search-trigger kbd { margin-left: auto; background: transparent; color: inherit; opacity: .75; }
+@container (max-width: 200px) { .global-search-trigger kbd { display: none; } }
+@container (max-width: 135px) {
     .global-search-trigger span { display: none; }
-    .global-search-trigger {
-        width: 36px;
-        min-width: 36px;
-        max-width: 36px;
-        padding: 0;
-        justify-content: center;
-    }
-}
-@media (min-width: 768px) {
-    .topbar > .row > .align-self-center {
-        grid-template-columns: auto minmax(140px, 1fr) auto;
-    }
-    .topbar .header-search-slot {
-        min-width: 140px;
-        justify-self: center;
-        margin-inline: auto;
-    }
-    #posnic-header-search.global-search-trigger {
-        width: 100%;
-    }
-}
-@media (min-width: 768px) and (max-width: 1280px) {
-    #posnic-header-search.global-search-trigger kbd { display: none; }
+    .global-search-trigger { width: 36px; padding: 0; justify-content: center; }
 }
 #posnic-mobile-search { width: 36px; padding: 0; justify-content: center; }
 /* Keep floating shortcuts clear of the label and customer dialog actions. */
@@ -2875,6 +2837,117 @@ body.customer-editor-open > :is(#ai-assist-launch, #posnic-desktop-fab) {
     text-align: center;
     font-weight: 600;
 }
+.counter-inbox:not([hidden]) + #bell_feed_list .bellfeed-empty { display: none; }
+.counter-inbox header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding-block: 4px 10px;
+    font-size: 14px;
+}
+.counter-inbox header span, .counter-note > time {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--theme-text-muted, #526477);
+}
+.counter-note {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(40%);
+    align-items: baseline;
+    column-gap: 10px;
+    padding: 11px 0 4px;
+    border-top: 1px solid rgba(125, 144, 164, .24);
+}
+.counter-note[hidden] { display: none; }
+.counter-inbox .counter-note p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: start;
+    color: var(--theme-text-primary, #23334a);
+}
+.counter-note.is-new p { font-weight: 600; }
+.counter-note.is-new p::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    vertical-align: .12em;
+    background: #0d9488;
+}
+.counter-note small:not(.sr-only) {
+    grid-column: 1 / -1;
+    margin-block: 4px 6px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.counter-inbox button {
+    min-height: 42px;
+    min-width: 44px;
+    max-width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--theme-text-muted, #475b70);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.counter-inbox .counter-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-block-end: 6px;
+}
+.counter-inbox .counter-filters button {
+    flex: 1 1 auto;
+    min-inline-size: 44px;
+    color: inherit;
+}
+.counter-inbox .counter-filters [aria-pressed="true"] {
+    background: rgba(95, 135, 170, .15);
+    font-weight: 600;
+    box-shadow: inset 0 -2px currentColor;
+}
+.counter-inbox .counter-acknowledge {
+    justify-self: start;
+    color: #087368;
+    color: color-mix(in srgb, var(--theme-text-primary, #16203a) 36%, #009589);
+    font-weight: 600;
+}
+.counter-acknowledge::before {
+    content: "";
+    display: inline-block;
+    width: 11px;
+    height: 6px;
+    margin-inline-end: 7px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-3px) rotate(-45deg);
+}
+.counter-inbox .counter-close { justify-self: end; }
+.counter-inbox .counter-more {
+    width: 100%;
+    background: rgba(90, 131, 180, .08);
+    color: var(--theme-text-primary, #23334a);
+    font-weight: 600;
+}
+.counter-inbox button:hover { background: rgba(95, 135, 170, .14); }
+.counter-inbox button:focus-visible, .counter-note:focus-visible {
+    outline: 2px solid var(--theme-primary-color, #2c65b4);
+    outline-offset: -2px;
+}
+.counter-inbox button:disabled { cursor: wait; opacity: .65; }
 #bell_feed_list {
     max-height: 40vh;
     overflow-y: auto;
@@ -3256,8 +3329,6 @@ body.customer-editor-open > :is(#ai-assist-launch, #posnic-desktop-fab) {
 #sales_view .modal-dialog { max-width: min(1100px, 94vw); }
 #sales_view .modal-body { padding: 20px 30px; }
 #sales_view .modal-body table { width: 100%; }
-[dir="rtl"] #sales_view .invoice-name { text-align: start; }
-[dir="rtl"] #sales_view .order-total table td.pull-right { float: none; text-align: end; }
 
 /* Variant families read as a stack of choices before you tap - two
    offset card edges behind the tile (owner: variants must look a
@@ -3875,7 +3946,35 @@ tr[data-sale-edit]:focus-visible { outline:2px solid var(--theme-primary-color,#
 
 /* Totals column: tighter rows, labels on one line */
 td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padding-top: 7px !important; padding-bottom: 7px !important; }
-.add-disc-row .discount-label .label-text { white-space: nowrap; font-size: 14px; }
+.add-disc-row .discount-label .label-text { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+#sales_new #return_discount.empty-discount { display:none !important; }
+#sales_new .bill-discount-line {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
+}
+#sales_new .bill-discount-line .discount-label { flex-wrap:wrap; gap:6px; min-width:0; }
+#sales_new #bill_discount_adjust.bill-increase {
+    padding:3px 4px; min-height:32px; font-size:13px; white-space:normal;
+    color:var(--theme-primary-color, #0759bd); border:0; background:transparent;
+}
+#sales_new .bill-increase:hover { text-decoration:underline; }
+#sales_new .bill-increase[hidden] { display:none !important; }
+#sales_new .bill-value {
+    margin-inline-start:auto; gap:0; border:1px solid var(--theme-border-color, #ced7e5);
+    border-radius:5px; max-width:100%; font-variant-numeric:tabular-nums;
+}
+#sales_new .bill-value:focus-within { outline:2px solid var(--theme-primary-color, #0759bd); outline-offset:1px; }
+#sales_new .bill-value .toggle-icon {
+    padding-inline:7px; min-width:34px; width:auto; height:34px; border:0;
+    border-inline-end:1px solid var(--theme-border-color, #ced7e5); border-radius:4px;
+    background:var(--theme-light-bg, rgba(104,135,180,.09));
+}
+#sales_new .bill-value .toggle-icon::after { content:'⇄'; margin-inline-start:4px; }
+#sales_new .bill-value a#extraDisc {
+    padding:5px 6px; min-width:62px; text-align:end; border-bottom:0; text-decoration:none;
+    font-size:15px; font-weight:600; color:inherit; overflow-wrap:anywhere;
+}
+#sales_new .bill-value a#extraDisc[data-rate-label] { min-width:62px; }
+#sales_new .bill-value a#extraDisc:hover { color:var(--theme-primary-color, #0759bd); }
 
 /* The additional-discount currency/percent switch looks like the button
    it is - bordered, hoverable, with its tooltip explaining the flip */
@@ -3931,7 +4030,7 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 #feature_detail_modal .fd-shots { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 14px; }
 #feature_detail_modal .fd-shots img { height: 180px; aspect-ratio: 8/5; object-fit: cover; border: 1px solid #e3e7ee; border-radius: 8px; }
 #feature_detail_modal .fd-text { font-size: 14px; color: #3c4452; line-height: 1.65; margin-bottom: 0; }
-#feature_detail_modal .fd-list { font-size: 14px; color: #3c4452; line-height: 1.8; padding-inline-start: 20px; margin-bottom: 0; }
+#feature_detail_modal .fd-list { font-size: 14px; color: #3c4452; line-height: 1.8; padding-left: 20px; margin-bottom: 0; }
 #feature_detail_modal .q-label { margin-top: 16px; font-size: 12px; }
 /* Feature settings page sections */
 .fc-section { padding: 14px 0; border-bottom: 1px solid #eef1f5; }
@@ -3948,7 +4047,7 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 #v-pills-featureconf .fd-shots { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 14px; }
 #v-pills-featureconf .fd-shots img { height: 180px; aspect-ratio: 8/5; object-fit: cover; border: 1px solid #e3e7ee; border-radius: 8px; }
 #v-pills-featureconf .fd-text { font-size: 14px; color: #3c4452; line-height: 1.65; margin-bottom: 0; }
-#v-pills-featureconf .fd-list { font-size: 14px; color: #3c4452; line-height: 1.8; padding-inline-start: 20px; margin-bottom: 0; }
+#v-pills-featureconf .fd-list { font-size: 14px; color: #3c4452; line-height: 1.8; padding-left: 20px; margin-bottom: 0; }
 #v-pills-featureconf .q-label { margin-top: 16px; font-size: 12px; }
 #v-pills-featureconf .badge-success { background: #2bb76f; }
 
@@ -4631,7 +4730,7 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 .lf-btn-active { font-weight: 600; }
 .lf-count {
     display: inline-block;
-    margin-inline-start: 6px;
+    margin-left: 6px;
     min-width: 18px;
     padding: 0 5px;
     border-radius: 9px;
@@ -4971,18 +5070,6 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
  * Scoped to the tender panel by id. The same head markup is used by
  * every settings sidebar, and only this one was asked about.
  * ------------------------------------------------------------------ */
-#infobar-settings-sidebar-tender-details .tender-denom-column {
-    display: none !important;
-}
-#infobar-settings-sidebar-tender-details .tender-details-columns > .col-lg-4:not(.tender-denom-column) {
-    flex: 0 0 50%;
-    max-width: 50%;
-}
-#infobar-settings-sidebar-tender-details .tender-payment-status-label {
-    font-size: 14px;
-    font-weight: 700;
-    margin-inline-end: 6px;
-}
 #infobar-settings-sidebar-tender-details .infobar-settings-sidebar-head {
     padding-top: 4px;      /* was 14px */
     padding-right: 20px;   /* was 30px */
@@ -5680,9 +5767,10 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
     display: none;
 }
 
-.first-run-row-badge {
+.first-run-row.is-recommended .first-run-row-text b::after {
+    content: "Recommended";
     display: inline-block;
-    margin-inline-start: 8px;
+    margin-left: 8px;
     padding: 2px 7px;
     border-radius: 999px;
     background: rgba(80, 111, 228, 0.11);
@@ -5719,26 +5807,10 @@ td.payable-total, td.pay_amount_total, td.discount-percentage-line-heigth { padd
 }
 
 /* flex-shrink:0 or the switch is the thing that collapses when the
-   description is long, which is the one element that must not.
-   Keep the track inside a fixed-width box (same as Features cards):
-   Bootstrap's negative ::before offset sits outside the row and is
-   clipped by .first-run-list's vertical scroll in RTL. */
-#feature_intro_modal .first-run-switch.custom-switch {
+   description is long, which is the one element that must not. */
+.first-run-switch {
     flex: 0 0 auto;
-    padding-left: 0;
-    padding-right: 0;
-    width: 1.75rem;
-    min-height: calc(1rem + .25rem + 2px);
-}
-
-#feature_intro_modal .first-run-switch .custom-control-label::before {
-    left: 0;
-    right: 0;
-}
-
-#feature_intro_modal .first-run-switch .custom-control-label::after {
-    left: 2px;
-    right: auto;
+    padding-left: 2.25rem;
 }
 
 /*
@@ -6681,10 +6753,7 @@ tr.s-doc-purchase-row:hover td { background: rgba(9, 105, 218, 0.05); }
 .purchases-split .p-col-created,
 .purchases-split .p-col-expected { display: none; }
 .p-col-progress { display: inline; }
-/* The rail is 330px wide; page buttons plus a translated "page N of M · X items"
-   line wrap onto two rows. Prev/next and the summary are enough — the summary
-   already names the page number. */
-.master-detail > .md-rail .q-pg-num { display: none; }
+.purchases-split .q-pg-num { display: none; }
 /* Panes scroll INSIDE, below their toolbar, so dropdown menus stay
    unclipped and a long document's total is always reachable (owner: "not
    able to scroll bottom"). Phones fall back to the page scroll. */
@@ -7101,7 +7170,7 @@ tr.s-doc-purchase-row:hover td { background: rgba(9, 105, 218, 0.05); }
     transition: opacity .18s ease, transform .18s ease;
 }
 #v-pills-modules .module-card:hover::after { opacity: .8; transform: rotate(-45deg) translate(0, 0); }
-#v-pills-modules .module-desc { padding-inline-end: 18px; }
+#v-pills-modules .module-desc { padding-right: 18px; }
 #v-pills-modules .module-card.is-off { opacity: 0.7; }
 #v-pills-modules .module-card.is-off:hover { opacity: 1; }
 /* Hidden by the All / On / Off chip; search-miss is the search's own class. */
@@ -8295,10 +8364,97 @@ tr.s-doc-purchase-row:hover td { background: rgba(9, 105, 218, 0.05); }
     height:auto; min-height:0; margin-bottom:0 !important; padding-bottom:4px !important;
 }
 #sales_new #sales_new_item_name { scroll-margin-block-start:135px; }
-#sales_new .sale-header { display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; }
-#sales_new .sale-header-main { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
+#sales_new .sale-header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+#sales_new .sale-header-main { flex:1 1 660px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
 #sales_new .sale-header .page-title { margin:0; flex:none; }
-#sales_new .sale-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#sales_new .sale-header-actions { flex:1 1 520px; min-width:0; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#sales_new .sale-header-actions .sales-search-toolbar .btn { min-height:38px; padding:6px 10px; }
+#sales_new #items_view_hide .nav-justified .nav-item { flex:1 1 auto; }
+#sales_new #items_view_hide .nav-justified .items_head { padding-inline:4px; }
+
+#sales_new #sales_new_grand_total[role="button"] { cursor:text; }
+#sales_new #sales_new_grand_total:focus-visible { outline:2px solid var(--theme-primary-color); outline-offset:3px; }
+#sales_new #pay_total_hide > .pull-right:has(#sale_pay_target:not([hidden])) { display:flex; align-items:center; max-width:100%; }
+#sales_new #sale_pay_target:not([hidden]) { width:10ch; min-width:0; font-size:16px; font-weight:600; text-align:end; padding-inline:4px; }
+#sales_new #sale_pay_error:not([hidden]) { display:block; clear:both; font-size:13px; line-height:1.3; }
+#sales_new #extraDisc[data-rate-label] { font-size:0 !important; }
+#sales_new #extraDisc[data-rate-label]::before { content:attr(data-rate-label); font-size:1rem; }
+#sales_new .discount-input .editableform .control-group { display:flex; flex-direction:column; align-items:flex-end; }
+#sales_new .discount-input .editable-error-block { color:var(--bs-danger, #b42318); font-size:13px; max-width:8rem; white-space:normal; }
+
+/* Compact carts have no visible column header. Align the first name with Products
+   beside the search field (38px), its gap (12px) and the tab text inset (2px). */
+@media (min-width:992px) {
+    @container sale-cart (max-width:780px) {
+        #sales_new #items_view_hide:not([style*="display: none"]) + #instance-view #sales_table > .table-responsive:has(#sales_new_items_table) {
+            margin-block-start:52px;
+        }
+    }
+}
+/* Line captions follow the translated column headers in compact carts. */
+#sales_new #sales_table { container: sale-cart / inline-size; }
+@container sale-cart (max-width: 780px) {
+    #sales_new #sales_new_items_table:has(tr[data-cart-captions]) {
+        display:block;
+        & thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+        & tbody { display:block; }
+        & tr[data-cart-captions] {
+            display:grid;
+            grid-template-columns:var(--qty-width, 132px) 1fr 1.2fr 1fr 1fr 1.4fr;
+            align-items:center;
+            padding:4px 10px 10px !important;
+            border-bottom:1px solid var(--theme-border-color);
+        }
+        & td { padding:0; text-align:center; min-width:0; overflow-wrap:anywhere; }
+        & td[id^="addSalesLineItemName_"] {
+            grid-area:1 / 1 / 2 / -1;
+            margin-inline-end:105px;
+            width:auto;
+            font-size:15px !important;
+            font-weight:600;
+            text-align:start;
+        }
+        & td[id^="addSalesRemoveLineItem_"] { grid-area:1 / 1 / 2 / -1; justify-self:end; min-width:0; }
+        & td[id^="addSalesRemoveLineItem_"] :is(button,a) { margin:0 !important; min-height:36px; height:36px; min-width:38px; padding:0; }
+        & td[data-caption] { align-self:end; line-height:40px; font-variant-numeric:tabular-nums; }
+        & td[data-caption]::before {
+            content:attr(data-caption);
+            display:block;
+            margin-block:2px 4px;
+            font-size:13px;
+            font-weight:500;
+            line-height:18px;
+            color:var(--theme-text-secondary);
+        }
+        & td:nth-child(2) .input-group { margin-inline:auto; }
+        & .cart-qty { flex-basis:52px; width:52px; }
+        & .button_qty_check { min-width:38px; max-width:40px; }
+        & td:nth-child(7) { text-align:end; font-weight:600; }
+    }
+}
+@container sale-cart (max-width: 460px) {
+    #sales_new #sales_new_items_table:has(tr[data-cart-captions]) {
+        --qty-width:110px;
+        & td[id^="addSalesLineItemName_"] { font-size:14px !important; }
+        & .button_qty_check { min-width:30px; max-width:30px; padding:0; }
+        & .cart-qty { flex-basis:46px; min-width:46px; width:46px; }
+    }
+}
+@media (pointer:fine) {
+    #sales_new .sale-header .sale-header-actions .pos-compact-action { min-height:38px; }
+}
+#sales_new #paymentdisplay :is(#return_discount, #return_tax) { line-height:1.4; }
+#sales_new #sales_gst_breakdown:empty { margin:0; }
+#sales_new .sale-header .page-title { padding-inline:0; }
+@media (min-width:768px) and (max-width:1150px) {
+    #sales_new #paymentdisplay :is(#return_discount, #return_tax) { text-align:end; }
+    #sales_new #paymentdisplay :is(#return_discount, #return_tax) > .pull-right { display:block; float:none !important; }
+    #sales_new #return_tax .sale-tax-summary { display:block; }
+    #sales_new #return_tax .sale-tax-values { display:block; text-align:end; }
+    #sales_new .sale-header-main { display:contents; }
+    #sales_new .sale-header-actions { order:1; flex-basis:100%; }
+}
+#sales_new #payment_note .sale-actionbar-sep { display:none; }
 #sales_new .sale-header-actions:empty { display:none; }
 #sales_new .sale-header-actions .btn { min-height:44px; padding:8px 12px; margin:0; white-space:normal; }
 /* Secondary actions keep the same surface, typography and hit area on every theme. */
@@ -8477,7 +8633,7 @@ tr.s-doc-purchase-row:hover td { background: rgba(9, 105, 218, 0.05); }
 /* Table search keeps the date shortcut beside a single query and options bar. */
 .lf-search-bar {
     display:flex; align-items:center; gap:8px; min-width:0; height:36px;
-    flex:1 1 320px; max-width:360px; padding-block:0; padding-inline:12px 4px;
+    flex:1 1 320px; max-width:360px; padding:0 4px 0 12px;
     border:1px solid var(--theme-border-color,#c8d2e0); border-radius:8px;
     background:var(--theme-card-bg,#fff); color:var(--theme-text-primary,#23334c);
 }
@@ -8507,7 +8663,7 @@ dialog.lf-options-panel, #sales_filter_dialog.lf-options-panel {
 dialog.lf-options-panel::backdrop, #sales_filter_dialog.lf-options-panel::backdrop { background:transparent; }
 .lf-options-panel footer .btn, #sales_filter_dialog .sales-filter-footer .btn { border-radius:20px; }
 @media(max-width:600px) {
-    .lf-search-bar { padding-inline-start:10px; gap:4px; }
+    .lf-search-bar { padding-left:10px; gap:4px; }
     dialog.lf-options-panel, #sales_filter_dialog.lf-options-panel { padding:14px; }
 }
 .lf-date-preview { flex:none; max-width:35%; height:32px; padding:4px 8px; overflow:hidden; white-space:nowrap; border:1px solid var(--theme-border-color,#ccd3df); border-radius:7px; background:var(--theme-card-bg,#fff); }
@@ -8669,7 +8825,7 @@ dialog.lf-options-panel header button[aria-label="Close"] {
 .transaction-filter-summary > :empty {display:none!important;}
 .items-list-toolbar {display:flex; flex-wrap:wrap; align-items:center; gap:0 16px;}
 .items-list-toolbar #items_filter_panel {flex:1 1 220px; min-width:0;}
-.items-list-toolbar #items_stock_summary {margin:0; margin-inline-start:auto; justify-content:flex-end;}
+.items-list-toolbar #items_stock_summary {margin:0 0 0 auto; justify-content:flex-end;}
 .items-list-toolbar #items_stock_summary span {white-space:nowrap;}
 .items-list-toolbar > .lf-applied {flex-basis:100%;}
 .items-list-toolbar #items_filter_panel {margin-block:0;}

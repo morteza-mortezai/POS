@@ -1,4 +1,4 @@
-; Ghazal - Custom NSIS Installer Script
+; Posnic - Custom NSIS Installer Script
 ; This script is included during the installation process
 
 ; Let electron-builder control compression of its already archived payload.
@@ -24,22 +24,22 @@ SetDatablockOptimize on
 ; THE SAME SCRIPT IS COMPILED TWICE: once for the installer, once for the
 ; uninstaller (electron-builder defines BUILD_UNINSTALLER for the second
 ; pass). These page texts used to be defined once, so the uninstaller's
-; finish page announced "Ghazal is installed" at the end of an uninstall.
+; finish page announced "Posnic is installed" at the end of an uninstall.
 ; Owner: "i saw message like pos installed on the end while uninstalled."
 !ifdef BUILD_UNINSTALLER
-  !define MUI_WELCOMEPAGE_TITLE "Remove Ghazal"
-  !define MUI_WELCOMEPAGE_TEXT "This removes the Ghazal application from this computer.$\r$\n$\r$\nChoose which business data, hardware settings and backups to keep on the next screen.$\r$\n$\r$\nClose any running copy of Ghazal before continuing."
-  !define MUI_FINISHPAGE_TITLE "Ghazal is removed"
+  !define MUI_WELCOMEPAGE_TITLE "Remove Posnic"
+  !define MUI_WELCOMEPAGE_TEXT "This removes the Posnic application from this computer.$\r$\n$\r$\nChoose which business data, hardware settings and backups to keep on the next screen.$\r$\n$\r$\nClose any running copy of Posnic before continuing."
+  !define MUI_FINISHPAGE_TITLE "Posnic is removed"
   !define MUI_FINISHPAGE_TEXT "$POSNIC_REMOVAL_SUMMARY"
 !else
-  !define MUI_WELCOMEPAGE_TITLE "Welcome to Ghazal"
-  !define MUI_WELCOMEPAGE_TEXT "Ghazal is a point of sale that works without internet. Your sales, stock and customers stay on this computer.$\r$\n$\r$\nSetup installs the application and its database. The first launch takes a few minutes while the database is prepared; later launches take seconds.$\r$\n$\r$\nClose any running copy of Ghazal before continuing."
+  !define MUI_WELCOMEPAGE_TITLE "Welcome to Posnic"
+  !define MUI_WELCOMEPAGE_TEXT "Posnic is a point of sale that works without internet. Your sales, stock and customers stay on this computer.$\r$\n$\r$\nSetup installs the application and its database. The first launch takes a few minutes while the database is prepared; later launches take seconds.$\r$\n$\r$\nClose any running copy of Posnic before continuing."
   ; Kept short on purpose. MUI gives the finish page a fixed text area above the
   ; "run now" checkbox and silently clips whatever does not fit - the first
   ; version of this ended mid-sentence at "your data is on this".
-  !define MUI_FINISHPAGE_TITLE "Ghazal is installed"
+  !define MUI_FINISHPAGE_TITLE "Posnic is installed"
   !define MUI_FINISHPAGE_TEXT "The first launch prepares the database and opens the setup wizard, where you name your shop and create an administrator account.$\r$\n$\r$\nKeep that password safe. Your data lives on this machine."
-  !define MUI_FINISHPAGE_RUN_TEXT "Start Ghazal now"
+  !define MUI_FINISHPAGE_RUN_TEXT "Start Posnic now"
 !endif
 
 
@@ -74,7 +74,7 @@ Var POSNIC_POWERSHELL
 ; Our page functions use MUI_HEADER_TEXT while this file is parsed.
 !include MUI2.nsh
 
-; Ghazal stores its runtime and user-specific data under the current profile.
+; Posnic stores its runtime and user-specific data under the current profile.
 ; Force per-user installation and skip the redundant all-users/current-user page.
 !macro customInstallMode
   StrCpy $isForceCurrentInstall "1"
@@ -83,11 +83,11 @@ Var POSNIC_POWERSHELL
 ; Add a Start Menu folder selection step after the install-location page.
 ; Existing branding, icons, install logic, and finish page remain unchanged.
 !macro customPageAfterChangeDir
-  !define MUI_STARTMENUPAGE_DEFAULTFOLDER "Ghazal"
+  !define MUI_STARTMENUPAGE_DEFAULTFOLDER "Posnic"
   !define MUI_STARTMENUPAGE_REGISTRY_ROOT "HKCU"
-  !define MUI_STARTMENUPAGE_REGISTRY_KEY "Software\Ghazal"
+  !define MUI_STARTMENUPAGE_REGISTRY_KEY "Software\Posnic"
   !define MUI_STARTMENUPAGE_REGISTRY_VALUENAME "Start Menu Folder"
-  !insertmacro MUI_PAGE_STARTMENU Ghazal $POSNIC_START_MENU_FOLDER
+  !insertmacro MUI_PAGE_STARTMENU Posnic $POSNIC_START_MENU_FOLDER
 !macroend
 
 ; Detect same-machine repair/install-over-existing before files are replaced
@@ -123,14 +123,14 @@ Var POSNIC_POWERSHELL
   DetailPrint "Preparing your database and setting up the till..."
   SetDetailsPrint both
   DetailPrint "========================================="
-  DetailPrint "Ghazal Installation Starting"
+  DetailPrint "Posnic Installation Starting"
   DetailPrint "Installation started at: $\r$\n"
   DetailPrint "========================================="
 
   StrCmp $POSNIC_REPAIR_MODE "1" repair_mode_detected normal_install_mode
   repair_mode_detected:
     DetailPrint "REPAIR MODE DETECTED"
-    DetailPrint "Repairing Ghazal application files..."
+    DetailPrint "Repairing Posnic application files..."
     DetailPrint "Database and backups will be kept."
     Goto install_mode_done
   normal_install_mode:
@@ -140,14 +140,12 @@ Var POSNIC_POWERSHELL
   ; its normal login. The application detects genuinely unfinished setup from
   ; the database; a manual installer must not force the setup wizard again.
   
-  ; ── Close any running instance of Ghazal before installing ──
+  ; ── Close any running instance of Posnic before installing ──
   DetailPrint "[TIME CHECK] Step 1 START: Process termination"
   
   ; Kill all possible process names (fast mode)
   DetailPrint "Terminating running instances..."
   nsExec::ExecToLog 'taskkill /F /IM "${APP_EXECUTABLE_FILENAME}" /T'
-  nsExec::ExecToLog 'taskkill /F /IM "Ghazal.exe" /T'
-  nsExec::ExecToLog 'taskkill /F /IM "posnic.exe" /T'
   
   ; Minimal wait for process termination
   DetailPrint "Waiting 500ms for process cleanup..."
@@ -156,7 +154,7 @@ Var POSNIC_POWERSHELL
   DetailPrint "[TIME CHECK] Step 1 COMPLETE: Process termination done"
 
   DetailPrint "[TIME CHECK] Step 2 START: File extraction"
-  DetailPrint "Installing Ghazal files..."
+  DetailPrint "Installing Posnic files..."
   DetailPrint "Target: $INSTDIR"
   DetailPrint "This may take 10-60 seconds depending on disk speed..."
   
@@ -166,29 +164,29 @@ Var POSNIC_POWERSHELL
   DetailPrint "[TIME CHECK] Step 3 START: Shortcuts creation"
   
   DetailPrint "Creating desktop shortcut..."
-  CreateShortcut "$DESKTOP\Ghazal.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
+  CreateShortcut "$DESKTOP\Posnic.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
   
   DetailPrint "Creating start menu shortcut..."
   ; electron-builder creates its default link before customInstall. Replace only
   ; that Start Menu link with the folder selected on the wizard page.
   Delete "$newStartMenuLink"
-  RMDir "$SMPROGRAMS\Ghazal"
-  !insertmacro MUI_STARTMENU_WRITE_BEGIN Ghazal
+  RMDir "$SMPROGRAMS\Posnic"
+  !insertmacro MUI_STARTMENU_WRITE_BEGIN Posnic
     CreateDirectory "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER"
-    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Ghazal.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
-    StrCpy $newStartMenuLink "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Ghazal.lnk"
+    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Posnic.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\resources\app.ico" 0
+    StrCpy $newStartMenuLink "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Posnic.lnk"
     StrCpy $launchLink "$newStartMenuLink"
     WriteRegStr SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" MenuDirectory "$POSNIC_START_MENU_FOLDER"
   !insertmacro MUI_STARTMENU_WRITE_END
   CreateDirectory "$DOCUMENTS\Posnic-Backups"
-  !insertmacro MUI_STARTMENU_WRITE_BEGIN Ghazal
-    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Open Ghazal Backups.lnk" "$WINDIR\explorer.exe" "$DOCUMENTS\Posnic-Backups"
+  !insertmacro MUI_STARTMENU_WRITE_BEGIN Posnic
+    CreateShortcut "$SMPROGRAMS\$POSNIC_START_MENU_FOLDER\Open Posnic Backups.lnk" "$WINDIR\explorer.exe" "$DOCUMENTS\Posnic-Backups"
   !insertmacro MUI_STARTMENU_WRITE_END
   
   DetailPrint "[TIME CHECK] Step 3 COMPLETE: Shortcuts created"
   
   DetailPrint "[TIME CHECK] Step 4 START: Registry configuration"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Ghazal" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Posnic" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
   DetailPrint "[TIME CHECK] Step 4 COMPLETE: Registry configured"
   
   DetailPrint "========================================="
@@ -237,7 +235,7 @@ Var POSNIC_POWERSHELL
 
   is_manual_fresh_install:
     DetailPrint "MANUAL INSTALL - User will launch app manually"
-    DetailPrint "Click desktop shortcut or start menu to launch Ghazal"
+    DetailPrint "Click desktop shortcut or start menu to launch Posnic"
   
   end_restart_check:
   DetailPrint "[TIME CHECK] Installation process finished"
@@ -254,42 +252,42 @@ Var POSNIC_POWERSHELL
 
 !macro customUnWelcomePage
   !insertmacro MUI_UNPAGE_WELCOME
-  UninstPage custom un.GhazalDataPage un.GhazalDataLeave
+  UninstPage custom un.PosnicDataPage un.PosnicDataLeave
 !macroend
 
 !ifdef BUILD_UNINSTALLER
-Function un.GhazalDataPage
+Function un.PosnicDataPage
   IfSilent 0 +2
     Abort
-  !insertmacro MUI_HEADER_TEXT "Remove Ghazal?" "The application will be removed. Choose what to keep."
+  !insertmacro MUI_HEADER_TEXT "Remove Posnic?" "The application will be removed. Choose what to keep."
   nsDialogs::Create 1018
   Pop $0
   ${NSD_CreateCheckbox} 0 0u 100% 18u "Remove all local data"
   Pop $POSNIC_REMOVE_ALL_CHECK
-  ${NSD_OnClick} $POSNIC_REMOVE_ALL_CHECK un.GhazalRemoveAllClick
+  ${NSD_OnClick} $POSNIC_REMOVE_ALL_CHECK un.PosnicRemoveAllClick
   ${NSD_CreateCheckbox} 0 24u 100% 18u "Keep business data"
   Pop $POSNIC_BUSINESS_CHECK
   ${NSD_SetState} $POSNIC_BUSINESS_CHECK $POSNIC_KEEP_BUSINESS
-  ${NSD_OnClick} $POSNIC_BUSINESS_CHECK un.GhazalKeepClick
+  ${NSD_OnClick} $POSNIC_BUSINESS_CHECK un.PosnicKeepClick
   ${NSD_CreateLabel} 14u 42u 95% 14u "Sales, stock, customers and pending changes."
   Pop $0
   ${NSD_CreateCheckbox} 0 58u 100% 18u "Keep hardware settings"
   Pop $POSNIC_HARDWARE_CHECK
   ${NSD_SetState} $POSNIC_HARDWARE_CHECK $POSNIC_KEEP_HARDWARE
-  ${NSD_OnClick} $POSNIC_HARDWARE_CHECK un.GhazalKeepClick
+  ${NSD_OnClick} $POSNIC_HARDWARE_CHECK un.PosnicKeepClick
   ${NSD_CreateLabel} 14u 76u 95% 14u "Scales, printers and kitchen screens."
   Pop $0
   ${NSD_CreateCheckbox} 0 94u 100% 18u "Keep saved backups"
   Pop $POSNIC_BACKUPS_CHECK
   ${NSD_SetState} $POSNIC_BACKUPS_CHECK $POSNIC_KEEP_BACKUPS
-  ${NSD_OnClick} $POSNIC_BACKUPS_CHECK un.GhazalKeepClick
+  ${NSD_OnClick} $POSNIC_BACKUPS_CHECK un.PosnicKeepClick
   ${NSD_CreateLabel} 0 116u 100% 22u "Cloud data stays unchanged. Unchecked local data is permanently deleted. No extra backup is created."
   Pop $0
-  Call un.GhazalSyncRemoveAll
+  Call un.PosnicSyncRemoveAll
   nsDialogs::Show
 FunctionEnd
 
-Function un.GhazalRemoveAllClick
+Function un.PosnicRemoveAllClick
   Pop $0
   ${NSD_GetState} $POSNIC_REMOVE_ALL_CHECK $1
   ${If} $1 == ${BST_CHECKED}
@@ -302,12 +300,12 @@ Function un.GhazalRemoveAllClick
   ${NSD_SetState} $POSNIC_BACKUPS_CHECK $1
 FunctionEnd
 
-Function un.GhazalKeepClick
+Function un.PosnicKeepClick
   Pop $0
-  Call un.GhazalSyncRemoveAll
+  Call un.PosnicSyncRemoveAll
 FunctionEnd
 
-Function un.GhazalSyncRemoveAll
+Function un.PosnicSyncRemoveAll
   ${NSD_GetState} $POSNIC_BUSINESS_CHECK $1
   ${NSD_GetState} $POSNIC_HARDWARE_CHECK $2
   ${NSD_GetState} $POSNIC_BACKUPS_CHECK $3
@@ -320,7 +318,7 @@ Function un.GhazalSyncRemoveAll
   ${EndIf}
 FunctionEnd
 
-Function un.GhazalDataLeave
+Function un.PosnicDataLeave
   ${NSD_GetState} $POSNIC_BUSINESS_CHECK $POSNIC_KEEP_BUSINESS
   ${NSD_GetState} $POSNIC_HARDWARE_CHECK $POSNIC_KEEP_HARDWARE
   ${NSD_GetState} $POSNIC_BACKUPS_CHECK $POSNIC_KEEP_BACKUPS
@@ -349,7 +347,7 @@ Function un.GhazalDataLeave
     Abort
 FunctionEnd
 
-Function un.GhazalApplyData
+Function un.PosnicApplyData
   IfSilent 0 +2
     Return
   ; NSIS is 32-bit. Its default PowerShell cannot inspect a running 64-bit
@@ -361,7 +359,7 @@ Function un.GhazalApplyData
   SetDetailsView show
   SetDetailsPrint both
   DetailPrint "Applying your data choices..."
-  nsExec::ExecToLog '"$POSNIC_POWERSHELL" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\setup-data.ps1" -DataRoot "$APPDATA\posnic" -BackupsRoot "$DOCUMENTS\Posnic-Backups" -RecoveryRoot "$DOCUMENTS\Ghazal-Recovery" -AppExecutable "$INSTDIR\${APP_EXECUTABLE_FILENAME}" -HardwareManifest "$INSTDIR\resources\setup-hardware-files.json" -KeepBusiness $POSNIC_KEEP_BUSINESS -KeepHardware $POSNIC_KEEP_HARDWARE -KeepBackups $POSNIC_KEEP_BACKUPS'
+  nsExec::ExecToLog '"$POSNIC_POWERSHELL" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\setup-data.ps1" -DataRoot "$APPDATA\posnic" -BackupsRoot "$DOCUMENTS\Posnic-Backups" -RecoveryRoot "$DOCUMENTS\Posnic-Recovery" -AppExecutable "$INSTDIR\${APP_EXECUTABLE_FILENAME}" -HardwareManifest "$INSTDIR\resources\setup-hardware-files.json" -KeepBusiness $POSNIC_KEEP_BUSINESS -KeepHardware $POSNIC_KEEP_HARDWARE -KeepBackups $POSNIC_KEEP_BACKUPS'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_OK|MB_ICONSTOP "Removal stopped. See the details above for the error. Your selected cleanup may be incomplete." /SD IDOK
@@ -374,19 +372,19 @@ FunctionEnd
 !macro customUnInstall
   ; Apply choices only when uninstall starts, so Back/Cancel on earlier pages
   ; cannot change data. This hook runs before electron-builder removes files.
-  Call un.GhazalApplyData
-  DetailPrint "Removing Ghazal..."
+  Call un.PosnicApplyData
+  DetailPrint "Removing Posnic..."
   DetailPrint "Removing startup launcher..."
   
   ; Remove from Windows startup registry
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Ghazal"
-  ReadRegStr $0 HKCU "Software\Ghazal" "Start Menu Folder"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Posnic"
+  ReadRegStr $0 HKCU "Software\Posnic" "Start Menu Folder"
   StrCmp $0 "" 0 +2
-    StrCpy $0 "Ghazal"
-  Delete "$SMPROGRAMS\$0\Open Ghazal Backups.lnk"
+    StrCpy $0 "Posnic"
+  Delete "$SMPROGRAMS\$0\Open Posnic Backups.lnk"
   RMDir "$SMPROGRAMS\$0"
-  DeleteRegValue HKCU "Software\Ghazal" "Start Menu Folder"
-  DeleteRegKey /ifempty HKCU "Software\Ghazal"
+  DeleteRegValue HKCU "Software\Posnic" "Start Menu Folder"
+  DeleteRegKey /ifempty HKCU "Software\Posnic"
   
   ; Data choices were applied before application removal.
 !macroend

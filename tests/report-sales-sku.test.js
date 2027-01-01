@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-const { attachPosnicMoney } = require('./helpers/posnic-money-stub');
 
 for (const [label, fields, expected] of [
   ['SKU without barcode', {item_sku:'CANDLE-24'}, 'CANDLE-24'],
@@ -21,12 +20,14 @@ for (const [label, fields, expected] of [
     const requests = []; let exported;
     w.moment = require('../frontend/static/script/js/moment.js');
     w.PosnicPro = {get:(params,cb)=>requests.push(cb), paging:()=>{}, convertDate:v=>v,local:{get:key=>key==='timeformat'?'enable':'£'}, JSONToCSVConvertor:rows=>exported=rows};
-    attachPosnicMoney(w.PosnicPro, { sign: '£', digits: 2 });
     const src = fs.readFileSync(path.join(__dirname,'../frontend/static/script/js/modules/js/report_sales.js'),'utf8');
     w.eval(src.slice(0,src.indexOf('$(document).ready')));
-    const response = {type:'success',data:{total:1,total_pages:1,current_page:1,per_page:5,list:[{_id:'sale1',sales_id:'S1',string_date:'25/12/2026 06:37',customer_name:'Walk-in',customer_phone:'',number_of_items:1,items_total:35,items:[{item_name:'Candles',item_price:35,item_quantity:1,total_amount:35,...fields}]}]}};
+    const phone = expected === '000123' ? '+971 123' : undefined;
+    const response = {type:'success',data:{total:1,total_pages:1,current_page:1,per_page:5,list:[{_id:'sale1',sales_id:'S1',string_date:'25/12/2026 06:37',customer_name:'Walk-in',customer_phone:phone,number_of_items:1,items_total:35,items:[{item_name:'Candles',item_price:35,item_quantity:1,total_amount:35,...fields}]}]}};
     w.PosnicPro.salereport.salereportTable(); requests.shift()(response);
     assert.equal($('.export-date').first().text(), '25/12/2026 6:37 AM');
+    assert.equal($('a[href^="tel:"]').length,phone ? 1 : 0);
+    assert.equal($('tbody tr').first().children().eq(5).text().trim(), phone || '');
     const cell = $('.export-item-barcode-id');
     assert.equal(cell.text(),expected);
     assert.equal(cell.children().length,0);
@@ -35,6 +36,7 @@ for (const [label, fields, expected] of [
     w.PosnicPro.instantreport.instantreportTable=()=>{};
     requests.shift()(response);
     assert.equal(exported[0].Date, '25/12/2026 06:37');
+    assert.equal(exported[0].CustomerPhone, phone || '');
     assert.equal(exported[0].SKU,expected);
     w.close();
   });

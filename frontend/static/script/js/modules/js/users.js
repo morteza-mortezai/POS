@@ -1182,6 +1182,7 @@ PosnicPro.users = {
                 var status = mine ? PosnicPro.i18n.t('lang_resume', 'Resume') :
                     occupied ? reason + (row.in_use_by ? ' · ' + row.in_use_by : '') : '';
                 var option = new Option(row.register_name + (status ? ' (' + status + ')' : ''), row.register_id);
+                option.disabled = occupied && !mine;
                 option.dataset.inuse = occupied ? '1' : '';
                 option.dataset.mine = mine ? '1' : '';
                 option.dataset.name = row.register_name;
@@ -1246,7 +1247,7 @@ PosnicPro.users = {
                             $('#salesRegisterModal').modal('hide');
                         } else {
                             PosnicPro.users.createCookie('loginuser', 'yes', 1);
-                            window.location = 'dashboard.html#/dashboard';
+                            window.location = typeof posnicDashboardPath === 'function' ? posnicDashboardPath() : 'dashboard.html#/dashboard';
                         }
                         return;
                     }
@@ -1298,7 +1299,9 @@ PosnicPro.users = {
                         if (next && next.isConnected && document.activeElement === $selection[0]) next.focus();
                     }, 0);
                 });
-                $sel.on('select2:open.registerPicker', function () {
+                $sel.off('select2:open.registerPicker').on('select2:open.registerPicker', function () {
+                    // Escape closes before keyup. Paste and touch can reopen without a keydown.
+                    $sel.data('select2').dropdown._keyUpPrevented = false;
                     var $dropdown = $sel.data('select2').$dropdown;
                     $dropdown.addClass('register-picker-list');
                     $dropdown.find('.select2-search__field').attr('aria-label', label);
@@ -1359,13 +1362,23 @@ PosnicPro.users = {
         return true;
     },
 
-    selectedRegisterActiveBranchUser: function (id) {
+    selectedRegisterActiveBranchUser: function (id, recover) {
         var params = {
             url: 'branches/userRegisterBranchSelect',
+            quietStatuses: [0, 403, 404, 500, 502, 503, 504],
             data: {id: id}
         };
+        function unavailable() {
+            if (PosnicPro.local.get('branch_id_set') !== id) return;
+            // Reopen the branch picker without retrying a failed request in a loop.
+            if (recover) recover(null);
+            PosnicPro.alert('error', PosnicPro.i18n.t('lang_register_load_failed',
+                'Unable to load this register. No changes were made. Retry, or select an open register from the list.'));
+        }
         PosnicPro.get(params, function (response) {
-            if (response.type === 'success') {
+            if (PosnicPro.local.get('branch_id_set') !== id) return;
+            if (response && response.type === 'success' && response.data &&
+                (response.data.cash_register_enable === false || Array.isArray(response.data.register_data))) {
                 var data = response.data;
                 $('#containerbar_sso').show();
                 $('#login_form').hide();
@@ -1381,7 +1394,7 @@ PosnicPro.users = {
                     PosnicPro.users.restoreRegisterSession(data);
                     $('.loginform_card').hide();
                     PosnicPro.users.createCookie('loginuser', 'yes', 1);
-                    window.location = 'dashboard.html#/dashboard';
+                    window.location = typeof posnicDashboardPath === 'function' ? posnicDashboardPath() : 'dashboard.html#/dashboard';
                     return;
                 }
 
@@ -1390,7 +1403,7 @@ PosnicPro.users = {
                     // Continue to dashboard without showing modal
                     $('.loginform_card').hide();
                     PosnicPro.users.createCookie('loginuser', 'yes', 1);
-                    window.location = 'dashboard.html#/dashboard';
+                    window.location = typeof posnicDashboardPath === 'function' ? posnicDashboardPath() : 'dashboard.html#/dashboard';
                 } else if (data.register_data.length > 0) {
                     // No open register - show modal to select one
                     let loader = $(".loader-login");
@@ -1404,21 +1417,18 @@ PosnicPro.users = {
                     PosnicPro.local.set('RegisterId', '');
                     $('.loginform_card').hide();
                     PosnicPro.users.createCookie('loginuser', 'yes', 1);
-                    window.location = 'dashboard.html#/dashboard';
+                    window.location = typeof posnicDashboardPath === 'function' ? posnicDashboardPath() : 'dashboard.html#/dashboard';
                 }
             } else {
-                PosnicPro.alert(response.type, response.message);
+                unavailable();
             }
-        }, function (xhr) {
-            var response = jQuery.parseJSON(xhr.responseText);
-            PosnicPro.alert(response.type, response.message);
-        });
+        }, unavailable);
     },
     loginregisterSelectFormSubmit: function () {
         return PosnicPro.users.submitSelectedRegister($('#choose_register_model'), function () {
             $('.loginform_card').hide();
             PosnicPro.users.createCookie('loginuser', 'yes', 1);
-            window.location = 'dashboard.html#/dashboard';
+            window.location = typeof posnicDashboardPath === 'function' ? posnicDashboardPath() : 'dashboard.html#/dashboard';
         });
     },
 
@@ -1559,16 +1569,9 @@ PosnicPro.users = {
             db.saleAutoFocus.put({id: '1', branch_id: response.data.branch_id, addSale: true, editSale: true, holdSale: true});
             db.recevingAutoFocus.put({id: '1', branch_id: response.data.branch_id, addReceiving: true, editReceiving: true});
 
-            db.currentregister.get('1').then(function (data) {
-                if (data.register_status === 'close') {
-                    PosnicPro.users.selectedRegisterActiveBranchUser(response.data.branch_id);
-                } else {
-                    PosnicPro.users.createCookie('loginuser', 'yes', 1);
-                    window.location = 'dashboard.html#/dashboard';
-                }
-            }).catch(function () {
-                PosnicPro.users.selectedRegisterActiveBranchUser(response.data.branch_id);
-            });
+            // The cached drawer can belong to another cashier, branch or till.
+            // Only the selected branch can confirm a resumable session.
+            PosnicPro.users.selectedRegisterActiveBranchUser(response.data.branch_id, recover);
         }, function (xhr) {
             if (recover) {
                 recover(xhr.status === 403 || xhr.status === 404 ? id : null);
@@ -1661,24 +1664,9 @@ PosnicPro.users = {
                         PosnicPro.local.set('timezone', response.data['branch_timezone']);
                         PosnicPro.local.set('timeformat', response.data['branch_timeformat']);
                         PosnicPro.local.set('currencySign', response.data['currency_type']);
-                        PosnicPro.local.set(
-                          'checkout_digits_' + response.data.branchId,
-                          String(
-                            response.data.checkout_currency_digits != null
-                              ? response.data.checkout_currency_digits
-                              : PosnicPro.moneyDigits()
-                          )
-                        );
+                        PosnicPro.local.set('checkout_digits_' + response.data.branchId, String(response.data.checkout_currency_digits ?? 2));
                         PosnicPro.local.set('userplan', response.data['plan']);
                         PosnicPro.users.insertLocalStorage(response);
-                        PosnicPro.rememberMoneyPolicy(
-                            {
-                                currency_type: response.data.currency_type,
-                                currency_text: response.data.currency_text,
-                                currency_amount_unit: response.data.currency_amount_unit,
-                            },
-                            response.data.branchId
-                        );
                         PosnicPro.local.set('countryStateStorage', '');
                         PosnicPro.local.set('useBranchForm', true);
                         PosnicPro.local.set('language', '');
@@ -2469,17 +2457,17 @@ PosnicPro.usersdetails = {
                         var updateDate = PosnicPro.convertDate(row.string_date);
                         var trow = '<tr> <td scope="row">' + row_no + '</td> <td>' + row.sales_id + '</td> <td class="export-date">' + updateDate + '</td> <td class="text-right">' + currency + '&nbsp;<span class="number">' + row.sales_total + '</span></td></tr>';
                         $('#view_usersdetails').children('tbody').append(trow);
-                        $('span.number').number(true, PosnicPro.moneyDigits());
+                        $('span.number').number(true, 2);
                     }
                     var total = 0;
                     if (response.data.total.length !== 0) {
                         total = response.data.total[0];
                     }
-                    $('.users_details_totalsale').number(total, PosnicPro.moneyDigits());
+                    $('.users_details_totalsale').number(total, 2);
                     $('.users_details_avgsale').html('0.00');
                     if (total > 0) {
                         var avg = (total / response.data.table.data.total);
-                        $('.users_details_avgsale').number(avg, PosnicPro.moneyDigits());
+                        $('.users_details_avgsale').number(avg, 2);
                     }
                 } else {
                     var usersalesreport = [];

@@ -615,17 +615,6 @@ PosnicPro.listFilter = {
         input.attr({placeholder:hint,title:detail});
     };
 
-    LF.refreshHints = function () {
-        Object.keys(LF._mounted).forEach(function (key) {
-            var panel = $(LF._mounted[key].cfg.container);
-            if (!panel.length) return;
-            panel.find('.lf-q').each(function () {
-                var inline = !panel.find('dialog[open]').length;
-                LF.queryHint($(this), key, inline);
-            });
-        });
-    };
-
     LF.searchBar = function (host, button, title) {
         var bar = $('<div class="lf-search-bar">').appendTo(host);
         $('<i class="feather icon-search" aria-hidden="true">').appendTo(bar);
@@ -953,7 +942,7 @@ PosnicPro.listFilter = {
         var trigger = panel.find('.lf-range-trigger').prop('hidden', false);
         if (trigger.data('daterangepicker')) return;
         var today = LF._calendarToday(LF._mounted[key].cfg);
-        trigger.daterangepicker(PosnicPro.daterangepickerOpts({
+        trigger.daterangepicker({
             parentEl: trigger.closest('dialog')[0] || 'body',
             startDate: state.from ? moment(state.from) : moment(today).startOf('day'),
             endDate: state.to ? moment(state.to) : moment(today).endOf('day'),
@@ -968,7 +957,7 @@ PosnicPro.listFilter = {
                 applyLabel: PosnicPro.i18n.t('lang_apply', 'Apply'),
                 cancelLabel: PosnicPro.i18n.t('lang_cancel', 'Cancel')
             }
-        }));
+        });
         var picker = trigger.data('daterangepicker');
         picker.container.addClass('lf-range-calendar').attr({role:'dialog','aria-label':'Custom date range'});
         picker.container.find('.drp-calendar.left').prepend($('<strong>').text(PosnicPro.i18n.t('lang_from','From')));

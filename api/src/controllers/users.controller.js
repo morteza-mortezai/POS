@@ -3,7 +3,6 @@ const directory = require('../utils/staff-directory');
 const accountAuthority = require('../utils/account-authority');
 const uploadsRoot = require('../utils/uploads-path');
 const { loginCookieDays } = require('../utils/token-lifetime');
-const { redact } = require('../utils/redact');
 const { clientIp } = require('../utils/client-ip');
 const { currentConnection } = require('../db/tenant-context');
 const { remember: rememberHandset } = require('../utils/handsets');
@@ -11,6 +10,7 @@ const { searchPattern, emailMatch } = require('../utils/safe-search');
 const BaseController = require('./base.controller');
 const UserModel = require('../models/user.model');
 const Branch = require('../models/branch.model');
+
 const bcrypt = require('bcryptjs');
 const { passwordMatches } = require('../utils/password-match');
 const {
@@ -57,8 +57,69 @@ const persistActiveTenant = async (req, data, fallbackLicense) => {
       req.session.save((error) => (error ? reject(error) : resolve()));
     });
   }
+  if (req.webPosRegistration !== undefined) {
+    const { active } = require('../utils/web-pos-registration');
+    if (!(await active(req.webPosRegistration, req.user, context.branchId))) return null;
+  }
   return context;
 };
+
+// Only a verified active account can reach branch selection or session creation.
+async function authenticateCashier(controller, req) {
+  const { username, password } = req.body || {};
+  const loginId = typeof username === 'string' ? username.trim() : '';
+  if (loginId.length < 3 || loginId.length > 250) {
+    return {
+      status: 400,
+      message: 'Validation Error',
+      data: ['The Username field needs to be between 3 and 250 characters in length'],
+    };
+  }
+  if (typeof password !== 'string' || !password.length) {
+    return { status: 400, message: 'Validation Error', data: ['Password must be a string'] };
+  }
+  // A cloud reset can arrive while the login screen is open. Refresh before
+  // reading the password, not after rejecting it. Offline remains usable.
+  await require('../services/prelogin-sync').refresh();
+
+  // Find user by email or username, including all fields needed for the legacy response
+  const user = await controller.userModel
+    .findOne({
+      $or: [{ email: emailMatch(loginId) }, { username: loginId }],
+    })
+    .select(
+      '+password +license +branch_access +printing_design +access +plan +plan_access +activate +firstname +lastname +username +email +image +register_status +usertype +role_id'
+    )
+    .lean();
+
+  // Preserve both historical password formats and the same public failure
+  // response for missing users and incorrect credentials.
+  if (
+    !user?.password ||
+    !(
+      (await bcrypt.compare(Buffer.from(password).toString('base64'), user.password)) ||
+      (await bcrypt.compare(password, user.password))
+    )
+  ) {
+    await controller.recordFailedLogin(req, loginId, user ? 'bad_password' : 'no_such_user', user);
+    return { status: 404, message: LOGIN_FAILED_MESSAGE, data: 'incorrect' };
+  }
+  if (user.activate !== true) {
+    return {
+      status: 403,
+      message: 'Your account is inactive. Please contact administrator.',
+      data: 'inactive',
+    };
+  }
+  return { user };
+}
+
+async function loginBranches(user) {
+  const assigned = Array.isArray(user.branch_access) ? user.branch_access : [];
+  if (!process.env.POSNIC_MANAGED_PROFILE) return assigned;
+  const db = currentConnection(require('mongoose').connection).db;
+  return require('../utils/managed-profile').preparedEntries(db, assigned);
+}
 
 class UsersController extends BaseController {
   constructor() {
@@ -233,7 +294,7 @@ class UsersController extends BaseController {
   }
 
   /**
-   * Legacy login endpoint compatible with existing Ghazal frontend.
+   * Legacy login endpoint compatible with existing Posnic frontend.
    * PHP: public function verify() in users.php + verify() in user_model.php + responseUserData()
    *
    * The frontend posts { username, password } to /users/verify.
@@ -275,107 +336,12 @@ class UsersController extends BaseController {
 
   async legacyVerifyLogin(req, res) {
     try {
-      // 🔍 DEBUG - Check if this method is called
-      console.log('🔥 LEGACY VERIFY LOGIN CALLED!');
-      console.log('🔥 Username:', req.body?.username);
-      console.log('🔥 Request body:', redact(req.body));
-
-      const { username, password } = req.body || {};
-
-      // PHP GUMP validation: username required|max_len,250|min_len,3
-      if (!username || String(username).length < 3 || String(username).length > 250) {
-        return res.status(400).json({
-          type: 'error',
-          message: 'Validation Error',
-          data: ['The Username field needs to be between 3 and 250 characters in length'],
-        });
-      }
-
-      // PHP GUMP filter: trim|sanitize_string (no lowercase)
-      const loginId = String(username).trim();
-
-      // A cloud reset can arrive while the login screen is open. Refresh before
-      // reading the password, not after rejecting it. Offline remains usable.
-      await require('../services/prelogin-sync').refresh();
-
-      // Find user by email or username, including all fields needed for the legacy response
-      const user = await this.userModel
-        .findOne({
-          $or: [{ email: emailMatch(loginId) }, { username: loginId }],
-        })
-        .select(
-          '+password +license +branch_access +printing_design +access +plan +plan_access +activate +firstname +lastname +username +email +image +register_status +usertype +role_id'
-        )
-        .lean();
-
-      /*
-       * ONE MESSAGE FOR BOTH FAILURES, DELIBERATELY.
-       *
-       * Saying "no such user" here would tell anybody who asks which email
-       * addresses have accounts on this shop, one guess at a time. So an
-       * unknown user and a wrong password answer identically, and the reason
-       * is recorded on the server instead, where support can see it and an
-       * attacker cannot.
-       *
-       * The wording changed after a real shop was locked out for five days.
-       * The old text - "Invalid account. Please contact your branch manager."
-       * - told a sole owner, who IS the branch manager, to contact himself,
-       * and never mentioned the thing that had actually happened: the
-       * password had been changed. It now names that possibility, for both
-       * cases, which gives the person at the till something to try.
-       */
-      if (!user) {
-        await this.recordFailedLogin(req, loginId, 'no_such_user');
-        return res.status(404).json({
-          type: 'error',
-          message: LOGIN_FAILED_MESSAGE,
-          data: 'incorrect',
-        });
-      }
-
-      // Verify password - try both base64 and non-base64 formats for compatibility
-      let passwordValid = false;
-
-      // Only attempt password comparison when a user record exists
-      if (user && user.password) {
-        // First try with base64 encoding (new format from password change)
-        const base64Password = Buffer.from(String(password)).toString('base64');
-        passwordValid = await bcrypt.compare(base64Password, user.password);
-
-        // If base64 fails, try without base64 (old format)
-        if (!passwordValid) {
-          /* String() here as well as above: bcrypt.compare on a non-string
-             behaves differently across versions, and `password` arrives
-             straight from the request body where it can be an object or an
-             array. The base64 branch already coerced; this one did not. */
-          passwordValid = await bcrypt.compare(String(password), user.password);
-        }
-      }
-
-      if (!passwordValid) {
-        // Match legacy PHP behaviour for incorrect credentials:
-        // response('error', $response['message'], 'incorrect', 404);
-
-        /* Same message as the unknown-user case above. The distinction is
-           recorded server-side, including whether this account's password was
-           changed recently, which is the single most useful fact when
-           somebody says "it worked yesterday". */
-        await this.recordFailedLogin(req, loginId, 'bad_password', user);
-        return res.status(404).json({
-          type: 'error',
-          message: LOGIN_FAILED_MESSAGE,
-          data: 'incorrect',
-        });
-      }
-
-      // Check if user is active
-      if (user.activate !== true) {
-        return res.status(403).json({
-          type: 'error',
-          message: 'Your account is inactive. Please contact administrator.',
-          data: 'inactive',
-        });
-      }
+      const auth = await authenticateCashier(this, req);
+      if (!auth.user)
+        return res
+          .status(auth.status)
+          .json({ type: 'error', message: auth.message, data: auth.data });
+      const { user } = auth;
 
       // Users saved before the explicit POS matrix shipped have no access.pos
       // (fail-open at the till). Stamp it once here from their role/usertype so
@@ -388,13 +354,18 @@ class UsersController extends BaseController {
         }
       }
 
-      const assigned = Array.isArray(user.branch_access) ? user.branch_access : [];
-      const branchAccess = process.env.POSNIC_MANAGED_PROFILE
-        ? await require('../utils/managed-profile').preparedEntries(
-            currentConnection(require('mongoose').connection).db,
-            assigned
-          )
-        : assigned;
+      let branchAccess = await loginBranches(user);
+      if (process.env.POSNIC_MANAGED_PROFILE && branchAccess.length && user.license) {
+        const active = await Branch.find({
+          license: user.license,
+          ...require('../utils/tenant-context').activeAssignment(user.license),
+          _id: { $in: branchAccess.map((row) => row.branch_id) },
+        })
+          .select('_id')
+          .lean();
+        const ids = new Set(active.map((row) => String(row._id)));
+        branchAccess = branchAccess.filter((row) => ids.has(String(row.branch_id)));
+      }
       if (branchAccess.length === 0) {
         // Match legacy PHP behaviour for users without any branch:
         return res.status(404).json({
@@ -465,20 +436,25 @@ class UsersController extends BaseController {
       // Check for actual open register in cashregister collection
       let actualRegisterStatus = 'Closed';
       try {
-        const mongoose = require('mongoose');
-        const db = currentConnection(mongoose.connection).db;
-        const cashregisterCollection = db.collection('cashregister');
+        if (process.env.POSNIC_MANAGED_PROFILE) {
+          const result = await new Branch.BranchModel().getRegisterList(branchId, user);
+          if (result.status && result.data?.open_register) actualRegisterStatus = 'Opened';
+        } else {
+          const mongoose = require('mongoose');
+          const db = currentConnection(mongoose.connection).db;
+          const cashregisterCollection = db.collection('cashregister');
 
-        const openRegister = await cashregisterCollection.findOne({
-          current_user_id: user._id,
-          branch_id: branchId,
-          ...localRegister,
-          register_status: 'Opened',
-          license: user.license,
-        });
+          const openRegister = await cashregisterCollection.findOne({
+            current_user_id: user._id,
+            branch_id: branchId,
+            ...localRegister,
+            register_status: 'Opened',
+            license: user.license,
+          });
 
-        if (openRegister) {
-          actualRegisterStatus = 'Opened';
+          if (openRegister) {
+            actualRegisterStatus = 'Opened';
+          }
         }
       } catch (err) {
         console.warn('Unable to check cashregister status:', err.message);
@@ -591,8 +567,6 @@ class UsersController extends BaseController {
         branch_timezone: checkUserBranch.time_zone,
         branch_timeformat: checkUserBranch.time_format || 'enable',
         currency_type: checkUserBranch.currency_type,
-        currency_text: checkUserBranch.currency_text,
-        currency_amount_unit: checkUserBranch.currency_amount_unit,
         checkout_currency_digits:
           require('../utils/currency').policy(checkUserBranch).currencyDigits,
         branchCount: branchAccess.length,
@@ -664,36 +638,44 @@ class UsersController extends BaseController {
 
   async logOut(req, res) {
     try {
-      console.log('🔥 LOGOUT METHOD CALLED!');
-      console.log('🔥 Request URL:', req.url);
-      console.log('🔥 Request method:', req.method);
-
-      try {
-        if (req.webPosRegistration)
-          await require('../utils/web-pos-registration').active(
+      let confirmed = true;
+      if (req.webPosRegistration) {
+        try {
+          confirmed = await require('../utils/web-pos-registration').active(
             req.webPosRegistration,
             req.user,
             null,
             true
           );
+        } catch {
+          confirmed = false;
+        }
+      }
+      try {
         await sessionFilterUtil.close(req);
       } catch (dbError) {
-        console.error('❌ Error updating session record:', dbError.message);
+        console.error('Error updating session record:', dbError.message);
       }
 
-      // Destroy Express session
+      // A registration and its Express session are separate writes. Always
+      // attempt both, and clear the browser cookie even on a store failure.
       if (req.session) {
-        req.session.destroy((err) => {
-          if (err) {
-            console.error('❌ Error destroying Express session:', err);
-          } else {
-          }
+        try {
+          await new Promise((resolve, reject) => {
+            req.session.destroy((err) => (err ? reject(err) : resolve()));
+          });
+        } catch {
+          confirmed = false;
+        }
+      }
+      res.clearCookie('jwt', authCookieOptions());
+      if (!confirmed) {
+        return res.status(503).json({
+          type: 'error',
+          message: 'Sign-out could not be confirmed. Check this device before leaving it.',
+          data: null,
         });
       }
-
-      // Clear JWT cookie
-      res.clearCookie('jwt', authCookieOptions());
-
       return res.status(200).json({
         type: 'success',
         message: 'User logout successfully',
@@ -759,13 +741,7 @@ class UsersController extends BaseController {
         });
       }
 
-      const assigned = Array.isArray(user.branch_access) ? user.branch_access : [];
-      const branchAccess = process.env.POSNIC_MANAGED_PROFILE
-        ? await require('../utils/managed-profile').preparedEntries(
-            currentConnection(require('mongoose').connection).db,
-            assigned
-          )
-        : assigned;
+      const branchAccess = await loginBranches(user);
       const printingDesign = Array.isArray(user.printing_design) ? user.printing_design : [];
 
       if (!branchAccess.length) {
@@ -777,6 +753,38 @@ class UsersController extends BaseController {
       }
 
       const license = req.tenantContext?.licenseId || req.user.license;
+      // A lost switch reply is reconciled from the signed-in session. Never
+      // use a client-supplied outlet or write a new selection on this read.
+      if (req.query?.recoverSwitch === '1') {
+        res.set('Cache-Control', 'no-store');
+        const selected = req.session?.selectedBranchId;
+        const assignedHere = branchAccess.some((row) => String(row.branch_id) === String(selected));
+        if (!selected || !assignedHere || String(req.session.userId) !== String(req.user._id)) {
+          return res.status(403).json({ type: 'error', data: null });
+        }
+        const branch = await Branch.findOne({
+          _id: selected,
+          license,
+          ...require('../utils/tenant-context').activeAssignment(license),
+        })
+          .select('_id branch_name logo store_telephone store_email store_address')
+          .lean();
+        if (!branch) return res.status(403).json({ type: 'error', data: null });
+        return res.status(200).json({
+          type: 'success',
+          data: {
+            active_branch: {
+              branch_id: String(branch._id),
+              branch_name: branch.branch_name || '',
+              branch_logo:
+                branch.logo || require('../constants/users.constants').DEFAULTS.BRANCH_IMAGE,
+              branch_phone: branch.store_telephone || '',
+              branch_email: branch.store_email || '',
+              branch_address: branch.store_address || '',
+            },
+          },
+        });
+      }
       const available = await Branch.find({
         license,
         ...require('../utils/tenant-context').activeAssignment(license),
@@ -866,6 +874,7 @@ class UsersController extends BaseController {
       return res.status(200).json({
         type: 'success',
         message: 'successfully loaded',
+        categoryTiles: this.checkPermission('category', 'read', user),
         data: access,
       });
     } catch (error) {
@@ -904,6 +913,7 @@ class UsersController extends BaseController {
       // cannot override the current request or grant access to another till.
       const access = Array.isArray(user?.branch_access) ? user.branch_access : [];
       const requested = [
+        req.webPosBranchId,
         req.tenantContext?.branchId,
         req.query?.branch_id,
         req.query?.branch,
@@ -933,20 +943,35 @@ class UsersController extends BaseController {
         });
       }
 
-      const branch = await Branch.findOne({ _id: String(branchId), license }).lean();
-      if (!branch) {
-        return res.status(403).json({
-          type: 'error',
-          message: 'You do not have access to the selected branch',
-          data: null,
+      let registerData = [];
+      if (req.webPosRegistration || require('../utils/tenant-context').sessionBranches(license)) {
+        const result = await new Branch.BranchModel().getRegisterList(branchId, {
+          _id: req.user._id,
+          usertype: req.user.usertype,
+          license,
         });
+        if (result.status && result.data?.cash_register_enable !== false) {
+          registerData = result.data.register_data.map(({ register_id, register_name }) => ({
+            register_id,
+            register_name,
+          }));
+        }
+      } else {
+        const branch = await Branch.findOne({ _id: String(branchId), license }).lean();
+        if (!branch) {
+          return res.status(403).json({
+            type: 'error',
+            message: 'You do not have access to the selected branch',
+            data: null,
+          });
+        }
+        registerData = (Array.isArray(branch.register) ? branch.register : [])
+          .map((register) => ({
+            register_id: String(register?.register_id || register?.id || ''),
+            register_name: register?.register_name || '',
+          }))
+          .filter((register) => register.register_id);
       }
-      const registerData = (Array.isArray(branch.register) ? branch.register : [])
-        .map((register) => ({
-          register_id: String(register?.register_id || register?.id || ''),
-          register_name: register?.register_name || '',
-        }))
-        .filter((register) => register.register_id);
       return res.status(200).json({
         type: 'success',
         message: registerData.length === 0 ? 'No registers found' : 'success',
@@ -980,17 +1005,20 @@ class UsersController extends BaseController {
       const usersService = require('../services/user.service');
       const licenseId = req.tenantContext?.licenseId || req.user?.license;
       if (
-        require('../utils/tenant-context').sessionBranches(licenseId) &&
+        (req.webPosRegistration || require('../utils/tenant-context').sessionBranches(licenseId)) &&
         (!req.session?.userId ||
           String(req.session.userId) !== String(req.user?._id) ||
           typeof req.session.save !== 'function')
       ) {
         return this.error(res, 'Sign in to this till before switching branches.', 409);
       }
-      const result = await usersService.changeBranch(id, req.user?._id, licenseId);
+      const result = await usersService.changeBranch(id, req.user?._id, licenseId, {
+        registeredTill: Boolean(req.webPosRegistration),
+      });
 
       if (result.status === true) {
         const activeTenant = await persistActiveTenant(req, result.data, licenseId);
+        if (!activeTenant) return this.error(res, 'Please sign in again.', 401);
 
         // Log staff activity (PHP: changeUserLog in setSettings)
         BaseModel.changeUserLog(
@@ -1702,7 +1730,7 @@ class UsersController extends BaseController {
   }
 
   /**
-   * Validate that an extracted S3 key is a legitimate Ghazal user-image filename.
+   * Validate that an extracted S3 key is a legitimate Posnic user-image filename.
    * Must match format generated by uploadUserImage():
    *   YYYY-MM-DDTHH-mm-ss-posnic_user-{randomId}.{extension}
    *
@@ -1717,7 +1745,7 @@ class UsersController extends BaseController {
    *   - 2025-12-25T14-30-45-posnic_category-abc123.jpg ✗ (wrong marker)
    *
    * @param {string} key - The S3 key or bare filename to validate
-   * @returns {boolean} True if valid Ghazal user-image filename, false otherwise
+   * @returns {boolean} True if valid Posnic user-image filename, false otherwise
    */
   isValidPosnicUserImageFilename(key) {
     if (!key || typeof key !== 'string') return false;
@@ -1866,7 +1894,7 @@ class UsersController extends BaseController {
       key.startsWith(prefix) && this.isValidPosnicUserImageFilename(key.substring(prefix.length));
 
     if (!isBareKey && !isPrefixedKey) {
-      console.warn('[userImageDelete] key is not a Ghazal user image, leaving it in place');
+      console.warn('[userImageDelete] key is not a Posnic user image, leaving it in place');
       return null;
     }
 
@@ -1987,17 +2015,23 @@ class UsersController extends BaseController {
       const usersService = require('../services/user.service');
       const licenseId = req.tenantContext?.licenseId || req.user?.license;
       if (
-        require('../utils/tenant-context').sessionBranches(licenseId) &&
+        (req.webPosRegistration || require('../utils/tenant-context').sessionBranches(licenseId)) &&
         (!req.session?.userId ||
           String(req.session.userId) !== String(req.user?._id) ||
           typeof req.session.save !== 'function')
       ) {
         return this.error(res, 'Sign in to this till before switching branches.', 409);
       }
-      const result = await usersService.changeBranch(branch_no, req.user?._id, licenseId);
+      const result = await usersService.changeBranch(branch_no, req.user?._id, licenseId, {
+        registeredTill: Boolean(req.webPosRegistration),
+      });
 
       if (result.status === true) {
+        // A background read can still carry the previous outlet until the
+        // browser receives this response. Preserve the explicit selection.
+        if (req.session) req.session.explicitTillBranch = true;
         const activeTenant = await persistActiveTenant(req, result.data, licenseId);
+        if (!activeTenant) return this.error(res, 'Please sign in again.', 401);
 
         // Log staff activity (PHP: changeUserLog in setSettings)
         BaseModel.changeUserLog(
@@ -2341,8 +2375,6 @@ class UsersController extends BaseController {
         branch_timezone: checkUserBranch.time_zone,
         branch_timeformat: checkUserBranch.time_format || 'enable',
         currency_type: checkUserBranch.currency_type,
-        currency_text: checkUserBranch.currency_text,
-        currency_amount_unit: checkUserBranch.currency_amount_unit,
         checkout_currency_digits:
           require('../utils/currency').policy(checkUserBranch).currencyDigits,
         branchCount: branchLength,
@@ -2738,7 +2770,7 @@ class UsersController extends BaseController {
          * The phone is allowed to move between the shop's own LAN server and
          * the shop's cloud address as the Wi-Fi comes and goes. That is only
          * safe if it can tell that the server it just found holds the SAME
-         * shop - a phone that silently latched onto a different Ghazal on the
+         * shop - a phone that silently latched onto a different Posnic on the
          * same network would show one shop's orders under another's name.
          *
          * The licence is the tenancy key, identical in the local database and
@@ -2822,7 +2854,7 @@ class UsersController extends BaseController {
 
   /**
    * PHP: ssoToken() - internal endpoint
-   * Generate SSO token for a user (used by external ghazal.ir)
+   * Generate SSO token for a user (used by external posnic.com)
    */
   async ssoToken(req, res) {
     const mongoose = require('mongoose');
@@ -2919,7 +2951,7 @@ class UsersController extends BaseController {
 
   /**
    * PHP: ssoClientLogin()
-   * Redirect user to SSO login on ghazal.ir
+   * Redirect user to SSO login on posnic.com
    */
   async ssoClientLogin(req, res) {
     const axios = require('axios');
@@ -2943,13 +2975,13 @@ class UsersController extends BaseController {
         });
       }
 
-      const posnicKey = process.env.GUZZLE_KEY || process.env.GHAZAL_KEY;
-      const posnicSecret = process.env.GUZZLE_SECRET || process.env.GHAZAL_SECRET;
+      const posnicKey = process.env.GUZZLE_KEY || process.env.POSNIC_KEY;
+      const posnicSecret = process.env.GUZZLE_SECRET || process.env.POSNIC_SECRET;
 
       /*
        * The website mints the token now, not a PHP script.
        *
-       * This pointed at api.ghazal.ir/user.php on a machine that has since
+       * This pointed at api.posnic.com/user.php on a machine that has since
        * been deleted - and it had already stopped working before that, because
        * that origin no longer answered HTTPS, so Cloudflare returned 522 and
        * this button failed silently for anyone who pressed it.
@@ -2957,7 +2989,10 @@ class UsersController extends BaseController {
        * SSO_URL still overrides, for local work against a dev website.
        */
       const ssoUrlFromEnv = process.env.SSO_URL;
-      const siteBase = (process.env.GHAZAL_SITE_URL || 'https://www.ghazal.ir').replace(/\/+$/, '');
+      const siteBase = (process.env.POSNIC_SITE_URL || 'https://www.posnic.com').replace(
+        /\/+$/,
+        ''
+      );
       const domainName = ssoUrlFromEnv || `${siteBase}/api/sso/token`;
 
       console.log('[ssoClientLogin] Calling SSO API:', domainName);
@@ -2993,10 +3028,10 @@ class UsersController extends BaseController {
       console.log('[ssoClientLogin] SSO API response:', JSON.stringify(response.data, null, 2));
 
       if (response.data?.data?.token) {
-        /* One slash. The old line joined 'https://www.ghazal.ir/' to
+        /* One slash. The old line joined 'https://www.posnic.com/' to
            '/ssoauth.html' and produced a double slash in every link it ever
            made. And the page is a route now, not a .html file. */
-        /* /api/... because ghazal.ir is fronted by CloudFront, which forwards
+        /* /api/... because posnic.com is fronted by CloudFront, which forwards
            only that prefix to the service; a bare /ssoauth answers 403 from the
            CDN, exactly as the old /ssoauth.html did. */
         const path = `${siteBase}/api/sso/auth?token=${encodeURIComponent(response.data.data.token)}`;
@@ -3043,7 +3078,7 @@ class UsersController extends BaseController {
 
   /**
    * PHP: planUpdate()
-   * Update user plan (internal endpoint for ghazal.ir)
+   * Update user plan (internal endpoint for posnic.com)
    */
   async planUpdate(req, res) {
     const mongoose = require('mongoose');
@@ -3053,7 +3088,7 @@ class UsersController extends BaseController {
       const posnicKey = req.headers['posnickey'] || req.params.key;
       const posnicSecret = req.headers['posnicsecret'] || req.params.secret;
 
-      if (posnicKey !== process.env.GHAZAL_KEY || posnicSecret !== process.env.GHAZAL_SECRET) {
+      if (posnicKey !== process.env.POSNIC_KEY || posnicSecret !== process.env.POSNIC_SECRET) {
         return res.status(401).json({
           type: 'error',
           message: 'Unauthorized',

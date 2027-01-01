@@ -1221,7 +1221,7 @@ async function receiptView(req, question, ref, prefs) {
     ref.position !== undefined && (await displayedReceipt(req, prefs, ref.position));
   const window =
     ref.position !== undefined
-      ? displayed
+      ? displayed && (!ref.expectedId || displayed.id === ref.expectedId)
         ? {
             range: {
               start_date: null,
@@ -1825,8 +1825,8 @@ async function propose(req, question, ref, prefs) {
   if (!req.assistAccess.cloud) {
     result.answer =
       ref.field === 'tax'
-        ? 'With active Ghazal Cloud, I can look up the tax on a saved receipt. You can also open it in Sales History.'
-        : 'Printing from AI Assist requires active Ghazal Cloud. You can open the receipt in Sales History and choose Print.';
+        ? 'With active Posnic Cloud, I can look up the tax on a saved receipt. You can also open it in Sales History.'
+        : 'Printing from AI Assist requires active Posnic Cloud. You can open the receipt in Sales History and choose Print.';
     if (req.assistAccess.state === 'community') result.cloud_offer = 'signup';
     if (req.assistAccess.state === 'expired') result.cloud_offer = 'renew';
   } else {

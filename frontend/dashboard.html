@@ -6,7 +6,7 @@
             function requireGhazalLogin() {
                 if (hasPosnicLoginContext()) return;
                 document.documentElement.style.display = 'none';
-                window.location.replace('login.html');
+                window.location.replace('login.html' + posnicBranchHash());
             }
             requireGhazalLogin();
             window.addEventListener('pageshow', requireGhazalLogin);
@@ -999,6 +999,9 @@
                                     PosnicPro.get('users/getUserAccessDetails', function (response) {
                                         if (!response || response.type !== 'success' || !response.data) return;
                                         PosnicPro.userACL = response.data;
+                                        if (PosnicPro.sales && PosnicPro.sales.loadCatTiles) {
+                                            PosnicPro.sales.loadCatTiles(response.categoryTiles);
+                                        }
                                         PosnicPro.ACLApplyForAll();
                                         $(function () {
                                             PosnicPro.stocklogs.viewLowStockDashboard();

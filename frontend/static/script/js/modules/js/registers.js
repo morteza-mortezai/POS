@@ -163,7 +163,7 @@ PosnicPro.registers = {
                 var data = response.data;
                 PosnicPro.record_id = id;
                 $('#register_view_name').text(data.register_name);
-                $('#register_view_amount').text(PosnicPro.formatMoneyAmount(data.register_amount));
+                $('#register_view_amount').text(data.register_amount.toFixed(2));
                 $('#register_view_branch_name').text(data.branch_name);
                 $('#register_view_sale_id').text(data.sales_id);
                 var updateDate = PosnicPro.convertDate(data.date);
@@ -355,7 +355,9 @@ PosnicPro.registers = {
                                 '<td><span class="register_price_fields" name="register_cash_in" id="register_cash_in"> ' + currency + ' ' + appendcash_in + '</span></td>' +
                                 action +
                                 '</tr>';
-                        $('.cash_Intable').append(trow);
+                        $('.cash_Intable').append($(trow).data('movement', {
+                            register_id: data._id, movement_id: val.movement_id, movement_revision: data.cashMovementRevision ?? 0
+                        }));
                     }
 
                     if (appendcash_out > 0) {
@@ -364,7 +366,9 @@ PosnicPro.registers = {
                                 '<td><span class="register_price_outfields" name="register_cash_out" id="register_cash_out"> ' + currency + ' ' + appendcash_out + '</span></td>' +
                                 action +
                                 '</tr>';
-                        $('.cash_Outtable').append(trow);
+                        $('.cash_Outtable').append($(trow).data('movement', {
+                            register_id: data._id, movement_id: val.movement_id, movement_revision: data.cashMovementRevision ?? 0
+                        }));
                     }
 
                 });
@@ -442,7 +446,7 @@ PosnicPro.registers = {
                         var countedAmount = countedAmounts[methodLower] || 0;
                         var difference = countedAmount - expectedAmount;
 
-                        var displayName = method;
+                        var displayName = $('<span>').text(method).html();
                         if (methodLower === 'cash') {
                             displayName = PosnicPro.i18n.t('lang_cash', 'Cash');
                         }
@@ -896,10 +900,10 @@ PosnicPro.registers = {
         if ($('#counted_cash_amount').text() !== '') {
             let cash_Amount = isNaN(val) ? 0 : val
             var diffrent_cash = parseFloat(cash_Amount) - parseFloat($('#expected_cash_amount').html());
-            $('#diffrent_cash_amount').html(PosnicPro.formatMoneyAmount(diffrent_cash));
+            $('#diffrent_cash_amount').html(diffrent_cash.toFixed(2));
         } else if (($('#counted_cash_amount').text() == '') && $('#expected_cash_amount').html() !== '') {
             var diffrent_cash = -$('#expected_cash_amount').html();
-            $('#diffrent_cash_amount').html(PosnicPro.formatMoneyAmount(diffrent_cash));
+            $('#diffrent_cash_amount').html(diffrent_cash.toFixed(2));
         } else {
             $('#diffrent_cash_amount').html('0.00');
         }
@@ -908,10 +912,10 @@ PosnicPro.registers = {
         if ($('#counted_card_amount').text() !== '') {
             let card_Amount = isNaN(val) ? 0 : val
             var diffrent_card = parseFloat(card_Amount) - parseFloat($('#expected_card_amount').html());
-            $('#diffrent_card_amount').html(PosnicPro.formatMoneyAmount(diffrent_card));
+            $('#diffrent_card_amount').html(diffrent_card.toFixed(2));
         } else if (($('#counted_card_amount').text() == '') && $('#expected_card_amount').html() !== '') {
             var diffrent_card = -$('#expected_card_amount').html();
-            $('#diffrent_card_amount').html(PosnicPro.formatMoneyAmount(diffrent_card));
+            $('#diffrent_card_amount').html(diffrent_card.toFixed(2));
         } else {
             $('#diffrent_card_amount').html('0.00');
         }
@@ -920,10 +924,10 @@ PosnicPro.registers = {
         if ($('#counted_cheque_amount').text() !== '') {
             let cheque_Amount = isNaN(chequevalue) ? 0 : chequevalue
             var diffrent_cheque = parseFloat(cheque_Amount) - parseFloat($('#expected_cheque_amount').html());
-            $('#diffrent_cheque_amount').html(PosnicPro.formatMoneyAmount(diffrent_cheque));
+            $('#diffrent_cheque_amount').html(diffrent_cheque.toFixed(2));
         } else if (($('#counted_cheque_amount').text() == '') && $('#expected_cheque_amount').html() !== '') {
             var diffrent_cheque = -$('#expected_cheque_amount').html();
-            $('#diffrent_cheque_amount').html(PosnicPro.formatMoneyAmount(diffrent_cheque));
+            $('#diffrent_cheque_amount').html(diffrent_cheque.toFixed(2));
         } else {
             $('#diffrent_cheque_amount').html('0.00');
         }
@@ -975,7 +979,7 @@ PosnicPro.registers = {
         $('.totaldenom_value').each(function () {
             granadTotal += parseFloat(this.innerHTML);
         });
-        $('#TotalCashValue').number(granadTotal, PosnicPro.moneyDigits());
+        $('#TotalCashValue').number(granadTotal, 2);
     },
     addCashcalculation: function () {
         $(".infobar-settings-sidebar-overlay").css({"background": "rgba(0,0,0,0.4)", "position": "fixed"});
@@ -1054,12 +1058,12 @@ PosnicPro.registers = {
                             '<td class="col-sm-1"><span>x</span></td>' +
                             '<td id="denom_value_' + id + '" class="col-sm-4"><input class="form-control border-control" id="inputdenom_value_' + id + '" type="number" name="countcash_value[]" value=' + value + ' onkeypress="return PosnicPro.isNumber(event)" onchange="PosnicPro.registers.cashdenomValueCheck(this.value,' + data_item + ',\'' + id + '\');"  min="0" step="1" minlength="1" maxlength="20" placeholder="0"></td>' +
                             '<td class="col-sm-1"><span>=</span></td>' +
-                            '<td class="text-right">' + currency + '</td><td id="denom_amount_' + id + '" class="col-sm-3"><div class="totaldenom_value" name="totalDenomAmonut[]" id="total_' + id + '">' + PosnicPro.formatMoneyAmount(parseFloat(row.amount)) + '</td></tr>';
+                            '<td class="text-right">' + currency + '</td><td id="denom_amount_' + id + '" class="col-sm-3"><div class="totaldenom_value" name="totalDenomAmonut[]" id="total_' + id + '">' + parseFloat(row.amount).toFixed(2) + '</td></tr>';
                     $('#denom_append tbody').append(trow);
 
                 }
-                $('#TotalCashValue').number(total, PosnicPro.moneyDigits());
-                $('span.number').number(true, PosnicPro.moneyDigits());
+                $('#TotalCashValue').number(total, 2);
+                $('span.number').number(true, 2);
             } else {
                 PosnicPro.alert(response.type, response.message);
             }
@@ -1310,6 +1314,8 @@ $(document).on('click', '.register-open-btn', function () {
 $(document).on('click', '.delete-cashinout-btn', function() {
     var $row = $(this).closest('tr');
     var type = $row.data('type');
+    var movement = $row.data('movement');
+    if (!movement || !PosnicPro.registers.reportReady || movement.register_id !== PosnicPro.registers.reportSession) return;
     var index = $row.data('index');
     
     // Set the type text in modal
@@ -1317,7 +1323,7 @@ $(document).on('click', '.delete-cashinout-btn', function() {
     
     // Store index and type for confirmation
     $('#cash_reversal_reason').val('');
-    $('#confirm_delete_cashinout').data('session', PosnicPro.registers.reportSession).data('index', index);
+    $('#confirm_delete_cashinout').prop('disabled', false).data('movement', movement).data('session', movement.register_id).data('index', index);
     $('#confirm_delete_cashinout').data('type', type);
     
     // Show modal
@@ -1329,44 +1335,48 @@ $(document).on('click', '.delete-cashinout-btn', function() {
 });
 
 // Confirm delete Cash In/Out - API based
-$('#confirm_delete_cashinout').off('click').on('click', function() {
+$(document).off('click.cashReversal', '#confirm_delete_cashinout').on('click.cashReversal', '#confirm_delete_cashinout', function() {
     var index = $(this).data('index');
     var type = $(this).data('type');
     
     var register_id = $(this).data('session');
     var reason = String($('#cash_reversal_reason').val() || '').trim();
     if (!reason) { $('#cash_reversal_reason').trigger('focus'); return; }
-    if (!register_id || !PosnicPro.registers.reportReady || register_id !== PosnicPro.registers.reportSession ||
+    if (!register_id || !PosnicPro.registers.reportReady || register_id !== $('#reg_upd_id').val() || register_id !== PosnicPro.registers.reportSession ||
         register_id !== PosnicPro.local.get('cash_register_id') || PosnicPro.registers.reportBranch !== PosnicPro.local.get('branch_id_set')) {
         PosnicPro.alert('error', PosnicPro.i18n.t('lang_register_not_found_please_reload_the_page', 'Register not found. Please reload the page.'));
         $('#delete_cashinout_modal').modal('hide');
         return;
     }
     
+    const register = PosnicPro.registers;
+    const requestId = register.reportRequestId;
+    if (register.countPending || register.movementPending || register.denomPending) return;
+    $(this).removeData('session').prop('disabled', true);
+    register.movementPending = true;
+    $('#register_cloeButton').prop('disabled', true);
     var params = {
         method: 'POST',
         url: 'registers/deleteCashInOut',
         data: JSON.stringify({
             register_id: register_id,
             index: index,
+            movement_id: $(this).data('movement').movement_id,
+            movement_revision: $(this).data('movement').movement_revision,
             reason: reason,
             type: type
         })
     };
     
-    PosnicPro.request(params, function(response) {
-        if (response.type === 'success') {
-            $('#delete_cashinout_modal').modal('hide');
-            PosnicPro.alert(response.type, response.message);
-            
-            if (register_id === PosnicPro.registers.reportSession && PosnicPro.registers.reportBranch === PosnicPro.local.get('branch_id_set'))
-                PosnicPro.registers.cashReportRegister($('#register_id_hidden').val());
-        } else {
-            $('#delete_cashinout_modal').modal('hide');
-            PosnicPro.alert(response.type, response.message);
-        }
-    }, function(xhr) {
+    params.timeout = 20000;
+    function finish(response) {
+        register.movementPending = false;
+        if (requestId !== register.reportRequestId || register_id !== register.reportSession ||
+            register.reportBranch !== PosnicPro.local.get('branch_id_set')) return;
         $('#delete_cashinout_modal').modal('hide');
-        PosnicPro.alert('error', xhr.responseJSON?.message || PosnicPro.i18n.t('lang_verify_cash_entry', 'Check cash movements before trying again.'));
-    });
+        PosnicPro.alert(response?.type || 'error', response?.message ||
+            PosnicPro.i18n.t('lang_verify_cash_entry', 'Check cash movements before trying again.'));
+        register.cashReportRegister($('#register_id_hidden').val());
+    }
+    PosnicPro.request(params, finish, function (xhr) { finish(xhr?.responseJSON); });
 });

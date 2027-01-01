@@ -22,13 +22,15 @@ before making a package-level licence statement.
 
 **[Download for desktop](#desktop-downloads)** · **[Get the mobile apps](#mobile-apps)** · **[Try the live demo](https://demo.posnic.io)**
 
+**[Download for desktop](#desktop-downloads)** · **[Get the mobile apps](#mobile-apps)** · **[Try the live demo](https://demo.posnic.io)**
+
 [![CI](https://github.com/Posnic/POS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Posnic/POS/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/Posnic/POS?label=stable&color=blue)](https://github.com/Posnic/POS/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Posnic/POS/total?label=downloads&color=brightgreen)](https://github.com/Posnic/POS/releases)
 [![Latest release](https://img.shields.io/github/v/release/Posnic/POS?include_prereleases&label=latest&color=blue)](https://github.com/Posnic/POS/releases/latest)
 [![Tests](https://img.shields.io/badge/tests-9%2C000%2B%20passing-brightgreen)](docs/DEVELOPMENT.md#running-the-tests)
 [![Coverage](https://img.shields.io/badge/coverage-55%25%20statements-yellow)](docs/DEVELOPMENT.md#running-the-tests)
-[![API](https://img.shields.io/badge/REST%20API-1116%20endpoints-blue)](docs/API.md)
+[![API](https://img.shields.io/badge/REST%20API-1121%20endpoints-blue)](docs/API.md)
 [![Source licence](https://img.shields.io/badge/source%20licence-AGPL--3.0-blue)](LICENSE)
 [![Package notices](https://img.shields.io/badge/package%20notices-component%20licences-informational)](THIRD-PARTY-NOTICES.md)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/Posnic/POS/releases/latest)
@@ -50,6 +52,45 @@ hour. Outbound email, SMS and password changes are switched off there.
 </div>
 
 ## Mobile apps
+
+Choose the app for your role. All three are available on Google Play.
+
+| App | What you can do | Download |
+| --- | --- | --- |
+| **Posnic POS** | Ring up sales and manage checkout from your phone. | [Get Posnic POS on Google Play](https://play.google.com/store/apps/details?id=com.posnic.mobile) |
+| **Posnic Captain** | Take orders at the table and send them to the kitchen. | [Get Captain on Google Play](https://play.google.com/store/apps/details?id=com.posnic.captain) |
+| **Posnic Business** | Check sales and follow your shop’s performance on the go. | [Get Business on Google Play](https://play.google.com/store/apps/details?id=com.posnic.business) · [Get Business on the App Store](https://apps.apple.com/in/app/posnic-business/id6818860502) |
+
+**Testing Posnic POS or Captain on iPhone?** Join the beta through Apple TestFlight.
+[Request an invitation from info@posnic.com](mailto:info@posnic.com?subject=Posnic%20TestFlight%20invitation).
+Tell us which app you want to try and where to send your invitation.
+
+## Desktop downloads
+
+**[What changed in Posnic 1.11.1](https://github.com/Posnic/POS/releases/tag/v1.11.1)** · 31 December 2026
+
+- Count goods with [Quick Stock](https://www.posnic.com/guides/posnic-pos-complete-user-guide/inventory/stock-control/). If you already counted a delivery, clear **Add Stock** when [recording the purchase](https://www.posnic.com/guides/posnic-pos-complete-user-guide/purchase/suppliers-purchases/) to avoid counting it twice.
+- Use **Quick Sale** for keyboard checkout and recover interrupted sales and register sessions.
+- Sales reports show local transaction times. Fully paid bills stay out of **Partially Collected**.
+- Set up your first shop with the Ubuntu self-hosting wizard. New shops outside India start with UPI off by default.
+
+The [Windows upgrade and rollback test](https://github.com/Posnic/POS/actions/runs/52916238102) verified sign-in, stock and transaction totals using a pre-upgrade database snapshot under the same Windows profile.
+
+[Latest stable release and installation notes](https://github.com/Posnic/POS/releases/latest) · [Verify your download](docs/VERIFY_RELEASE.md)
+
+| Platform | Download |
+| --- | --- |
+| Windows x64 | [Installer and portable EXE](https://www.posnic.com/download#windows-download) |
+| macOS | [Apple silicon and Intel](https://www.posnic.com/download#macos-download) |
+| Linux x64 | [AppImage and Debian / Ubuntu](https://www.posnic.com/download#linux-download) · [APT](https://packages.posnic.com) · [Snap Store](https://snapcraft.io/posnic) |
+
+Choose the package for your computer. Check its hash against `SHA256SUMS.txt` on the [matching GitHub release](https://github.com/Posnic/POS/releases).
+
+**Updating an existing Windows shop:** back up first, close Posnic completely,
+then run the installer using the same Windows user and installation location.
+Do not uninstall first. If first-time setup unexpectedly appears, stop and
+contact support before creating another shop. Test your printer after updating;
+a submitted print job alone does not confirm paper output.
 
 Choose the app for your role. All three are available on Google Play.
 
@@ -282,7 +323,7 @@ the free edition worse. This is written down in [GOVERNANCE.md](docs/GOVERNANCE.
 | [Contributor quickstart](docs/CONTRIBUTOR_QUICKSTART.md) | Local setup, test commands, issue map, PR flow and safety rules |
 | [Developer guide](docs/DEVELOPMENT.md) | Setup, tests, conventions, good first issues |
 | [Architecture](docs/ARCHITECTURE.md) | How it fits together, and the parts that bite |
-| [REST API](docs/API.md) | 1116 endpoints, generated from the routes |
+| [REST API](docs/API.md) | 1121 endpoints, generated from the routes |
 | [Hardware](docs/HARDWARE_MATRIX.md) | Printers, scanners, drawers, scales — and how far each claim is checked |
 | [India e-invoicing](docs/INDIA_EINVOICING_DESIGN.md) | Research, readiness inventory and design for GST e-invoicing as an optional feature; no live IRP submission is built |
 | [India GST return gaps](docs/INDIA_GST_RETURNS_GAPS.md) | What the GST reports compute today, measured against GSTR-1, 3B and 9 |

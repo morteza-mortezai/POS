@@ -799,7 +799,22 @@ function closeApiServer() {
   if (!server || typeof server.close !== 'function') return Promise.resolve();
 
   return new Promise((resolve, reject) => {
+    // A session save or checkout can finish after close() checks for idle
+    // sockets. Reap only idle connections while active responses drain.
+    let idleTimer;
+    if (typeof server.closeIdleConnections === 'function') {
+      const deadline = Date.now() + SHUTDOWN_TIMEOUTS.apiServer;
+      idleTimer = setInterval(() => {
+        if (Date.now() >= deadline) clearInterval(idleTimer);
+        else {
+          server.closeIdleConnections();
+          server.closeUnusedPreconnections?.();
+        }
+      }, 100);
+      idleTimer.unref();
+    }
     server.close(error => {
+      clearInterval(idleTimer);
       if (error) reject(error);
       else resolve();
     });
@@ -1166,7 +1181,7 @@ ipcMain.handle('startup:retry', () => {
 ipcMain.handle('startup:open-log', () => shell.openPath(LOG_FILE));
 
 // ---------------------------------------------------------------------------
-// Ghazal Cloud activation (used by the install wizard and the settings window)
+// Posnic Cloud activation (used by the install wizard and the settings window)
 // ---------------------------------------------------------------------------
 const CLOUD_CONFIG_FILE = path.join(app.getPath('userData'), 'posnic-cloud.json');
 
@@ -1277,13 +1292,29 @@ function getMachineId() {
 }
 
 let cloudConnectionBusy = false;
+
+// A first assignment is not a live connection until both files exist. Only
+// an explicit retry may use this private, fully written configuration.
+const pendingConnection = CLOUD_CONFIG_FILE + '.pending';
+function interruptedConnection() {
+  if (fs.existsSync(CLOUD_CONFIG_FILE) || !fs.existsSync(pendingConnection)) return null;
+  const file = path.join(app.getPath('userData'), 'cloud-shop-identity.json');
+  const stat = fs.lstatSync(pendingConnection);
+  if (!stat.isFile() || stat.size > 131072 || !fs.existsSync(file)) return null;
+  const config = JSON.parse(fs.readFileSync(pendingConnection, 'utf8'));
+  if (!config?.devicePolicy || config.localDb !== 'PosnicPro' ||
+      Object.keys(config).some(key => !['gatewayUrl','deviceToken','deviceId','devicePolicy','localDb','statusPort'].includes(key))) return null;
+  validateActivation(config, config.gatewayUrl);
+  require('./replica-enrolment').verifySyncProfile(file, config);
+  return config;
+}
 const { cloudLocalMongoUri } = require('./cloud-local-mongo');
 
-async function connectCloudDevice(activation, base) {
+async function connectCloudDevice(activation, base, recovering = false) {
   if (cloudConnectionBusy) return { ok: false, error: 'A cloud connection is already in progress.' };
   cloudConnectionBusy = true;
 
-  try { return await connectVerifiedCloudDevice(activation, base); }
+  try { return await connectVerifiedCloudDevice(activation, base, recovering); }
   catch (error) {
     if (error.code === 'LOCAL_SHOP_CONFLICT') return { ok: false, code: error.code, error: error.message };
     throw error;
@@ -1291,7 +1322,7 @@ async function connectCloudDevice(activation, base) {
   finally { cloudConnectionBusy = false; }
 }
 
-async function connectVerifiedCloudDevice(activation, base) {
+async function connectVerifiedCloudDevice(activation, base, recovering) {
   const { deviceToken, deviceId, gatewayUrl } = validateActivation(activation, base);
 
   // Local installs enable MongoDB auth during setup; the agent must use
@@ -1301,12 +1332,26 @@ async function connectVerifiedCloudDevice(activation, base) {
   // Enrollment must never merge two shops. Staff login itself stays local;
   // this online check only runs when connecting or resuming cloud setup.
   const identityFile = path.join(app.getPath('userData'), 'cloud-shop-identity.json');
+  // A fresh sign-in must never downgrade a partially restored managed till
+  // to an unrestricted connection or consume an interrupted approval.
+  const enrollment = require('./replica-enrolment');
+  const hadAssignment = enrollment.managedAtStartup(identityFile, CLOUD_CONFIG_FILE);
+  if (!recovering && (fs.existsSync(pendingConnection) ||
+      (hadAssignment && (!fs.existsSync(identityFile) || !fs.existsSync(CLOUD_CONFIG_FILE))))) {
+    throw Object.assign(new Error('This till has an incomplete connection. Resume setup or open a separate profile.'), {code:'LOCAL_SHOP_CONFLICT'});
+  }
   const identityResponse = await fetch(`${gatewayUrl}/v1/device/identity`, {
     headers: { authorization: `Bearer ${deviceToken}` }, redirect: 'error', signal: AbortSignal.timeout(20_000),
   });
   if (!identityResponse.ok) throw new Error('Could not verify which cloud shop this device belongs to. Check your connection and retry.');
   const identity = await identityResponse.json();
   const devicePolicy = require('./replica-enrolment').verifyPolicy(activation, identity);
+  if (hadAssignment && !devicePolicy) {
+    throw Object.assign(new Error('The shop owner must confirm this till’s branch assignment.'), {code:'LOCAL_SHOP_CONFLICT'});
+  }
+  if (devicePolicy && devicePolicy.deviceType !== 'connected_desktop' && process.env.POSNIC_MANAGED_SERVER !== '1') {
+    throw Object.assign(new Error('This assignment requires a branch server.'), {code:'LOCAL_SHOP_CONFLICT'});
+  }
   const existingProfile = profiles.findConnection(gatewayUrl, identity.tenantDb);
   if (existingProfile) throw Object.assign(new Error('This shop is already on this computer. Open ' + existingProfile.name + ' from Shops on this computer.'), { code: 'LOCAL_SHOP_CONFLICT' });
   let savedTenant = null;
@@ -1327,7 +1372,12 @@ async function connectVerifiedCloudDevice(activation, base) {
       businessDataCount: businessCounts.reduce((sum, count) => sum + count, 0),
     });
     if (devicePolicy) {
-      if (savedTenant) {
+      if (recovering) {
+        if (!savedTenant || !await emptyReplica(db)) {
+          throw Object.assign(new Error('This profile is no longer empty. Contact the shop owner before continuing.'), {code:'LOCAL_SHOP_CONFLICT'});
+        }
+        require('./replica-enrolment').verifyResume(interruptedConnection(), deviceId, devicePolicy);
+      } else if (savedTenant) {
         const old = JSON.parse(fs.readFileSync(CLOUD_CONFIG_FILE, 'utf8'));
         require('./replica-enrolment').verifyResume(old, deviceId, devicePolicy);
       } else if (!await emptyReplica(db)) {
@@ -1340,20 +1390,56 @@ async function connectVerifiedCloudDevice(activation, base) {
     await require(path.join(migrationRoot, 'api/src/database/migrations/supplier-email-index'))
       .migrateSupplierEmailIndex(db);
   } finally { await localClient.close(); }
-  require('./replica-enrolment').persistBinding(
-    fs, identityFile, verifiedIdentity.tenantDb, deviceId, devicePolicy
-  );
-
-  fs.writeFileSync(CLOUD_CONFIG_FILE, JSON.stringify({
+  const nextConfig = JSON.stringify({
     gatewayUrl,
     deviceToken,
     deviceId,
     ...(devicePolicy ? {devicePolicy} : {}),
     localDb: 'PosnicPro',
     statusPort: Number(process.env.SYNC_AGENT_PORT)
-  }, null, 2), { mode: 0o600 });
-  fs.chmodSync(CLOUD_CONFIG_FILE, 0o600);
-  if (devicePolicy) process.env.POSNIC_MANAGED_PROFILE = identityFile;
+  }, null, 2);
+  // Finish the private config write before claiming an empty profile. Leave
+  // the prior connection intact until the shop binding has been verified.
+  const firstAssignment = devicePolicy && !savedTenant;
+  let staged = pendingConnection;
+  if (recovering) {
+    if (fs.readFileSync(pendingConnection,'utf8') !== JSON.stringify(activation, null, 2)) {
+      throw Object.assign(new Error('Setup changed. Restart setup.'), {code:'LOCAL_SHOP_CONFLICT'});
+    }
+  } else {
+    staged = CLOUD_CONFIG_FILE + '.' + require('node:crypto').randomUUID() + '.tmp';
+    const fd = fs.openSync(staged, 'wx', 0o600);
+    try {
+      try {
+        fs.writeFileSync(fd, nextConfig);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      if (firstAssignment) {
+        fs.renameSync(staged, pendingConnection);
+        staged = pendingConnection;
+      }
+    } catch (error) {
+      fs.rmSync(staged, { force: true });
+      throw error;
+    }
+  }
+  let bound = false;
+  try {
+    require('./replica-enrolment').persistBinding(
+      fs, identityFile, verifiedIdentity.tenantDb, deviceId, devicePolicy
+    );
+    bound = true;
+    if (devicePolicy) process.env.POSNIC_MANAGED_PROFILE = identityFile;
+    fs.renameSync(staged, CLOUD_CONFIG_FILE);
+  } catch (error) {
+    if (bound && staged === pendingConnection) {
+      return {ok:false,canResume:true,error:'Could not finish saving this connection. Close other copies of Posnic and retry.'};
+    }
+    if (!recovering) fs.rmSync(staged, { force: true });
+    throw error;
+  }
 
   if (!syncAgentManager) syncAgentManager = new SyncAgentManager({ app, backup: runOwnerBackup });
   syncAgentManager.stop();
@@ -1379,10 +1465,12 @@ async function connectVerifiedCloudDevice(activation, base) {
 
 ipcMain.handle('cloud:resume', async () => {
   try {
+    const pending = interruptedConnection();
+    if (pending) return await connectCloudDevice(pending, pending.gatewayUrl, true);
     const config = JSON.parse(fs.readFileSync(CLOUD_CONFIG_FILE, 'utf8'));
     return await connectCloudDevice(config, config.gatewayUrl);
   } catch (error) {
-    return { ok: false, error: 'Could not resume cloud setup. Please sign in again.' };
+    return { ok: false, error: 'Could not resume cloud setup. Check your connection and retry. If this continues, contact the shop owner.' };
   }
 });
 
@@ -1633,7 +1721,11 @@ ipcMain.handle('theme:palette', async () => {
   return null;
 });
 
-ipcMain.handle('cloud:status', async () => {
+ipcMain.handle('cloud:status', async (_event, setupOnly) => {
+  if (setupOnly === true) {
+    try { return { interrupted: !!interruptedConnection() }; }
+    catch { return { interrupted: false }; }
+  }
   const connected = fs.existsSync(CLOUD_CONFIG_FILE);
   let sync = null;
   try {
@@ -1655,7 +1747,7 @@ ipcMain.handle('cloud:check-access', async () => {
     return response.ok ? await response.json() : null;
   } catch { return null; }
 });
-ipcMain.handle('cloud:signup', () => shell.openExternal('https://www.ghazal.ir/cloud'));
+ipcMain.handle('cloud:signup', () => shell.openExternal('https://www.posnic.com/cloud'));
 ipcMain.handle('cloud:open-web-pos', async event => {
   if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents ||
       event.senderFrame !== event.sender.mainFrame) return false;
@@ -1680,7 +1772,7 @@ ipcMain.handle('cloud:password-recovery', async () => {
     return { ok: false, error: 'Could not open the linked cloud shop. Check your internet connection and cloud connection, then try again.' };
   }
 });
-ipcMain.handle('cloud:plans', () => shell.openExternal('https://www.ghazal.ir/pricing.html'));
+ipcMain.handle('cloud:plans', () => shell.openExternal('https://www.posnic.com/pricing.html'));
 /*
  * Pairing this till with a code, instead of the shop's password.
  *
@@ -1695,7 +1787,7 @@ ipcMain.handle('cloud:plans', () => shell.openExternal('https://www.ghazal.ir/pr
 ipcMain.handle('cloud:pair', async (_event, { serverUrl, code, waitForShopMs } = {}) => {
   try {
     if (!code) return { ok: false, error: 'Enter the pairing code' };
-    const base = cloudServerUrl(String(serverUrl || 'https://gateway.ghazal.ir').trim());
+    const base = cloudServerUrl(String(serverUrl || 'https://gateway.posnic.com').trim());
     const deadline = Date.now() + Math.max(0, Number(waitForShopMs) || 0);
     let response;
     for (;;) {
@@ -1756,7 +1848,7 @@ async function emptyReplica(db) {
 }
 
 async function freshReplicaCandidate() {
-  if (fs.existsSync(CLOUD_CONFIG_FILE) ||
+  if (fs.existsSync(CLOUD_CONFIG_FILE) || fs.existsSync(pendingConnection) ||
       fs.existsSync(path.join(app.getPath('userData'),'cloud-shop-identity.json'))) return false;
   let client;
   try {
@@ -1791,10 +1883,10 @@ ipcMain.handle('cloud:authorize-browser', async (_event, { intent = 'login', ser
     } catch (error) {
       console.warn('[Cloud] Could not foreground the authorization window:', error.message);
     }
-    return await connectCloudDevice(activation, serverUrl ? cloudServerUrl(serverUrl) : 'https://gateway.ghazal.ir');
+    return await connectCloudDevice(activation, serverUrl ? cloudServerUrl(serverUrl) : 'https://gateway.posnic.com');
   } catch (error) {
     return { ok: false, error: /fetch failed|ENOTFOUND|abort/i.test(error.message)
-      ? 'Could not reach Ghazal Cloud. Check your internet connection and try again.' : error.message };
+      ? 'Could not reach Posnic Cloud. Check your internet connection and try again.' : error.message };
   }
 });
 ipcMain.handle('cloud:cancel-authorization', () => { browserCloudAuth.cancel(); return { ok: true }; });
@@ -2745,7 +2837,7 @@ function createMenu() {
           }
         },
         {
-          label: 'Ghazal Cloud...',
+          label: 'Posnic Cloud...',
           click: () => {
             openCloudManager();
           }
@@ -3043,7 +3135,7 @@ function applyWindowChrome(theme) {
  *
  * The rule is: take the host the till syncs to and drop the leftmost label.
  *
- *   gateway.ghazal.ir      -> posnic.com
+ *   gateway.posnic.com      -> posnic.com
  *   sync.theirsupplier.com  -> theirsupplier.com
  *   posnic.com              -> posnic.com      (already the bare domain)
  *
@@ -3491,7 +3583,7 @@ function openAboutWindow() {
       <div class="sec">
         <h2>Your licence</h2>
         <table>${rows([
-          ['Edition', d.cloud.connected ? 'Ghazal Cloud' : 'Community Edition (free)'],
+          ['Edition', d.cloud.connected ? 'Posnic Cloud' : 'Community Edition (free)'],
           ['Cloud sync', asHtml(d.cloud.connected
             ? '<span class="pill on">connected</span>'
             : '<span class="pill off">not connected</span>')],
@@ -3530,7 +3622,7 @@ function openAboutWindow() {
       </div>
       <div class="foot">
         Your sales and customers stay on this computer. Nothing here is sent anywhere
-        unless you connect Ghazal Cloud.<br>
+        unless you connect Posnic Cloud.<br>
         <b>Help &rarr; Contact Support</b> gathers all of this for you when you report a problem.
       </div>
     </div>
@@ -3981,6 +4073,7 @@ function runOwnerBackup(request) {
   let portable;
   if (request) {
     const binding = JSON.parse(fs.readFileSync(process.env.POSNIC_MANAGED_PROFILE, 'utf8'));
+    require('./replica-enrolment').verifySyncProfile(process.env.POSNIC_MANAGED_PROFILE, JSON.parse(fs.readFileSync(CLOUD_CONFIG_FILE,'utf8')));
     if (!binding.managed || !binding.tenantDb || binding.tenantDb !== process.env.POSNIC_PORTABLE_BACKUP_DB ||
         binding.deviceId !== request.deviceId || binding.devicePolicy?.revision !== request.revision ||
         binding.devicePolicy.mode !== 'selected') return { success: false };
@@ -3993,6 +4086,7 @@ function getBackupManager() {
   if (!backupManager) {
     backupManager = new BackupManager({
       userDataPath: app.getPath('userData'),
+      getDocumentsPath: () => app.getPath('documents'),
       getMongoUri: () => process.env.MONGODB_URI || `mongodb://127.0.0.1:${process.env.POSNIC_MONGO_PORT || 47017}/PosnicPro`,
       dbName: 'PosnicPro'
     });
@@ -4060,12 +4154,7 @@ function requireBackupWindow(event, managerOnly = false) {
 // Get default backup path (Documents/Posnic-Backups)
 ipcMain.handle('backup:get-default-path', (event) => {
   requireBackupWindow(event);
-  try {
-    const documentsPath = app.getPath('documents');
-    return path.join(documentsPath, 'Posnic-Backups');
-  } catch (e) {
-    return path.join(app.getPath('userData'), 'backups');
-  }
+  return getBackupManager().defaultConfig.path;
 });
 
 // Open folder picker
@@ -4179,13 +4268,50 @@ ipcMain.handle('backup:run-now', async (event, force) => {
 ipcMain.handle('backup:list', (event) => {
   requireBackupWindow(event);
   try {
-    return { success: true, backups: getBackupManager().listBackups() };
+    return { success: true, backups: getBackupManager().listBackups(), receiptComparison: process.env.POSNIC_OWNER_RECOVERY_COMPARE === '1' };
   } catch (err) {
     return { success: false, error: err.message };
   }
 });
 
-// Restore from backup
+// Paths come only from native dialogs. Do not grant restore or deletion access.
+let exportingReceipt = false;
+ipcMain.handle('backup:compare-receipt', async (event, number) => {
+  requireBackupWindow(event, true);
+  if (exportingReceipt || process.env.POSNIC_OWNER_RECOVERY_COMPARE !== '1' ||
+      typeof number !== 'string' || !/^[A-Za-z0-9_./-]{1,128}$/.test(number)) return 'unavailable';
+  exportingReceipt = true;
+  try {
+    const pick = await dialog.showOpenDialog(backupWindow, {
+      title: 'Choose the dated Posnic backup folder', properties: ['openDirectory'],
+      buttonLabel: 'Check receipt'
+    });
+    if (pick.canceled || pick.filePaths.length !== 1) return 'cancelled';
+    requireBackupWindow(event, true);
+    const folder = pick.filePaths[0];
+    const hostRoot = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..');
+    const manager = getBackupManager();
+    const facts = await manager.comparisonFile(folder, number, path.join(hostRoot, 'api/src/services'));
+    if (!facts) return 'unsupported';
+    requireBackupWindow(event, true);
+    const save = await dialog.showSaveDialog(backupWindow, {
+      title: 'Save a new receipt comparison file',
+      defaultPath: 'posnic-receipt-' + facts.saleId.slice(-8) + '.json',
+      filters: [{ name: 'JSON', extensions: ['json'] }]
+    });
+    if (save.canceled || !save.filePath) return 'cancelled';
+    requireBackupWindow(event, true);
+    if (path.extname(save.filePath).toLowerCase() !== '.json' ||
+        manager._isInside(folder, path.dirname(save.filePath))) return 'location';
+    fs.writeFileSync(save.filePath, JSON.stringify(facts), { flag: 'wx', mode: 0o600 });
+    return 'saved';
+  } catch (error) {
+    return error.code === 'EEXIST' ? 'location' : 'unavailable';
+  } finally {
+    exportingReceipt = false;
+  }
+});
+
 ipcMain.handle('backup:restore', async (event, folderPath, options) => {
   requireBackupWindow(event, true);
   try {
@@ -4208,22 +4334,22 @@ ipcMain.handle('backup:restore', async (event, folderPath, options) => {
     if (result.success) {
       // Schedule restart AFTER returning the success response to the renderer,
       // so the UI can show the success toast first.
-      setTimeout(() => {
+      setTimeout(async () => {
+        if (shutdownInProgress) return;
         try {
-          console.log('🔄 Restore complete - restarting app for clean state...');
-
-          // Clear all storage caches just to be safe
           if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.session.clearStorageData({
+            await mainWindow.webContents.session.clearStorageData({
               storages: ['localstorage', 'sessionstorage', 'cookies', 'indexdb', 'cachestorage']
-            }).catch(() => { });
+            });
           }
-
-          app.relaunch();
-          app.exit(0);
         } catch (e) {
-          console.error('Failed to restart app:', e.message);
+          console.error('Failed to clear browser data after restore:', e.message);
         }
+        // Use the same shutdown as Restart so the API and bundled MongoDB
+        // release the profile before Electron starts the replacement process.
+        if (shutdownInProgress) return;
+        relaunchAfterQuit = true;
+        app.quit();
       }, 2000); // 2 second delay so user sees the success toast
     }
 
@@ -4392,7 +4518,7 @@ function createTray() {
         { label: 'Hardware Manager', click: () => openHardwareManager() },
         { label: 'Backup Manager', click: () => openBackupManager() },
         { label: 'Updates & Recovery', click: () => openUpdateManager() },
-        { label: 'Ghazal Cloud...', click: () => openCloudManager() },
+        { label: 'Posnic Cloud...', click: () => openCloudManager() },
         { type: 'separator' },
         {
           label: 'Restart App',
@@ -4469,7 +4595,7 @@ function openCloudManager() {
     minWidth: 480,
     minHeight: 560,
     icon: appIconPath(),
-    title: 'Ghazal Cloud',
+    title: 'Posnic Cloud',
     autoHideMenuBar: true,
     resizable: true,
     webPreferences: {
@@ -4486,7 +4612,7 @@ function openCloudManager() {
   cloudWindow.setMenuBarVisibility(false);
   cloudWindow.on('closed', () => { cloudWindow = null; });
   cloudWindow.loadFile('src/cloud-setup.html').catch((error) => {
-    console.error('Failed to load Ghazal Cloud window:', error);
+    console.error('Failed to load Posnic Cloud window:', error);
   });
 }
 
@@ -4787,7 +4913,7 @@ app.whenReady().then(async () => {
       { program: process.execPath, arguments: '--open=hardware', title: 'Hardware Manager', description: 'Printers, scanners, scales', iconPath: process.execPath, iconIndex: 0 },
       { program: process.execPath, arguments: '--open=backup', title: 'Backup Manager', description: 'Local backups', iconPath: process.execPath, iconIndex: 0 },
       { program: process.execPath, arguments: '--open=update', title: 'Software Update', description: 'Check for updates', iconPath: process.execPath, iconIndex: 0 },
-      { program: process.execPath, arguments: '--open=cloud', title: 'Ghazal Cloud', description: 'Sync status', iconPath: process.execPath, iconIndex: 0 }
+      { program: process.execPath, arguments: '--open=cloud', title: 'Posnic Cloud', description: 'Sync status', iconPath: process.execPath, iconIndex: 0 }
     ]);
   } catch (e) { /* non-Windows or unsupported */ }
 
@@ -4875,7 +5001,7 @@ app.whenReady().then(async () => {
       status: state => updateHealthStatus({ mongodb: state, mongodbRecoveryAt: new Date().toISOString() }),
       failed: error => {
         console.error('MongoDB recovery stopped:', error.code || error.name);
-        dialog.showErrorBox('Ghazal - Database stopped', error.message + '\nYour data has not been reset or repaired.');
+        dialog.showErrorBox('Posnic - Database stopped', error.message + '\nYour data has not been reset or repaired.');
       }
     });
   } else {
@@ -5519,7 +5645,7 @@ function startServer() {
   process.env.POSNIC_APP_VERSION = app.getVersion();
 
   /*
-   * Is this till enrolled with Ghazal Cloud?
+   * Is this till enrolled with Posnic Cloud?
    *
    * The API cannot work this out for itself. resolveMode() answers 'desktop'
    * before it looks at anything else, so a paying Cloud customer's till reports

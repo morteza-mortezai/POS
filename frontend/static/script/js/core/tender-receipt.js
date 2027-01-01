@@ -85,10 +85,11 @@
             });
         });
         var extra = number($('#extraDisc').text());
-        if (!$('#percentIcon').hasClass('d-none')) { extra = number($('#grand_total').val()) * extra / 100; }
+        var rate = !$('#percentIcon').hasClass('d-none') ? extra : 0;
+        if (rate) { extra = Math.round(number($('#grand_total').val()) * rate) / 100; }
         return $.extend({}, branch, {
             items: items, items_return: [], sales_id: '',
-            currencyDigits: PosnicPro.recordCurrencyDigits(sale),
+            currencyDigits: sale.currencyDigits ?? 2,
             receipt_date_order: PosnicPro.local.get('client_dateformat') === 'mm/dd/yyyy' ? 'mdy' : 'dmy',
             created_date: previewTime(sale).format((PosnicPro.local.get('client_dateformat') === 'mm/dd/yyyy'
                 ? 'MM/DD/YYYY' : 'DD/MM/YYYY') + ' h:mm A'),
@@ -104,6 +105,8 @@
             discount: number($('#discount_sale_amount').text()),
             tax: number($('#tax').text()),
             sale_extra_discount: extra,
+            extra_discount_type: rate ? 'percent' : 'price',
+            extra_discount: rate || extra,
             round_off: number($('#RoundOff').text()),
             gst: PosnicPro.local.get('gst_action'),
             sales_description: $('#sales_description').val() || '',
@@ -190,10 +193,6 @@
         };
         frame.on('load', function () {
             if (!box[0].contains(frame[0]) || !frame[0].contentDocument?.body) { return; }
-            var previewDoc = frame[0].contentDocument;
-            if (previewDoc && previewDoc.body && PosnicPro.i18n && PosnicPro.i18n.apply) {
-                PosnicPro.i18n.apply(previewDoc.body);
-            }
             if (stopPreviewFit) { stopPreviewFit(); }
             var observer, pending;
             var images = $(frame[0].contentDocument).find('img');

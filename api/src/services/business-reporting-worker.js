@@ -30,11 +30,11 @@ function createDesktopReportingWorker(
 ) {
   const local = db.collection('business_reporting_local');
   const community =
-    process.env.GHAZAL_BUSINESS_LOCAL_REPORTING === '1'
+    process.env.POSNIC_BUSINESS_LOCAL_REPORTING === '1'
       ? require('./business-local-reporting').createLocalReportingBridge(db, { now })
       : null;
   let snapshots;
-  const stockEnabled = () => process.env.GHAZAL_BUSINESS_STOCK_ALERTS === '1';
+  const stockEnabled = () => process.env.POSNIC_BUSINESS_STOCK_ALERTS === '1';
   const sender = () =>
     (snapshots ??= createStockSnapshotSender(db, {
       now,
@@ -62,7 +62,7 @@ function createDesktopReportingWorker(
       snapshots?.stop();
     },
     async tick() {
-      if (running || stopped || process.env.GHAZAL_DESKTOP !== '1' || isMultiTenant()) return;
+      if (running || stopped || process.env.POSNIC_DESKTOP !== '1' || isMultiTenant()) return;
       running = true;
       let job;
       try {
@@ -243,8 +243,7 @@ function createDesktopReportingWorker(
   };
 }
 function startDesktopReporting(db) {
-  const desktopRuntime = process.env.POSNIC_DESKTOP === '1' || process.env.GHAZAL_DESKTOP === '1';
-  if (!desktopRuntime || isMultiTenant()) return () => {};
+  if (process.env.POSNIC_DESKTOP !== '1' || isMultiTenant()) return () => {};
   // Electron embeds Express without api/server.js and its reporting migration.
   // Build the same named indexes off the checkout path, never on a phone request.
   if (process.env.POSNIC_BUSINESS_LOCAL_REPORTING === '1') {

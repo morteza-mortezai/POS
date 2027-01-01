@@ -11,7 +11,7 @@
 #items_v2 fieldset{border:0;padding:0;margin:0;min-width:0}#items_v2 .iv2-section{padding:14px 18px;border-bottom:1px solid var(--iv2-line)}
 #items_v2 .iv2-section-title{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}#items_v2 h2{font-size:18px;font-weight:650;margin:0;line-height:1.4}
 #items_v2 .iv2-section-title p{font-size:14px;margin:3px 0 0}#items_v2 .iv2-step{display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--iv2-line);border-radius:9px;color:var(--iv2-muted);flex-shrink:0;font-size:14px}
-#items_v2 label{display:block;font-size:16px;font-weight:550;margin:0 0 8px}#items_v2 .iv2-required{float:inline-end;font-weight:400;font-size:14px;color:var(--iv2-muted)}
+#items_v2 label{display:block;font-size:16px;font-weight:550;margin:0 0 8px}#items_v2 .iv2-required{float:right;font-weight:400;font-size:14px;color:var(--iv2-muted)}
 #items_v2 input:not([type=radio]):not([type=checkbox]),#items_v2 select,#items_v2 textarea{width:100%;border:1px solid var(--iv2-line);border-radius:8px;background:var(--iv2-surface);color:var(--iv2-ink);padding:11px 12px;font:inherit;min-height:44px;box-shadow:none}
 #items_v2 input::placeholder,#items_v2 textarea::placeholder{color:#8291a7}#items_v2 :focus-visible{outline:3px solid #a8ceff;outline-offset:2px}
 #items_v2 input[type=radio],#items_v2 input[type=checkbox]{accent-color:var(--iv2-blue);width:16px;height:16px;margin:0;flex-shrink:0}
@@ -19,7 +19,7 @@
 #items_v2 .iv2-types label{position:relative;margin:0;padding:7px 6px;text-align:center;cursor:pointer;border-radius:7px;border:1px solid transparent}
 #items_v2 .iv2-types input{position:absolute;opacity:0;width:1px;height:1px}#items_v2 .iv2-types label:has(input:checked){background:var(--iv2-surface);color:var(--iv2-blue);box-shadow:0 2px 5px #1526420d;border-color:var(--iv2-line)}#items_v2 .iv2-types label:has(input:focus-visible){outline:3px solid #a8ceff}
 #items_v2 small{display:block;font-size:14px;font-weight:400;color:var(--iv2-muted);margin-top:5px;line-height:1.5}
-#items_v2 .iv2-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}#items_v2 .iv2-money{display:flex;align-items:center;border:1px solid var(--iv2-line);border-radius:8px;padding-inline-start:12px}#items_v2 .iv2-money span{color:var(--iv2-muted);white-space:nowrap}#items_v2 .iv2-money input{border:0!important;min-width:0;text-align:end}
+#items_v2 .iv2-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}#items_v2 .iv2-money{display:flex;align-items:center;border:1px solid var(--iv2-line);border-radius:8px;padding-left:12px}#items_v2 .iv2-money span{color:var(--iv2-muted)}#items_v2 .iv2-money input{border:0!important;min-width:0}
 #items_v2 .iv2-tax-row{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-top:8px}#items_v2 .iv2-tax-row p{font-size:14px}#items_v2 .iv2-tax-row select{border:0;min-height:32px;width:auto;max-width:55%;font-size:14px;padding:4px 0;color:var(--iv2-muted)}
 #items_v2 .iv2-stock-modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}#items_v2 .iv2-stock-modes label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--iv2-line);border-radius:9px;padding:14px;margin:0;cursor:pointer}#items_v2 .iv2-stock-modes input{margin-top:2px}#items_v2 .iv2-stock-modes label:has(input:checked){border-color:var(--iv2-blue);background:var(--iv2-selected)}#items_v2 .iv2-stock-modes label:has(input:disabled){opacity:.55;cursor:default}
 #items_v2 .iv2-stock-help{font-size:14px;color:var(--iv2-muted);line-height:1.7;align-self:center;padding-top:17px}#items_v2 .iv2-note{font-size:14px;margin-top:14px}
@@ -38,14 +38,6 @@
 /* Focus belongs to the complete currency control, not its inner input. */
 #items_v2 .iv2-money:focus-within{outline:3px solid #a8ceff!important;outline-offset:2px;border-color:var(--iv2-blue)}
 #items_v2 .iv2-money input:focus,#items_v2 .iv2-money input:focus-visible{outline:none;box-shadow:none}
-/* Toman and other suffix labels sit after the amount when reading RTL. */
-[dir="rtl"] #items_v2 .iv2-money{flex-direction:row-reverse}
-[dir="rtl"] #items_v2 .iv2-money input{text-align:right}
-/* Flex tab strip (unlike nav-justified table layout) must inherit RTL flow explicitly. */
-[dir="rtl"] #items_v2 .iv2-tabs{flex-direction:row;direction:rtl;width:100%}
-[dir="rtl"] #items_v2 .iv2-tabs button{text-align:right}
-[dir="rtl"] #items_v2 .iv2-tabs small{max-width:100%}
-#items_v2 .iv2-money .iv2-currency{unicode-bidi:isolate}
 #items_v2 .iv2-details summary{list-style:none;display:flex;align-items:center;gap:12px;padding:4px 0}
 #items_v2 .iv2-details summary:before{content:'+';font-size:20px;font-weight:400;color:var(--iv2-blue)}
 #items_v2 .iv2-details[open] summary:before{content:'−'}
@@ -81,9 +73,9 @@
 #items_v2 input,#items_v2 textarea,#items_v2 select{scroll-margin-bottom:110px}
 @media(max-width:600px){#items_v2 .iv2-translations .item-language-sidebar{padding-right:0;border-right:0}#items_v2 #iv2-item_translation_chips{flex-direction:row;flex-wrap:wrap}}
 #items_v2 .iv2-tabs{display:flex;gap:4px;padding:6px 8px 0;border-bottom:1px solid var(--iv2-line);flex-wrap:wrap;background:var(--iv2-surface);border-radius:16px 16px 0 0}
-#items_v2 .iv2-tabs button{flex:0 0 auto;width:auto;min-width:0;text-align:left;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;padding:8px 10px;min-height:44px;color:var(--iv2-muted);cursor:pointer;font:inherit;font-size:15px;white-space:nowrap}
+#items_v2 .iv2-tabs button{flex:1;min-width:100px;text-align:left;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;padding:8px;min-height:44px;color:var(--iv2-muted);cursor:pointer;font:inherit;font-size:15px}
 #items_v2 .iv2-tabs button[aria-selected="true"]{color:var(--iv2-blue);border-bottom-color:var(--iv2-blue);background:var(--iv2-selected)}
-#items_v2 .iv2-tabs small{display:block;font-size:14px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#items_v2 .iv2-tabs small{display:block;font-size:14px;margin-top:6px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #items_v2 .iv2-tabs button:focus-visible{outline:2px solid var(--iv2-blue);outline-offset:-2px}
 #items_v2 .iv2-section-picker{display:none}
 #items_v2 .iv2-subheading{font-size:17px;margin:0 0 24px;font-weight:600}

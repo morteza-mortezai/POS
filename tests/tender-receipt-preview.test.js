@@ -6,7 +6,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
-const { attachPosnicMoney } = require('./helpers/posnic-money-stub');
 const core = read('frontend/static/script/js/core/PosnicPro.js');
 const thermal = read('api/src/json/print_standard_html.txt');
 const a4 = read('api/src/json/print_a4html.txt');
@@ -73,7 +72,6 @@ function till() {
         printBarcode: () => assert.fail('Preview generated a sale barcode'),
         printView: () => assert.fail('Preview sent a print job')
     };
-    attachPosnicMoney(win.PosnicPro, { sign: 'Rs.', digits: 2 });
     for (const key of ['isMeasuredUnit', 'formatQuantity', 'removeDuplicates', 'textOverflowPrintEllipsis', 'nestedTaxCalculation', 'toggleVisibility']) {
         const start = core.indexOf('    ' + key + ': function');
         const end = core.indexOf('\n    },', start);
@@ -281,7 +279,7 @@ test('desktop preview decodes actual receipt bytes, including logo, QR and euro 
     const doc = parse(renderSale(raw, { paperWidth: '58' }), 32);
     assert.equal(doc.columns, 32);
     assert.equal(doc.rows.filter(row => row.kind === 'raster').length, 2);
-    assert.match(asLines(doc).join('\n'), /1,520\.00 €/);
+    assert.match(asLines(doc).join('\n'), /€1520\.00/);
     assert.match(asLines(doc).join('\n'), /Exchanges within seven days/);
     assert.equal(doc.rows.filter(row => row.kind === 'text' && row.text.includes('Gift')).length, 1);
     dom.window.close();
@@ -673,4 +671,23 @@ test('counter receipt preview follows the checkout instant and outlet date order
         win.PosnicPro.sales.EditRecentSaleParams = { created_date: 'original' };
         assert.equal(stamp(), 'original');
     } finally { dom.window.close(); }
+});
+
+test('percentage bill discount prints the rate and subtracts money only once', () => {
+    const { dom, win, branch, data, preview } = till();
+    const bill = { ...data, items_subtotal: 1200, items_total: 1000, discount: 0, tax: 0,
+        extra_discount_type: 'percent', extra_discount: 16.6666666667, sale_extra_discount: 200, round_off: 0 };
+    for (const format of ['58', '80', 'a4']) {
+        const html = preview.documentFor(branch, bill, format);
+        assert.match(html, /16\.67%/);
+        if (format === 'a4') continue;
+        const raw = win.PosnicPro.receiptData(html);
+        assert.equal(raw.discount, 200);
+        assert.equal(raw.discountPercent, 16.67);
+        assert.equal(raw.percentageAmount, 200);
+        const mixed = require('../src/escpos-receipt').renderSale({ ...raw, discount: 250 }).toString('latin1');
+        assert.match(mixed, /Discount[^\n]*50[\s\S]*Discount \(16\.67%\)[^\n]*200/);
+        assert.match(require('../src/escpos-receipt').renderSale(raw).toString('latin1'), /Discount \(16\.67%\)[^\n]*200/);
+    }
+    dom.window.close();
 });
