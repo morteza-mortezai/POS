@@ -282,6 +282,9 @@
           (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
         );
     host.CaptainMoney = api;
+    if (host.attachPosnicMoney && host.PosnicPro) {
+      host.attachPosnicMoney(host.PosnicPro, api);
+    }
     if (
       host.jQuery &&
       typeof host.jQuery.number === 'function' &&

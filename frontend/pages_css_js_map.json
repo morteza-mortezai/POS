@@ -160,6 +160,7 @@
             "static/script/js/core/branch-signature.js",
             "static/script/js/modules/js/receipt-designer-editor.js",
             "static/script/js/modules/js/invoices.js",
+            "static/script/js/core/posnic-money.js",
             "static/script/js/core/captain-money.js",
             "static/script/js/core/captain-payments.js",
             "static/script/js/core/kot-print.js",
@@ -289,6 +290,7 @@
             "static/script/js/dexie.min.js",
             "../api/src/utils/item-localization.js",
             "static/script/js/core/PosnicPro.js",
+            "static/script/js/core/posnic-money.js",
             "static/script/js/core/list-filter.js",
             "static/script/js/core/tax-engine.js",
             "static/script/js/core/lock-screen.js",
@@ -296,6 +298,7 @@
             "static/script/js/core/themeManager.js",
             "static/script/js/core/ajax.js",
             "static/script/js/core/wording-profiles.js",
+            "static/script/js/core/captain-money.js",
             "static/script/js/modules/js/customer_search.js",
             "static/script/js/plugins/select2/select2.min.js"
         ],
