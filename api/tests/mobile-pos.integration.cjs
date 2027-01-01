@@ -2088,7 +2088,43 @@ test('mobile partial cash return uses the sale ledger and rejects replay, foreig
     (await db.collection('items').findOne({ _id: item._id })).available_quantity;
   const before = await stock();
   assert.equal(returns.eligible(actor.user, { cash_register_enable: true, register: [{}] }), false);
+  const bills = db.collection('sales');
+  const billKey = { _id: new ObjectId(ack.serverId) };
+  const original = await bills.findOne(billKey);
+  const reviews = db.collection('mobile_return_reviews');
+  for (const quantity of [1, 3, '2', 1.5]) {
+    await bills.updateOne(billKey, { $set: { 'items.0.item_quantity': quantity } });
+    const conflicting = await bills.findOne(billKey);
+    await assert.rejects(returns.preview({ ...actor, body }), { status: 409 });
+    const [held] = (await mobile.receipts({ ...actor, query: { q: paid.receipt } })).receipts;
+    assert.equal(held.returnJournal, undefined);
+    assert.equal(held.lines[0].returnKey, undefined);
+    assert.equal(await reviews.countDocuments({ journal: receipt.returnJournal }), 0);
+    assert.deepEqual(await bills.findOne(billKey), conflicting);
+    await bills.replaceOne(billKey, original);
+  }
+  await bills.updateOne(billKey, { $set: { paid_amount: 20.99 } });
+  const [disputed] = (await mobile.receipts({ ...actor, query: { q: paid.receipt } })).receipts;
+  assert.equal(disputed.returnJournal, undefined);
+  assert.equal(disputed.lines[0].returnKey, undefined);
+  await assert.rejects(returns.preview({ ...actor, body }), { status: 409 });
+  assert.equal(await reviews.countDocuments({ journal: receipt.returnJournal }), 0);
+  await bills.replaceOne(billKey, original);
   const review = await returns.preview({ ...actor, body });
+  const draftKey = { _id: new ObjectId(review.review) };
+  const ready = await reviews.findOne(draftKey);
+  const payments = db.collection('mobile_sales');
+  const journalKey = { _id: receipt.returnJournal };
+  const source = await payments.findOne(journalKey);
+  await payments.updateOne(journalKey, { $set: { 'sale.payment.change': 401 } });
+  await assert.rejects(
+    returns.confirm({ ...actor, body: { review: review.review } }),
+    { status: 409 }
+  );
+  assert.deepEqual(await reviews.findOne(draftKey), ready);
+  assert.deepEqual(await bills.findOne(billKey), original);
+  assert.equal(await stock(), before);
+  await payments.replaceOne(journalKey, source);
   await assert.rejects(
     returns.confirm({ ...actor, handsetDevice: 'other-device', body: { review: review.review } }),
     /unavailable/
@@ -2124,10 +2160,56 @@ test('mobile partial cash return uses the sale ledger and rejects replay, foreig
       body: { ...body, count: 1, selection: [{ ...body.selection[0], quantity: 2 }] },
     })
   );
+  const partial = await bills.findOne(billKey);
+  const remainingRequest = { ...actor, body: { ...body, count: 1 } };
+  for (const [posted, detail] of [[21.01, 21.01], [10.5, 10.51]]) {
+    await bills.updateOne(billKey, { $set: {
+      'return_refund_transactions.0.amount': posted,
+      'items_return.0.returnArray.itemsTotalAmount': detail,
+    } });
+    const [held] = (await mobile.receipts({ ...actor, query: { q: paid.receipt } })).receipts;
+    assert.equal(held.returnJournal, undefined);
+    assert.equal(held.lines[0].returnKey, undefined);
+    await assert.rejects(returns.preview(remainingRequest), { status: 409 });
+    await assert.rejects(confirm(), { status: 409 });
+    assert.equal(await stock(), before + 1);
+    await bills.replaceOne(billKey, partial);
+  }
   const damaged = await returns.preview({
     ...actor,
     body: { ...body, count: 1, selection: [{ ...body.selection[0], damaged: true }] },
   });
+  // Each recorded amount is valid by itself, but the reviewed 10.50
+  // would exceed the newly remaining 10.49. Refuse before the claim.
+  const nextKey = { _id: new ObjectId(damaged.review) };
+  const priorReview = await reviews.findOne(nextKey);
+  // A damaged final unit still requires an exact prior stock history.
+  for (const delta of [
+    { 'items.0.item_quantity': 2 },
+    { 'items_return.0.returnArray.returnValue.0.item_quantity': 2 },
+    { 'items_return.0.returnArray.returnValue.0.item_id': String(new ObjectId()) },
+  ]) {
+    await bills.updateOne(billKey, { $set: delta });
+    const conflict = await bills.findOne(billKey);
+    const logs = await db.collection('stocklogs').countDocuments();
+    await assert.rejects(returns.confirm({ ...actor, body: { review: damaged.review } }), { status: 409 });
+    await assert.rejects(returns.preview(remainingRequest), { status: 409 });
+    assert.deepEqual(await reviews.findOne(nextKey), priorReview);
+    assert.deepEqual(await bills.findOne(billKey), conflict);
+    assert.equal(await stock(), before + 1);
+    assert.equal(await db.collection('stocklogs').countDocuments(), logs);
+    await bills.replaceOne(billKey, partial);
+  }
+  await bills.updateOne(billKey, { $set: {
+    'return_refund_transactions.0.amount': 10.51,
+    'items_return.0.returnArray.itemsTotalAmount': 10.51,
+  } });
+  const changed = await bills.findOne(billKey);
+  await assert.rejects(returns.confirm({ ...actor, body: { review: damaged.review } }), { status: 409 });
+  assert.deepEqual(await reviews.findOne(nextKey), priorReview);
+  assert.deepEqual(await bills.findOne(billKey), changed);
+  assert.equal(await stock(), before + 1);
+  await bills.replaceOne(billKey, partial);
   const next = await returns.confirm({ ...actor, body: { review: damaged.review } });
   assert.equal(next.amount, 1050);
   const [closed] = (await mobile.receipts({ ...actor, query: { q: paid.receipt } })).receipts;
@@ -2135,6 +2217,99 @@ test('mobile partial cash return uses the sale ledger and rejects replay, foreig
   assert.equal(closed.lines[0].returnableQuantity, 0);
   assert.equal(closed.lines[0].returnKey, undefined);
   assert.equal(await stock(), before + 1);
+});
+
+test('weighed cash refunds preserve thousandths, remaining value and damage disposition', async (t) => {
+  const items = db.collection('items');
+  const rice = { ...item, _id: new ObjectId(), name: 'Rice by weight', selling_price: 10,
+    tax: 5, tax_type: 'exclusive', item_weight_machine_based: true, unit: 'kg', available_quantity: 10 };
+  const users = db.collection('users');
+  const branches = db.collection('branches');
+  const original = await branches.findOne({ _id: branch._id });
+  const oldUser = await users.findOne({ _id: user._id });
+  const logged = BaseModel.loggedUser;
+  t.after(async () => {
+    BaseModel.loggedUser = logged;
+    await branches.replaceOne({ _id: branch._id }, original);
+    await users.replaceOne({ _id: user._id }, oldUser);
+    await items.deleteOne({ _id: rice._id });
+  });
+  await items.insertOne(rice);
+  await users.updateOne({ _id: user._id }, { $set: { access: {
+    sales: { read: true, write: true }, item: { read: true, write: true }, pos: { refund: true },
+  } } });
+  const fresh = await call('/mobile/v1/bootstrap?quantity=fixed3');
+  const paid = sale({ receipt: 'QA-WEIGHT-CASH', snapshotVersion: fresh.data.shop.snapshotVersion,
+    total: 315, tax: 15, cart: { id: crypto.randomUUID(), lines: [{
+      id: crypto.randomUUID(), itemId: String(rice._id), name: rice.name, price: 1000,
+      taxBps: 500, taxInclusive: false, quantity: 0.3, quantityScale: 1000, unit: 'kg',
+    }] }, payment: { method: 'cash', received: 315, change: 0 } });
+  const data = { idempotencyKey: paid.id, sale: paid };
+  const sent = await call('/mobile/v1/sales', data);
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  const entry = await db.collection('mobile_sales').findOne({ 'sale.id': paid.id });
+  const read = async () => (await call('/mobile/v1/receipts?q=QA-WEIGHT-CASH&cashRecovery=1&quantity=fixed3&digital=1')).data.receipts[0];
+  const stock = async () => (await items.findOne({ _id: rice._id })).available_quantity;
+  const preview = (quantity, count = 0, damaged = false) => call('/mobile/v1/returns/preview', {
+    journal: entry._id, count, reason: 'Weighed return',
+    selection: [{ key: String(rice._id), quantity, damaged }],
+  });
+  const confirm = (review) => call('/mobile/v1/returns/confirm', { review });
+  assert.equal(await stock(), 9.7);
+  const legacy = await call('/mobile/v1/receipts?q=QA-WEIGHT-CASH&cashRecovery=1');
+  assert.equal(legacy.data.receipts[0].lines[0].returnKey, undefined);
+  assert.equal((await read()).lines[0].returnableQuantity, 0.3);
+  assert.equal((await read()).lines[0].quantityScale, 1000);
+  for (const invalid of [0, -0.001, 0.0001, 0.301, '0.1']) assert.ok((await preview(invalid)).status >= 400);
+  const first = await preview(0.125);
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  assert.equal(first.data.amount, 131);
+  const drafts = db.collection('mobile_return_reviews');
+  const current = { _id: new ObjectId(first.data.review) };
+  const snapshot = await drafts.findOne(current);
+  const replacement = {
+    snapshotVersion: paid.snapshotVersion, lines: paid.cart.lines, total: paid.total, tax: paid.tax,
+  };
+  const exchange = await call('/mobile/v1/returns/preview', {
+    journal: entry._id, count: 0, reason: 'Weighed exchange', replacement,
+    selection: [{ key: String(rice._id), quantity: 0.125, damaged: false }],
+  });
+  assert.equal(exchange.status, 409);
+  assert.equal((await read()).canExchange, false);
+  assert.deepEqual(await drafts.findOne(current), snapshot);
+  assert.equal(await stock(), 9.7);
+  const saved = await confirm(first.data.review);
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.deepEqual((await confirm(first.data.review)).data, saved.data);
+  assert.equal(await stock(), 9.825);
+  assert.equal((await read()).lines[0].returnableQuantity, 0.175);
+  assert.ok((await preview(0.176, 1)).status >= 400);
+  const last = await preview(0.175, 1, true);
+  assert.equal(last.status, 200, JSON.stringify(last.data));
+  assert.equal(last.data.amount, 184);
+  const final = await confirm(last.data.review);
+  assert.equal(final.status, 200, JSON.stringify(final.data));
+  assert.deepEqual((await confirm(last.data.review)).data, final.data);
+  assert.equal(await stock(), 9.825);
+  assert.equal((await read()).lines[0].returnKey, undefined);
+  const bill = await db.collection('sales').findOne({ _id: entry.serverId });
+  assert.deepEqual(bill.return_refund_transactions.map((r) => r.amount), [1.31, 1.84]);
+  assert.equal(bill.items_return[1].returnArray.returnValue[0].restocked_quantity, 0);
+  assert.deepEqual((await confirm(first.data.review)).data, saved.data);
+  const reopened = await read();
+  assert.equal(reopened.refundReviewRequired, undefined);
+  assert.deepEqual(reopened.recordedCash.map((r) => r.amount).sort(), [131, 184]);
+  const reviews = db.collection('mobile_return_reviews');
+  const key = { _id: new ObjectId(first.data.review) };
+  const stored = await reviews.findOne(key);
+  assert.equal(stored.payload.reason, undefined);
+  assert.equal(stored.payload.items_return[0].item_quantity, 0.125);
+  await reviews.updateOne(key, { $set: { 'payload.items_return.0.item_quantity': 0.126 } });
+  assert.equal((await confirm(first.data.review)).status, 409);
+  assert.equal((await read()).refundReviewRequired, true);
+  assert.deepEqual(await db.collection('sales').findOne({ _id: entry.serverId }), bill);
+  assert.equal(await stock(), 9.825);
+  await reviews.replaceOne(key, stored);
 });
 
 test('damaged cash return refuses a changed receipt before claim and recovers an interrupted posting once', async (t) => {
@@ -2146,12 +2321,32 @@ test('damaged cash return refuses a changed receipt before claim and recovers an
   const read = async () =>
     (await mobile.receipts({ ...actor, query: { q: paid.receipt, digital: '1' } })).receipts[0];
   const receipt = await read();
+  assert.equal(receipt.canMarkDamaged, true);
+  const cashier = {
+    ...actor,
+    user: {
+      ...actor.user,
+      usertype: 'custom',
+      access: {
+        sales: { read: true, write: true },
+        pos: { refund: true },
+        item: { read: true, write: false },
+      },
+    },
+  };
+  const limited = (await mobile.receipts({
+    ...cashier,
+    query: { q: paid.receipt, digital: '1' },
+  })).receipts[0];
+  assert.equal(limited.returnJournal, receipt.returnJournal);
+  assert.equal(limited.canMarkDamaged, false);
   const body = {
     journal: receipt.returnJournal,
     count: 0,
     reason: 'Damaged',
     selection: [{ key: receipt.lines[0].returnKey, quantity: 1, damaged: true }],
   };
+  await assert.rejects(returns.preview({ ...cashier, body }), { status: 403 });
   let quote = await returns.preview({ ...actor, body });
   const callConfirm = (deps) => returns.confirm({ ...actor, body: { review: quote.review } }, deps);
   const reviews = db.collection('mobile_return_reviews'),
@@ -2258,9 +2453,60 @@ test('damaged cash return refuses a changed receipt before claim and recovers an
     assert.ok(before === (await state()));
     await bills.updateOne(id, { $unset: { [field]: 1 } });
   }
-  // Simulate a competing till taking the receipt lock immediately after the claim.
   const proto = Object.getPrototypeOf(reviews);
   const update = proto.updateOne;
+  // The journal can change between the quote and the final locked check.
+  for (const patch of [{ 'sale.payment.change': 401 }, { 'sale.payment.method': 'card' }]) {
+    const changedPayment = t.mock.method(proto, 'updateOne', async function (query, change, ...rest) {
+      const result = await update.call(this, query, change, ...rest);
+      if (this.collectionName === 'mobile_return_reviews' && change.$set?.state === 'processing')
+        await update.call(journals, { _id: source._id }, { $set: patch });
+      return result;
+    });
+    try {
+      await assert.rejects(callConfirm(), { status: 409 });
+      assert.equal((await reviews.findOne(review)).state, 'rejected');
+      assert.equal(await state(), unchangedBeforeHold);
+    } finally {
+      changedPayment.mock.restore();
+      await journals.replaceOne({ _id: source._id }, source);
+      await reviews.replaceOne(review, ready);
+    }
+  }
+  const users = db.collection('users');
+  const staffKey = { _id: user._id };
+  const originalStaff = await users.findOne(staffKey);
+  const phones = db.collection('handsets');
+  const phoneKey = { device_id: device.device_id };
+  const originalPhone = await phones.findOne(phoneKey);
+  // Authorization can change after preview, including after a successful ready claim.
+  for (const [collection, key, change] of [
+    [users, staffKey, { usertype: 'custom', 'access.item.write': false }],
+    [users, staffKey, { activate: false }],
+    [users, staffKey, { branch_access: [] }],
+    [users, staffKey, { 'access.pos.refund_max_amount': 5 }],
+    [phones, phoneKey, { revoked: true }],
+    [phones, phoneKey, { user_id: 'other' }],
+    [phones, phoneKey, { branch_id: String(new ObjectId()) }],
+    [users, staffKey, { usertype: 'custom', 'access.item.read': false }],
+  ]) {
+    const interrupt = t.mock.method(proto, 'updateOne', async function (query, op, ...rest) {
+      const result = await update.call(this, query, op, ...rest);
+      if (this.collectionName === 'mobile_return_reviews' && op.$set?.state === 'processing')
+        await update.call(collection, key, { $set: change });
+      return result;
+    });
+    try {
+      await assert.rejects(callConfirm(), { status: 409 });
+      assert.equal((await reviews.findOne(review)).state, 'rejected');
+      assert.equal(await state(), unchangedBeforeHold);
+    } finally {
+      interrupt.mock.restore();
+      await users.replaceOne(staffKey, originalStaff);
+      await phones.replaceOne(phoneKey, originalPhone);
+    }
+    await reviews.replaceOne(review, ready);
+  }
   // Another pending settlement can appear after the ready check.
   const concurrent = { ...ready, _id: new ObjectId(), state: 'settling' };
   const race = t.mock.method(proto, 'updateOne', async function (query, change, ...rest) {
@@ -4013,6 +4259,27 @@ test('handset receipts flag an interrupted damaged cash refund without offering 
       )
     );
   const before = await snapshotDb();
+  const onReplacement = async (cashRecovery = '1') =>
+    (await mobile.receipts({
+      ...req,
+      handsetDevice: 'other-registered-phone',
+      query: { q: paid.receipt, digital: '1', cashRecovery },
+    })).receipts[0];
+  // The replacement phone sees the same bill but does not own the original sale.
+  const otherPhone = await onReplacement('0');
+  assert.equal(otherPhone.id, plain.id);
+  assert.equal(otherPhone.receipt, plain.receipt);
+  assert.equal(otherPhone.total, plain.total);
+  for (const field of [
+    'returnJournal', 'returnIds', 'canExchange', 'canMarkDamaged',
+    'refundReviewRequired', 'pendingRefund', 'cashStatus', 'recordedCash',
+  ]) assert.equal(otherPhone[field], undefined, field);
+  assert.equal(otherPhone.lines.length, plain.lines.length);
+  for (const line of otherPhone.lines) {
+    assert.equal(line.returnKey, undefined);
+    assert.equal(line.returnableQuantity, undefined);
+  }
+  assert.deepEqual(await onReplacement(), { ...otherPhone, refundReviewRequired: true });
   const [first, second] = await Promise.all([read(), read()]);
   assert.deepEqual(first.pendingRefund, {
     review: String(claim._id),
@@ -4041,6 +4308,11 @@ test('handset receipts flag an interrupted damaged cash refund without offering 
   ]) {
     await change(mismatch);
     assert.deepEqual(await read(), plain);
+    // An invalid amount still warrants a warning, never a suggested payout.
+    assert.deepEqual(
+      await onReplacement(),
+      mismatch.amount ? { ...otherPhone, refundReviewRequired: true } : otherPhone
+    );
   }
   // A damaged or incomplete amount is never proof that a refund settled.
   for (const amount of [0, -1, 10.501, 99, '10.50', null, NaN]) {
@@ -4156,6 +4428,22 @@ test('authenticated handset only reconciles a committed cash refund once after a
   const logs = await db.collection('stocklogs').countDocuments();
   const drawers = await db.collection('cashregister').find().toArray();
   assert.equal(recorded.return_refund_transactions.length, 1);
+  // The same cashier may reopen this bill on a replacement phone after a lost reply.
+  const replacementPhone = async (actor, cashRecovery = '1') =>
+    (await mobile.receipts({
+      ...req,
+      user: actor,
+      handsetDevice: 'new-mobile-device',
+      query: { q: paid.receipt, digital: '1', cashRecovery },
+    })).receipts[0];
+  const actor = await users.findOne({ _id: user._id });
+  const originalReceipt = await replacementPhone(actor, '0');
+  assert.equal(originalReceipt.receipt, paid.receipt);
+  assert.equal(originalReceipt.refundReviewRequired, undefined);
+  assert.deepEqual(await replacementPhone(actor), { ...originalReceipt, refundReviewRequired: true });
+  const restricted = { ...actor, usertype: 'staff', access: { sales: { read: true } } };
+  assert.deepEqual(await replacementPhone(restricted), originalReceipt);
+  assert.deepEqual(await bills.findOne(key), recorded);
   const legacy = await call('/mobile/v1/receipts?q=QA-RETURN-052&digital=1');
   assert.equal(legacy.data.receipts[0].returnJournal, undefined);
   const status = async () =>
@@ -4195,6 +4483,158 @@ test('authenticated handset only reconciles a committed cash refund once after a
     { returnId: 'RFS' + new ObjectId() }, { review }, { destination: 'original' }, { replacement: {} },
   ]) assert.equal((await check(fields)).status, 409);
   assert.deepEqual(await reviews.findOne({ _id: claim._id }), claim);
+  // A matching return amount cannot establish how much cash was actually paid.
+  // A second posting for the other unit must fit the same original tender.
+  const secondReturn = (amount, detailAmount = amount) => {
+    const object = new ObjectId();
+    const id = 'RFS' + object;
+    const detail = recorded.items_return[0].returnArray;
+    return {
+      items: [],
+      return_refund_transactions: [
+        ...recorded.return_refund_transactions,
+        {
+          ...recorded.return_refund_transactions[0],
+          mobile_review_id: String(new ObjectId()), return_obj_id: object, return_id: id, amount,
+        },
+      ],
+      items_return: [
+        ...recorded.items_return,
+        { returnArray: {
+          ...detail, returnId: id, returnObjId: object, itemsTotalAmount: detailAmount,
+          returnValue: detail.returnValue.map((line) => ({ ...line, return_id: id })),
+        } },
+      ],
+    };
+  };
+  // The amount and individual posting can agree even when the same unit is
+  // still on the bill or a second posting reuses it.
+  const verifyQuantityConflicts = async () => {
+    const saved = await reviews.findOne({ _id: claim._id });
+    const journalStore = db.collection('mobile_sales');
+    const journalKey = { _id: journal._id };
+    // The original handset basket and the priced journal must describe the same units.
+    for (const fields of [
+      { 'sale.cart.lines.0.quantity': 1 },
+      { 'sale.cart.lines.0.quantityScale': 1000 },
+      { 'sale.cart.lines.0.price': 999 },
+      { 'lines.0.price': 999 },
+      { 'sale.cart.lines.0.itemId': String(new ObjectId()) },
+      { 'sale.cart.lines.0.id': crypto.randomUUID() },
+      { 'sale.cart.lines': [] },
+    ]) {
+      await journalStore.updateOne(journalKey, { $set: fields });
+      try {
+        const held = await status();
+        assert.equal((await check()).status, 409, JSON.stringify(fields));
+        assert.equal((await confirm()).status, 409);
+        assert.equal(held.refundReviewRequired, true);
+        for (const field of ['returnJournal', 'cashStatus', 'recordedCash', 'returnIds'])
+          assert.equal(held[field], undefined);
+        assert.deepEqual(await reviews.findOne({ _id: claim._id }), saved);
+        assert.deepEqual(await bills.findOne(key), recorded);
+        assert.equal(await stock(), opening);
+        assert.equal(await db.collection('stocklogs').countDocuments(), logs);
+        assert.deepEqual(await db.collection('cashregister').find().toArray(), drawers);
+      } finally {
+        await journalStore.replaceOne(journalKey, journal);
+      }
+    }
+    const duplicate = secondReturn(10.5);
+    for (const patch of [
+      { 'items.0.item_quantity': 2 },
+      { 'items.0.item_quantity': 0 },
+      { 'items.0.item_quantity': '1' },
+      { 'items.0.item_quantity': 1.001 },
+      { ...duplicate, items: recorded.items },
+    ]) {
+      await bills.updateOne(key, { $set: patch });
+      const conflicting = await bills.findOne(key);
+      const held = await status();
+      assert.equal((await check()).status, 409, JSON.stringify(patch));
+      assert.equal((await confirm()).status, 409);
+      assert.equal(held.refundReviewRequired, true);
+      for (const field of ['returnJournal', 'cashStatus', 'recordedCash', 'returnIds'])
+        assert.equal(held[field], undefined);
+      assert.deepEqual(await reviews.findOne({ _id: claim._id }), saved);
+      assert.deepEqual(await bills.findOne(key), conflicting);
+      assert.equal(await stock(), opening);
+      assert.equal(await db.collection('stocklogs').countDocuments(), logs);
+      assert.deepEqual(await db.collection('cashregister').find().toArray(), drawers);
+      await bills.replaceOne(key, recorded);
+    }
+  };
+  await verifyQuantityConflicts();
+  // A valid second unit and a weighed line must still reconcile. This is a
+  // status-only fixture: the changed quantities do not post any return.
+  await bills.updateOne(key, { $set: secondReturn(10.5) });
+  assert.deepEqual((await status()).cashStatus, recoverable.cashStatus);
+  await bills.replaceOne(key, recorded);
+  const journalKey = { _id: journal._id };
+  const journalStore = db.collection('mobile_sales');
+  await journalStore.updateOne(journalKey, { $set: {
+    'lines.0.quantityScale': 1000, 'lines.0.quantity': 0.3,
+    'sale.cart.lines.0.quantityScale': 1000, 'sale.cart.lines.0.quantity': 0.3,
+  } });
+  await reviews.updateOne({ _id: claim._id }, { $set: { 'payload.items_return.0.item_quantity': 0.1 } });
+  await bills.updateOne(key, { $set: {
+    'items.0.item_quantity': 0.2,
+    'items_return.0.returnArray.returnValue.0.item_quantity': 0.1,
+  } });
+  assert.deepEqual((await status()).cashStatus, recoverable.cashStatus);
+  await bills.updateOne(key, { $set: { 'items.0.item_quantity': 0.201 } });
+  assert.equal((await status()).refundReviewRequired, true);
+  assert.equal((await check()).status, 409);
+  await journalStore.replaceOne(journalKey, journal);
+  await reviews.replaceOne({ _id: claim._id }, claim);
+  await bills.replaceOne(key, recorded);
+  const verifyPaymentConflicts = async () => {
+    const payments = db.collection('mobile_sales');
+    const savedReview = await reviews.findOne({ _id: claim._id });
+    for (const [collection, original, patch] of [
+      [bills, recorded, secondReturn(10.51)],
+      [bills, recorded, secondReturn(10.5, 10.51)],
+      [bills, recorded, secondReturn(-1)],
+      [bills, recorded, secondReturn(10.499)],
+      [bills, recorded, secondReturn('10.50')],
+      [bills, recorded, { items_return: secondReturn(10.5).items_return }],
+      [bills, recorded, { return_refund_transactions: secondReturn(10.5).return_refund_transactions }],
+      [bills, recorded, { paid_amount: 20.99 }],
+      [bills, recorded, { sales_total: 20.99 }],
+      [bills, recorded, { paid_amount: '21' }],
+      [bills, recorded, { multi_payment: { Cash: 20, Upi: 1 } }],
+      [payments, journal, { 'sale.payment.received': 2499 }],
+      [payments, journal, { 'sale.payment.change': 401 }],
+      [payments, journal, { 'sale.total': 2099, 'sale.payment.change': 401 }],
+    ]) {
+      const id = { _id: original._id };
+      await collection.updateOne(id, { $set: patch });
+      const conflicting = await collection.findOne(id);
+      const held = await status();
+      assert.equal((await check()).status, 409, JSON.stringify(patch));
+      assert.equal(held.refundReviewRequired, true, JSON.stringify(patch));
+      for (const field of ['cashStatus', 'returnJournal', 'pendingRefund'])
+        assert.equal(held[field], undefined);
+      // A missing second detail still leaves the first unit accounted for.
+      // An extra returned unit without a matching decrease in remaining stock does not.
+      if (savedReview.state === 'complete' && patch.return_refund_transactions) {
+        assert.deepEqual(held.recordedCash, [{ returnId: reference, amount: 1050 }]);
+        assert.deepEqual(held.returnIds, [reference]);
+      } else {
+        assert.equal(held.recordedCash, undefined);
+        assert.equal(held.returnIds, undefined);
+      }
+      assert.equal((await confirm()).status, 409);
+      assert.deepEqual(await reviews.findOne({ _id: claim._id }), savedReview);
+      assert.deepEqual(await collection.findOne(id), conflicting);
+      assert.equal(await stock(), opening);
+      assert.equal(await db.collection('stocklogs').countDocuments(), logs);
+      assert.deepEqual(await db.collection('cashregister').find().toArray(), drawers);
+      await collection.replaceOne(id, original);
+    }
+  };
+  await verifyPaymentConflicts();
+  assert.deepEqual(await status(), recoverable);
   const cashier = await users.findOne({ _id: user._id });
   for (const restriction of [{ 'access.pos.refund_max_amount': 10 }, { 'access.pos.refund': false }]) {
     await users.updateOne({ _id: user._id }, { $set: { usertype: 'custom', ...restriction } });
@@ -4318,6 +4758,16 @@ test('authenticated handset only reconciles a committed cash refund once after a
   const claimKey = { _id: claim._id };
   // A status read must not replace an existing result, even on a processing row.
   const posted = { review, amount: 1050, returnId: reference };
+  // Current handset claims include the saved allocation and can also be
+  // confirmed through the general return handler.
+  await reviews.updateOne(claimKey, { $set: { recovery: plan, transfer: null } });
+  await verifyPaymentConflicts();
+  await reviews.updateOne(claimKey, {
+    $set: { state: 'complete', outcome: posted },
+    $unset: { payload: 1, recovery: 1 },
+  });
+  await verifyPaymentConflicts();
+  await reviews.replaceOne(claimKey, claim);
   for (const outcome of [
     { ...posted, amount: 1049 },
     { ...posted, returnId: 'RFS' + String(new ObjectId()) },
@@ -4458,6 +4908,7 @@ test('authenticated handset only reconciles a committed cash refund once after a
   await db.collection('mobile_sales').updateOne({ _id: journal._id }, { $unset: { drawer: 1 } });
   assert.deepEqual((await status()).returnIds, resolved.returnIds);
   const complete = await reviews.findOne({ _id: claim._id });
+  await verifyQuantityConflicts();
   // Earlier servers finalized cash refunds by retiring the draft selection.
   // Only the exact saved outcome and matching journal/ledger may prove a replay.
   await reviews.updateOne({ _id: claim._id }, { $unset: { payload: 1 } });
@@ -4465,6 +4916,12 @@ test('authenticated handset only reconciles a committed cash refund once after a
   assert.deepEqual((await status()).returnIds, resolved.returnIds);
   assert.deepEqual((await confirm()).data, first.data);
   assert.deepEqual(await reviews.findOne({ _id: claim._id }), archived);
+  await verifyPaymentConflicts();
+  await bills.updateOne(key, { $set: secondReturn(10.5) });
+  assert.equal((await check()).status, 200);
+  assert.deepEqual((await confirm()).data, first.data);
+  assert.deepEqual((await status()).returnIds, resolved.returnIds);
+  await bills.replaceOne(key, recorded);
   // A completed review with a conflicting posting must not disappear silently.
   for (const patch of [
     { 'outcome.amount': 1049 },

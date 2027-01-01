@@ -1304,20 +1304,24 @@ async function searchCustomers(req) {
 }
 // The journal retains the original purchase. The scoped till bill retains only
 // units still held by the buyer, including after an exchange or a damaged return.
-function receiptLines(row, allowedToReturn) {
+function receiptLines(row, allowedToReturn, fixed3) {
   const remaining = new Map();
   const items = quickLine.identify(row._id, row.remainingItems || []);
   const lines = row.lines || row.sale.cart.lines;
   const keys = quickLine.receiptKeys(row._id, lines, items);
   for (const item of items) {
     const key = String(item.line_id || item.item_id);
-    remaining.set(key, remaining.has(key) ? 0 : item.quantity);
+    remaining.set(key, remaining.has(key) ? 0 : item.item_quantity);
   }
   return lines.map((line, index) => {
     const key = keys[index];
     const balance = remaining.get(key);
+    const weighed = fixed3 && line.itemId && line.quantityScale === 1000;
     const quantity =
-      Number.isSafeInteger(balance) && balance > 0 && balance <= line.quantity ? balance : 0;
+      require('./mobile-amounts').validReturnQuantity(balance, weighed ? 1000 : 1) &&
+      balance <= line.quantity
+        ? balance
+        : 0;
     return {
       name: line.name,
       quantity: line.quantity,
@@ -1326,6 +1330,7 @@ function receiptLines(row, allowedToReturn) {
       ...(line.details?.receiptNote ? { receiptNote: line.details.receiptNote } : {}),
       ...(line.savings ? { itemSavings: line.savings.item, saleSavings: line.savings.sale } : {}),
       ...(!line.itemId ? { quickSale: true } : {}),
+      ...(weighed && allowedToReturn ? { quantityScale: 1000 } : {}),
       ...(allowedToReturn
         ? { returnableQuantity: quantity, ...(quantity ? { returnKey: key } : {}) }
         : {}),
@@ -1349,6 +1354,46 @@ async function pendingCashReviews(req, c, page) {
       row.serverId &&
       row._id === hash([id(c.license), id(c.branchId), req.handsetDevice, row.sale.id].join(':'))
   );
+  // A replacement phone can see the cashier's receipt, but cannot verify
+  // another device's handover. Expose only a warning from the linked bill.
+  if (req.query.cashRecovery === '1') {
+    const other = page.filter(
+      (row) => row.sale.payment.method === 'cash' && row.serverId && !owned.includes(row)
+    );
+    const unposted = new Map();
+    for (const row of other) {
+      if (row.hasRefund) row.refundReviewRequired = true;
+      else unposted.set(row._id, row);
+    }
+    if (unposted.size) {
+      const interrupted = await req.db
+        .collection('mobile_return_reviews')
+        .find(
+          {
+            license: c.license,
+            branchId: c.branchId,
+            userId: c.userId,
+            journal: { $in: [...unposted.keys()] },
+            state: 'processing',
+            transfer: null,
+            replacement: null,
+          },
+          { projection: { _id: 0, journal: 1, device: 1, 'payload.sales_id': 1 } }
+        )
+        .toArray();
+      for (const claim of interrupted) {
+        const row = unposted.get(claim.journal);
+        if (
+          row &&
+          typeof claim.device === 'string' &&
+          claim.device &&
+          claim.payload?.sales_id === id(row.serverId) &&
+          row._id === hash([id(c.license), id(c.branchId), claim.device, row.sale.id].join(':'))
+        )
+          row.refundReviewRequired = true;
+      }
+    }
+  }
   if (!owned.length) return result;
   const claims = await req.db
     .collection('mobile_return_reviews')
@@ -1483,25 +1528,22 @@ async function receipts(req) {
               _id: 0,
               sales_id: 1,
               payment_status: 1,
+              payment_mode: 1,
+              paid_amount: 1,
+              sales_total: 1,
+              multi_payment: 1,
               cashregister_id: 1,
               payment_correction_pending: 1,
               refund_reconciliation_pending: 1,
               return_refund_lock: 1,
+              'return_refund_transactions.return_id': 1,
+              'return_refund_transactions.return_obj_id': 1,
+              'return_refund_transactions.amount': 1,
+              'items_return.returnArray.returnId': 1,
+              'items_return.returnArray.returnObjId': 1,
+              'items_return.returnArray.itemsTotalAmount': 1,
               mobileReviews: '$return_refund_transactions.mobile_review_id',
-              remainingItems: {
-                $map: {
-                  input: { $ifNull: ['$items', []] },
-                  as: 'item',
-                  in: {
-                    line_id: '$$item.line_id',
-                    item_id: '$$item.item_id',
-                    item_status: '$$item.item_status',
-                    item_name: '$$item.item_name',
-                    item_price: '$$item.item_price',
-                    quantity: '$$item.item_quantity',
-                  },
-                },
-              },
+              ...require('./mobile-cash-recovery').quantityProjection,
               returnIds: {
                 $map: {
                   input: { $ifNull: ['$items_return', []] },
@@ -1509,6 +1551,7 @@ async function receipts(req) {
                   in: '$$r.returnArray.returnId',
                 },
               },
+              hasRefund: { $ne: [{ $ifNull: ['$return_refund_transactions', []] }, []] },
             },
           },
         ],
@@ -1520,8 +1563,9 @@ async function receipts(req) {
         sourceBill: { $arrayElemAt: ['$bill', 0] },
         mobileReviews: { $arrayElemAt: ['$bill.mobileReviews', 0] },
         billNumber: { $arrayElemAt: ['$bill.sales_id', 0] },
-        remainingItems: { $arrayElemAt: ['$bill.remainingItems', 0] },
+        remainingItems: { $arrayElemAt: ['$bill.items', 0] },
         returnIds: { $arrayElemAt: ['$bill.returnIds', 0] },
+        hasRefund: { $arrayElemAt: ['$bill.hasRefund', 0] },
       },
     },
   ];
@@ -1547,6 +1591,7 @@ async function receipts(req) {
     $project: {
       sale: 1,
       timeZone: 1,
+      hasRefund: 1,
       state: 1,
       policyReview: 1,
       drawer: 1,
@@ -1570,6 +1615,7 @@ async function receipts(req) {
     !unresolvedCash.has(row._id) &&
     require('./mobile-returns').ownsPayment(req, c, row) &&
     require('./mobile-returns').billAvailable(row.sourceBill) &&
+    require('./mobile-cash-recovery').consistentCashSource(row, row.sourceBill) &&
     (row.sale.payment.method === 'cash' ||
       (row.sale.payment.method === 'multiple' &&
         req.query?.cashRows === '1' &&
@@ -1683,7 +1729,10 @@ async function receipts(req) {
       canReturn(row) &&
       require('./mobile-returns').eligible(req.user, c.branch)
         ? {
-            canExchange: true,
+            canExchange: (row.remainingItems || []).some(
+              (line) => Number.isSafeInteger(line.item_quantity) && line.item_quantity > 0
+            ),
+            canMarkDamaged: require('./mobile-returns').mayMarkDamaged(req.user),
             returnJournal: row._id,
             returnIds: (row.returnIds || []).map(String),
           }
@@ -1724,7 +1773,8 @@ async function receipts(req) {
         row,
         !pending.has(row._id) &&
           canReturn(row) &&
-          require('./mobile-returns').eligible(req.user, c.branch)
+          require('./mobile-returns').eligible(req.user, c.branch),
+        req.query?.quantity === 'fixed3' && row.sale.payment.method === 'cash'
       ),
     })),
     next:

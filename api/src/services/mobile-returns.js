@@ -23,6 +23,39 @@ function eligible(user, branch) {
     branch.cash_register_enable === false
   );
 }
+function mayMarkDamaged(user) {
+  return allowed(user, 'item', 'read') && allowed(user, 'item', 'write');
+}
+// A pending review can outlive both the role and the handset assignment.
+// Re-read them under the receipt lock before permitting any posting.
+async function stillAuthorized(req, filter, row, approval) {
+  const phone = await req.db.collection('handsets').findOne(
+    {
+      device_id: req.handsetDevice,
+      user_id: String(filter.userId),
+      branch_id: String(filter.branchId),
+    },
+    { projection: { revoked: 1 } }
+  );
+  if (!phone || phone.revoked) return false;
+  const user = await req.db
+    .collection('users')
+    .findOne(
+      { _id: filter.userId, license: filter.license, activate: true },
+      { projection: { password: 0 } }
+    );
+  if (
+    !user ||
+    (String(user.branch_id) !== String(filter.branchId) &&
+      !user.branch_access?.some((b) => String(b.branch_id) === String(filter.branchId))) ||
+    (!approval && needsApproval(user, row.amount)) ||
+    (row.payload.items_return.some((line) => line.refund_condition === 'damaged') &&
+      !mayMarkDamaged(user))
+  )
+    return false;
+  const current = await mobile.context(req);
+  return eligible(user, current.branch);
+}
 function billAvailable(sale) {
   if (!sale || sale.payment_status !== 'Paid') return false;
   if (
@@ -106,7 +139,11 @@ async function preview(req) {
     payment_status: 'Paid',
     billing_transaction_id: 'mobile:' + journal,
   });
-  if (!billAvailable(sale) || (await hasUnresolvedReturn(req, filter, journal)))
+  if (
+    !billAvailable(sale) ||
+    !require('./mobile-cash-recovery').consistentCashSource(entry, sale) ||
+    (await hasUnresolvedReturn(req, filter, journal))
+  )
     fail('Check the original receipt at the till.', 409);
   if (req.body.count !== (sale.items_return || []).length)
     fail('Refresh the receipt and check previous returns.', 409);
@@ -121,7 +158,17 @@ async function preview(req) {
       remaining
     )
   );
+  const original = entry.lines || entry.sale.cart.lines;
+  const keys = quickLine.receiptKeys(journal, original, remaining);
+  const weighed = new Set();
+  if (entry.sale.payment.method === 'cash') {
+    for (const [i, source] of original.entries()) {
+      if (source.itemId && source.quantityScale === 1000) weighed.add(keys[i]);
+    }
+  }
+  const { validReturnQuantity } = require('./mobile-amounts');
   const lines = selection.map((input) => {
+    const scale = weighed.has(input?.key) ? 1000 : 1;
     const line = byKey.get(input?.key);
     if (
       !line ||
@@ -130,14 +177,20 @@ async function preview(req) {
           input.damaged ||
           !quickKeys.has(line.line_id) ||
           input.key !== line.line_id)) ||
-      !Number.isInteger(line.item_quantity) ||
-      !Number.isSafeInteger(input.quantity) ||
-      input.quantity <= 0 ||
+      !validReturnQuantity(line.item_quantity, scale) ||
+      !validReturnQuantity(input.quantity, scale) ||
       input.quantity > line.item_quantity ||
       typeof input.damaged !== 'boolean'
     )
       fail('Invalid return quantity or item.', 400);
-    if (input.damaged && !allowed(req.user, 'item')) fail('Stock permission required.', 403);
+    // The exchange path cannot retain fractional selection evidence yet.
+    // Decline before preparing a replacement or retiring an existing cash review.
+    if (
+      req.body.replacement !== undefined &&
+      (!Number.isSafeInteger(line.item_quantity) || !Number.isSafeInteger(input.quantity))
+    )
+      fail('Review weighed exchanges at the till.', 409);
+    if (input.damaged && !mayMarkDamaged(req.user)) fail('Stock permission required.', 403);
     byKey.delete(input.key);
     return {
       ...line,
@@ -162,7 +215,8 @@ async function preview(req) {
     !version ||
     !Number.isSafeInteger(minor) ||
     minor <= 0 ||
-    minor > entry.sale.total
+    minor > entry.sale.total ||
+    !require('./mobile-cash-recovery').consistentCashSource(entry, sale, minor)
   )
     fail('Review amount at the till.', 409);
   const transfer = await digital.plan(req, entry, sale, minor);
@@ -184,6 +238,7 @@ async function preview(req) {
     device: req.handsetDevice,
     journal,
     payload,
+    ...(weighed.size ? { weighedReceipt: true } : {}),
     transfer,
     ...(replacement ? { replacement } : {}),
     amount,
@@ -276,11 +331,17 @@ async function confirm(req, deps = {}) {
           'items.item_status': 1,
           'items.item_name': 1,
           'items.item_price': 1,
+          payment_mode: 1,
+          paid_amount: 1,
+          sales_total: 1,
+          multi_payment: 1,
           return_refund_transactions: 1,
           items_return: 1,
         },
       }
     );
+    if (!require('./mobile-cash-recovery').consistentCashSource(entry, sale))
+      fail('Check the original payment at the till.', 409);
     const posted = require('./mobile-cash-recovery').recordedRefund(
       sale,
       filter,
@@ -312,7 +373,7 @@ async function confirm(req, deps = {}) {
     fail('Check refund history at the till before retrying.', 409);
   if (
     row.payload.items_return.some((l) => l.refund_condition === 'damaged') &&
-    !allowed(req.user, 'item')
+    !mayMarkDamaged(req.user)
   )
     fail('Stock permission required.', 403);
   // Match the original preview even if the replacement is repriced below.
@@ -334,9 +395,51 @@ async function confirm(req, deps = {}) {
         serverId: new ObjectId(row.payload.sales_id),
         state: 'complete',
       },
-      { projection: { 'sale.id': 1, state: 1, drawer: 1, policyReview: 1 } }
+      {
+        projection: {
+          'sale.id': 1,
+          'sale.payment': 1,
+          'sale.total': 1,
+          'sale.cart.lines': 1,
+          lines: 1,
+          state: 1,
+          drawer: 1,
+          policyReview: 1,
+        },
+      }
     );
-    return ownsPayment(req, filter, entry);
+    if (!ownsPayment(req, filter, entry) || !entry.sale.payment) return false;
+    // Repeat the tender check under the return lock before posting.
+    const bill = await req.db.collection('sales').findOne(
+      {
+        _id: new ObjectId(row.payload.sales_id),
+        license: filter.license,
+        branch_id: filter.branchId,
+        user_id: filter.userId,
+        billing_transaction_id: 'mobile:' + row.journal,
+        payment_status: 'Paid',
+      },
+      {
+        projection: {
+          payment_mode: 1,
+          paid_amount: 1,
+          sales_total: 1,
+          multi_payment: 1,
+          'return_refund_transactions.return_id': 1,
+          'return_refund_transactions.return_obj_id': 1,
+          'return_refund_transactions.amount': 1,
+          'items_return.returnArray.returnId': 1,
+          'items_return.returnArray.returnObjId': 1,
+          'items_return.returnArray.itemsTotalAmount': 1,
+          ...require('./mobile-cash-recovery').quantityProjection,
+        },
+      }
+    );
+    return require('./mobile-cash-recovery').consistentCashSource(
+      entry,
+      bill,
+      Math.round(row.amount * 100)
+    );
   };
   if (!(await sourceAvailable())) fail('Check the payment at the original till.', 409);
   if (row.replacement) {
@@ -420,7 +523,8 @@ async function confirm(req, deps = {}) {
           (await sourceAvailable()) &&
           !(await hasUnresolvedReturn(req, filter, row.journal, row._id)) &&
           row.expires > new Date() &&
-          !!(await db.findOne(processing, { projection: { _id: 1 } }));
+          !!(await db.findOne(processing, { projection: { _id: 1 } })) &&
+          (await stillAuthorized(req, filter, row, approval));
       } finally {
         if (!permitted && !postingPossible) {
           await db.updateOne(processing, { $set: { state: 'rejected' }, $unset: { recovery: 1 } });
@@ -535,6 +639,18 @@ async function finalize(req, row, deps, outcome) {
     cash: outcome.amount,
     digital: 0,
   };
+  // Archived receipts without selection evidence only reconcile whole units.
+  // Retain just the selected line identities, disposition and exact quantities.
+  const proof = row.weighedReceipt && {
+    sales_id: row.payload.sales_id,
+    items_return: row.payload.items_return.map((line) =>
+      Object.fromEntries(
+        ['item_id', 'line_id', 'item_quantity', 'refund_condition']
+          .filter((key) => Object.hasOwn(line, key))
+          .map((key) => [key, line[key]])
+      )
+    ),
+  };
   const saved = await db.updateOne(
     {
       ...identity,
@@ -550,7 +666,9 @@ async function finalize(req, row, deps, outcome) {
       transfer: null,
       replacement: null,
     },
-    { $set: { state: 'complete', outcome }, $unset: { payload: 1, recovery: 1 } }
+    proof
+      ? { $set: { state: 'complete', outcome, payload: proof }, $unset: { recovery: 1 } }
+      : { $set: { state: 'complete', outcome }, $unset: { payload: 1, recovery: 1 } }
   );
   if (!saved.modifiedCount) {
     const stored = await db.findOne({
@@ -575,4 +693,4 @@ async function finalize(req, row, deps, outcome) {
   }
   return outcome;
 }
-module.exports = { eligible, billAvailable, ownsPayment, preview, confirm };
+module.exports = { eligible, billAvailable, ownsPayment, mayMarkDamaged, preview, confirm };

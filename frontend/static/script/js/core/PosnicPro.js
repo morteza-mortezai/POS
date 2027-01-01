@@ -7093,7 +7093,71 @@ PosnicPro.gstreadiness = {
         $('.page-title-box,#gstreadiness_new').show();
         $('#v-pills-report-tab').addClass('active');
         $('#v-pills-report').addClass('show active');
+        PosnicPro.gstreadiness.offlineInvoice();
         PosnicPro.gstreadiness.run();
+    },
+    offlineInvoice: function () {
+        var view = PosnicPro.gstreadiness, generation = view.offlineGeneration = (view.offlineGeneration || 0) + 1;
+        var enabled = !!(PosnicPro.userACL?.report?.read && PosnicPro.userACL?.sales?.read);
+        $('#offline-invoice').prop('hidden',!enabled);
+        var number = $('#offline-invoice-no'), result = $('#offline-invoice-result');
+        var fields = $('#offline-invoice-fields'), save = $('#offline-invoice-save');
+        var windowBox = $('#offline-invoice-window'), revision, request = 0;
+        var labels = { legal_name:'Seller legal name', store_address:'Seller address', city:'Seller city', state:'Seller state', pincode:'Seller PIN',
+            customer_legal_name:'Buyer legal name', customer_address:'Buyer address', customer_city:'Buyer city', customer_state:'Buyer state', customer_pincode:'Buyer PIN' };
+        function reset() {
+            request++; revision = null; fields.empty(); result.empty(); save.prop('hidden',true);
+        }
+        function check(confirm) {
+            var token = ++request, branch = PosnicPro.local.get('branch_id_set');
+            var corrections = {};
+            if (confirm) fields.find('input').each(function () { corrections[this.name] = this.value; });
+            result.text('Checking saved invoice…');
+            save.prop('hidden',true);
+            PosnicPro.post({url:'sales/offlineInvoice',quietStatuses:[403,404],data:JSON.stringify({prepareOffline:true,number:number.val().trim(),confirm:confirm,
+                revision:revision,corrections:corrections,windowApplies:windowBox.prop('checked')})},function (response) {
+                if (generation !== view.offlineGeneration || token !== request || branch !== PosnicPro.local.get('branch_id_set')) return;
+                var data = response.data;
+                fields.empty(); result.empty();
+                if (!data) { result.text(PosnicPro.i18n.t('lang_could_not_load_the_invoice','Could not load the invoice')); return; }
+                revision = data.revision;
+                (data.findings || []).forEach(function (finding) { $('<p>').text(finding.message).appendTo(result); });
+                if (data.fields) {
+                    Object.keys(labels).forEach(function (key) {
+                        var label = $('<label class="col-md-6">').text(labels[key]).appendTo(fields);
+                        $('<input class="form-control" maxlength="100">').attr('name',key).val(data.fields[key]).appendTo(label);
+                    });
+                    save.prop('hidden',false);
+                }
+                if (data.status === 'ready') result.text(PosnicPro.i18n.t('lang_ask_review_sale','Review sale') + ' · ' + data.guidance);
+                if (confirm && data.status === 'ready' && data.json) {
+                    var link = document.createElement('a');
+                    link.href = URL.createObjectURL(new Blob([data.json],{type:'application/json'}));
+                    link.download = 'invoice-' + number.val().replace(/[^a-z0-9-]/gi,'_') + '.json';
+                    link.click();
+                    setTimeout(function () { URL.revokeObjectURL(link.href); },60000);
+                }
+            },function (xhr) {
+                if (generation !== view.offlineGeneration || token !== request || branch !== PosnicPro.local.get('branch_id_set')) return;
+                reset();
+                var t = PosnicPro.i18n.t;
+                if (xhr?.status === 403 && xhr.responseJSON?.code === 'GST_OFFLINE_UNAVAILABLE') {
+                    result.text(t('lang_gst_offline_b2b','Offline B2B e-invoice') + ' · ' + t('lang_about_unavailable','Unavailable') + ' · ' + t('lang_check','Check') + ' GST');
+                } else if (xhr?.status === 403) {
+                    result.text(t('lang_you_do_not_have_permission_for_that','You do not have permission for that.'));
+                } else if (xhr?.status === 404) {
+                    result.text(t('lang_invoice_not_found','Invoice not found'));
+                } else {
+                    result.text(t('lang_could_not_load_the_invoice','Could not load the invoice'));
+                }
+            });
+        }
+        reset(); number.val(''); windowBox.prop('checked',true);
+        if (!enabled) { $('#offline-invoice-check').off('click'); save.off('click'); return; }
+        number.off('input.invoice').on('input.invoice',reset);
+        windowBox.off('change.invoice').on('change.invoice',reset);
+        $('#offline-invoice-check').off('click').on('click',function () { reset(); check(false); });
+        save.off('click').on('click',function () { check(true); });
     },
     _esc: function (s) {
         return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -7604,6 +7668,106 @@ PosnicPro.taxpayable = {
  * a period, straight off the generic endpoint. The route table dispatches
  * {module} -> PosnicPro.taxsummaryreport. */
 PosnicPro.taxsummaryreport = {
+    gstPapers: function () {
+        var self = this, root = $('#gst-papers'), month = $('#gst-period'), file = $('#gst-statement');
+        var ready = ['india','in','ind'].includes(String(PosnicPro.local.get('country_setting') || '').trim().toLowerCase());
+        root.prop('hidden', !ready);
+        var output = $('#gst-tables'), message = $('#gst-messages'), save = $('#gst-download');
+        var outlets = $('#gst-registration-wide');
+        $('#gst-outlets').prop('hidden', !$('#header_branch_switcher').length || $('#header_branch_switcher').prop('hidden'));
+        outlets.prop('checked',false);
+        function clear() {
+            self.gstToken = (self.gstToken || 0) + 1;
+            output.empty(); message.empty(); save.prop('hidden',true).off('click.gst');
+        }
+        var formatMonth = new Intl.DateTimeFormat(document.documentElement.lang || undefined,{month:'short'});
+        var fiscalLabel = [3,2].map(function (i) { return formatMonth.format(new Date(2026,i,1)); }).join('–');
+        $('#gst-fiscal-label').text(fiscalLabel);
+        file.val(''); clear();
+        if (!ready) return;
+        function section(name, data) {
+            var block = $('<details class="border-bottom py-2">').appendTo(output);
+            $('<summary>').text(name).appendTo(block);
+            block.one('toggle', function () {
+                $('<pre class="mt-2" style="max-height:24rem;overflow:auto">').text(JSON.stringify(data,null,2)).appendTo(block);
+            });
+        }
+        async function load(yearly, review) {
+            clear();
+            var request = self.gstToken, branch = PosnicPro.local.get('branch_id_set');
+            function current() { return request === self.gstToken && branch === PosnicPro.local.get('branch_id_set'); }
+            var t = PosnicPro.i18n.t;
+            function failed(xhr) {
+                if (!current()) return;
+                var hint = t('lang_desktop_retry','Try again');
+                if (xhr?.status === 403) hint = t('lang_you_do_not_have_permission_for_that','You do not have permission for that.');
+                if (xhr?.status === 409) hint = t('lang_refresh','Refresh') + ' · ' + t('lang_report','Report');
+                if (xhr?.status === 422) {
+                    hint = t('lang_check','Check') + ' · ' + t('lang_gstin','GSTIN') + ' · INR · ' + t('lang_timezone','Timezone');
+                    if (selected && !yearly) hint += ' · GSTR-2B · ' + t('lang_month','Month');
+                    if (review) hint += ' · ' + t('lang_stock_adjust_reason','Reason');
+                }
+                message.text(hint);
+            }
+            var body = {month:month.val(), yearly:yearly, review:review};
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(body.month) || Number(body.month.slice(0,4)) < 2017 || Number(body.month.slice(0,4)) > 9998) {
+                message.text(t('lang_month','Month') + ' · ' + (body.month ? '2017-9998' : t('lang_rd_required','Required')));
+                month.trigger('focus');
+                return;
+            }
+            var selected = file[0].files[0];
+            message.text(PosnicPro.i18n.t('lang_loading','Loading…'));
+            if (selected && !yearly) {
+                if (selected.size > 5242880) {
+                    message.text('GSTR-2B · JSON ≤ 5 MB');
+                    return;
+                }
+                try { body.statement = await selected.text(); } catch (_) {
+                    if (current()) message.text(t('lang_check','Check') + ' · GSTR-2B JSON');
+                    return;
+                }
+            }
+            if (!current()) return;
+            var all = outlets.prop('checked') && $('#header_branch_switcher').length && !$('#header_branch_switcher').prop('hidden');
+            PosnicPro.post({url:'sales/gstPreparation' + (all ? '?outlets=registration' : ''), quietStatuses:[403,409,422], data:JSON.stringify(body)},function (res) {
+                if (!current()) return;
+                var result = res.data;
+                if (!result || result.filingReady !== false) return failed();
+                message.text([result.scope.registrationId, result.sourceWarning, result.scopeWarning, result.disclaimer].join(' · '));
+                section('GSTR-1',result.gstr1); section('GSTR-3B',result.gstr3b);
+                section(PosnicPro.i18n.t('lang_review_title','Review'),{issues:result.issues,gaps:result.gaps,excluded:result.excluded});
+                if (result.annual) section(fiscalLabel,result.annual);
+                var rec = result.gstr2b;
+                if (rec) {
+                    section('GSTR-2B',rec);
+                    if (PosnicPro.userACL?.report?.write && rec.rows.length) {
+                        var row = $('<select class="form-control my-2">').appendTo(output);
+                        rec.rows.forEach(function (entry) {
+                            $('<option>').val(entry.key).text(entry.status + ' · ' + entry.key).appendTo(row);
+                        });
+                        var choice = $('<select class="form-control mb-2">').appendTo(output);
+                        $('<option>').val('').text(PosnicPro.i18n.t('lang_select','Select')).appendTo(choice);
+                        result.choices.forEach(function (key) { $('<option>').val(key).text(key).appendTo(choice); });
+                        var reason = $('<input class="form-control mb-2" maxlength="500">').attr('placeholder',PosnicPro.i18n.t('lang_stock_adjust_reason','Reason')).appendTo(output);
+                        row.on('change',function () { choice.val(''); reason.val(''); });
+                        $('<button class="btn btn-primary" type="button">').text(PosnicPro.i18n.t('lang_save_title','Save')).appendTo(output).on('click',function () {
+                            if (current() && choice.val() && reason.val().trim()) load(false,{key:row.val(),choice:choice.val(),reason:reason.val(),batch:rec.batch});
+                        });
+                    }
+                }
+                save.prop('hidden',false).on('click.gst',function () {
+                    if (!current()) return;
+                    var url = URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+                    var link = document.createElement('a');
+                    link.href = url; link.download = 'GST-review-' + body.month + '.json'; link.click();
+                    setTimeout(function () { URL.revokeObjectURL(url); },1000);
+                });
+            },failed);
+        }
+        month.add(file).add(outlets).off('change.gst').on('change.gst',clear);
+        $('#gst-prepare').off('click.gst').on('click.gst',function () { load(false); });
+        $('#gst-year').off('click.gst').on('click.gst',function () { load(true); });
+    },
     _last: null,
     showDataTablePage: function () {
         PosnicPro.HideSideBarModal();
@@ -7612,6 +7776,7 @@ PosnicPro.taxsummaryreport = {
         $(".vertical-menu li a").removeClass("active");
         $('.page_loader,#osk-container').hide();
         $('.page-title-box,#taxsummaryreport_new').show();
+        PosnicPro.taxsummaryreport.gstPapers();
         $('#v-pills-report-tab').addClass('active');
         $('#v-pills-report').addClass('show active');
         var to = new Date();
@@ -7621,9 +7786,126 @@ PosnicPro.taxsummaryreport = {
         $('#taxsummary_to').val(fmt(to));
         PosnicPro.taxsummaryreport.run();
     },
+    compliance: function (from, to) {
+        var self = this;
+        var token = self.runToken = {};
+        var panel = $('#tax-pack').prop('hidden', true);
+        var status = $('#tax-pack-status').text('Reading recorded invoices and payments…');
+        var progress = $('#tax-pack-progress').empty();
+        var tables = $('#tax-pack-tables').empty();
+        var multiple = $('#header_branch_switcher').length && !$('#header_branch_switcher').prop('hidden');
+        $('#tax-pack-outlets').prop('hidden',!multiple);
+        var all = multiple && $('#tax-registration-wide').prop('checked');
+        var url = 'sales/taxCompliance?from=' + encodeURIComponent(from) + '&through=' + encodeURIComponent(to) + (all ? '&outlets=registration' : '');
+        $('#tax-registration-wide').off('change.tax').on('change.tax',function () { self.compliance(from,to); });
+        var branch = PosnicPro.local.get('branch_id_set');
+        function active() { return token === self.runToken && branch === PosnicPro.local.get('branch_id_set'); }
+        function failed() { if (active()) progress.text(PosnicPro.i18n.t('lang_desktop_retry','Try again')); }
+        function table(title, rows, keys) {
+            var section = $('<details class="mb-2">').appendTo(tables);
+            $('<summary class="py-2 font-weight-bold">').text(title + ' (' + rows.length + ')').appendTo(section);
+            if (!rows.length) return;
+            var offset = 0;
+            var search = $('<input type="search" class="form-control mb-2">').attr({'aria-label':'Search '+title, placeholder:PosnicPro.i18n.t('lang_search', 'Search ')+title}).appendTo(section);
+            var wrap = $('<div class="table-responsive">').appendTo(section);
+            var grid = $('<table class="table table-sm">').appendTo(wrap);
+            var head = $('<tr>').appendTo($('<thead>').appendTo(grid));
+            keys.forEach(function (key) { $('<th scope="col">').text(key).appendTo(head); });
+            var body = $('<tbody>').appendTo(grid);
+            var more = $('<button type="button" class="btn btn-link"><lang class="lang_tab_more">More</lang></button>').appendTo(section);
+            function show() {
+                var term = search.val().trim().toLowerCase();
+                var matches = term ? rows.filter(function (r) { return keys.some(function (key) { return String(r[key] ?? '').toLowerCase().includes(term); }); }) : rows;
+                matches.slice(offset,offset+50).forEach(function (r) {
+                    var tr = $('<tr>').appendTo(body);
+                    keys.forEach(function (key) { $('<td>').text(r[key] ?? 'Not recorded').appendTo(tr); });
+                });
+                offset += 50;
+                more.prop('hidden',offset >= matches.length);
+            }
+            more.on('click',show);
+            search.on('input',function () { offset=0; body.empty(); show(); });
+            show();
+        }
+        function download(id, fingerprint) {
+            if (!active()) return;
+            var jobUrl = 'sales/taxCompliance?job=' + encodeURIComponent(id);
+            PosnicPro.get(jobUrl, function (response) {
+                if (!active()) return;
+                var job = response.data;
+                if (!job || job.fingerprint !== fingerprint || job.state === 'failed') return failed();
+                if (job.state !== 'ready') {
+                    progress.text('Preparing file… ' + (job.bytes || 0) + ' bytes');
+                    setTimeout(function () { download(id, fingerprint); },1500);
+                    return;
+                }
+                var data = [];
+                function part(index) {
+                    if (!active()) return;
+                    if (index < job.parts) {
+                        PosnicPro.get(jobUrl + '&part=' + index, function (r) {
+                            if (!r.data || r.data.part !== index) return failed();
+                            data.push(Uint8Array.from(atob(r.data.data), function (c) { return c.charCodeAt(0); }));
+                            part(index+1);
+                        },failed);
+                        return;
+                    }
+                    var blob = new Blob(data,{type: job.format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+                    if (blob.size !== job.bytes) return failed();
+                    blob.arrayBuffer().then(function (buffer) { return crypto.subtle.digest('SHA-256',buffer); }).then(function (digest) {
+                        var actual = Array.from(new Uint8Array(digest),function (v) { return v.toString(16).padStart(2,'0'); }).join('');
+                        if (!active() || actual !== job.sha256) return failed();
+                        var link = document.createElement('a');
+                        link.href = URL.createObjectURL(blob);
+                        link.download = 'tax-' + from + '-' + to + '.' + job.format;
+                        link.click();
+                        setTimeout(function () { URL.revokeObjectURL(link.href); },60000);
+                        progress.text('File verified. SHA-256 ' + actual);
+                    }).catch(failed);
+                }
+                part(0);
+            },failed);
+        }
+        PosnicPro.get(url,function (response) {
+            if (!active()) return;
+            var r = response.data;
+            if (!r || !r.scope) { status.text(PosnicPro.i18n.t('lang_could_not_load_the_summary','Could not load the summary.')); return; }
+            status.text([r.scope.registrationId,r.scope.branchIds.length+' branch(es)',r.scope.currency,r.period.timezone,from+' – '+to,r.review,
+                r.exceptions.length+' exceptions','Observed amounts only. Check offline sync and missing sources. No automatic credit or filing.'].join(' · '));
+            panel.prop('hidden',false);
+            table('Observed amounts',Object.keys(r.observedTotals).map(function (key) {
+                return Object.assign({register:key},r.observedTotals[key]);
+            }),['register','documents','net','tax','gross']);
+            tables.children().first().prop('open',true);
+            table('Source coverage',r.coverage,['source','complete','watermark']);
+            table('Exceptions',r.exceptions,['source','sourceId','lineId','code','difference']);
+            Object.keys(r.registers).forEach(function (key) {
+                table(key,r.registers[key],['documentDate','number','party','type','net','tax','gross','sourceId','originalSourceId']);
+            });
+            table('Tax heads and adjustments',r.breakdown,['register','type','documents','gross','discount','roundOff','net','tax','igst','cgst','sgst','cess']);
+            table('HSN and supply classification',r.hsn,['register','classification','nature','hsn','unit','uqc','rate','quantity','net','tax']);
+            table('Reconciliation',r.reconciliation,['register','sourceId','gross','explained','difference']);
+            table('Cash Book movements',r.movements,['documentDate','type','category','recipient','gross','linked','sourceId']);
+            table('Excluded',r.excluded,['source','sourceId','reason']);
+            $('#tax-pack-review').off('click').prop('hidden',!PosnicPro.userACL?.report?.write).on('click',function () {
+                PosnicPro.post({url:url,data:JSON.stringify({action:'review',fingerprint:r.fingerprint})},function (res) {
+                    if (active()) progress.text('Review recorded · '+res.data.review);
+                },failed);
+            });
+            $('[data-tax-pack]').off('click').on('click',function () {
+                var format = $(this).attr('data-tax-pack');
+                progress.text('Checking source revisions…');
+                PosnicPro.post({url:url,data:JSON.stringify({format:format,fingerprint:r.fingerprint})},function (res) {
+                    if (!res.data?.id) return failed();
+                    download(res.data.id,r.fingerprint);
+                },failed);
+            });
+        },function () { if (active()) status.text(PosnicPro.i18n.t('lang_could_not_load_the_summary','Could not load the summary.')); });
+    },
     run: function () {
         var from = $('#taxsummary_from').val();
         var to = $('#taxsummary_to').val();
+        PosnicPro.taxsummaryreport.compliance(from, to);
         $('#taxsummary_body').html('<tr><td colspan="6" class="text-center text-muted"><lang class="lang_loading">Loading&hellip;</lang></td></tr>');
         $('#taxsummary_foot').html('');
         var url = 'sales/taxSummaryReportTable?starting_date=' + encodeURIComponent(from)
@@ -7635,7 +7917,8 @@ PosnicPro.taxsummaryreport = {
             var cur = PosnicPro.local.get('currencySign') || '';
             /* The GST position renders even for a range with no sales - a
                period of pure purchasing still builds credit. */
-            PosnicPro.taxsummaryreport.renderGst(d, cur);
+            // The legacy card treated all recorded purchase tax as eligible credit.
+            $('#taxsummary_gst_card').hide();
             if (!rows.length) {
                 $('#taxsummary_body').html('<tr><td colspan="6" class="text-center text-muted"><lang class="lang_no_sales_in_this_range">No sales in this range.</lang></td></tr>');
                 return;

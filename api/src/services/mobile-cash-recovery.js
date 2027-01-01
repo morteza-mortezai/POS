@@ -42,6 +42,64 @@ function handsetOwns(req, c, entry) {
     entry._id === mobile.hash([c.license, c.branchId, req.handsetDevice, entry.sale.id].join(':'))
   );
 }
+// A return posting proves the refund amount, not the original cash tender.
+// Compare the handset's minor units with the two stored bill amounts.
+function cashPaymentMatches(entry, bill) {
+  const { total, payment } = entry.sale;
+  return (
+    Number.isSafeInteger(total) &&
+    total > 0 &&
+    Number.isSafeInteger(payment.received) &&
+    payment.received >= total &&
+    payment.change === payment.received - total &&
+    bill?.paid_amount === total / 100 &&
+    bill.sales_total === total / 100 &&
+    (bill.multi_payment == null ||
+      (Array.isArray(bill.multi_payment) && bill.multi_payment.length === 0))
+  );
+}
+// Reconcile all postings on the same bill before acknowledging any one of
+// them. A valid individual posting can still exceed the remaining cash.
+function returnsFit(total, bill) {
+  const transactions = bill.return_refund_transactions;
+  const returns = bill.items_return;
+  if (
+    !Array.isArray(transactions) ||
+    !Array.isArray(returns) ||
+    transactions.length !== returns.length
+  )
+    return false;
+  const details = new Map();
+  for (const row of returns) {
+    const detail = row?.returnArray;
+    if (!detail?.returnId || details.has(detail.returnId)) return false;
+    details.set(detail.returnId, detail);
+  }
+  let remaining = total;
+  for (const tx of transactions) {
+    const detail = details.get(tx?.return_id);
+    if (
+      !detail ||
+      typeof tx.amount !== 'number' ||
+      !/^[a-f0-9]{24}$/.test(String(tx.return_obj_id))
+    )
+      return false;
+    const amount = Math.round(tx.amount * 100);
+    if (
+      !Number.isSafeInteger(amount) ||
+      amount < 0 ||
+      amount > remaining ||
+      amount / 100 !== tx.amount ||
+      detail.itemsTotalAmount !== tx.amount ||
+      String(detail.returnObjId) !== String(tx.return_obj_id) ||
+      tx.return_id !== 'RFS' + String(tx.return_obj_id)
+    )
+      return false;
+    remaining -= amount;
+    details.delete(tx.return_id);
+  }
+  return true;
+}
 function withinLimit(req, amount) {
   const cap = Number(req.user.access?.pos?.refund_max_amount ?? 0);
   return Number.isFinite(cap) && cap >= 0 && (cap === 0 || amount <= cap);
@@ -141,6 +199,7 @@ async function reconcile(req, c, review, expected) {
   const scope = receiptScope(c, entry);
   // A lost reply must never run the refund again. Only reconcile against the exact posting.
   const bill = await sales.findOne({ ...scope, return_refund_lock: { $exists: false } });
+  if (!cashPaymentMatches(entry, bill) || !returnsFit(entry.sale.total, bill)) blocked();
   const outcome = recordedRefund(bill, c, review, amount, archived ? null : row.payload, entry);
   if (
     !outcome ||
@@ -216,15 +275,37 @@ function sameSelection(expected, posted) {
   }
   return keys.size === 0;
 }
-// A retired draft has no selection to compare. Use the original handset journal
+// Even with a saved draft, reconcile the original handset journal
 // and require returned plus remaining units to account for each selected item.
-function archivedSelection(entry, bill, posted) {
-  const lines = entry?.lines ?? entry?.sale?.cart?.lines;
+function quantitiesMatch(entry, bill, posted, archived) {
+  const basket = entry?.sale?.cart?.lines;
+  const lines = entry?.lines ?? basket;
+  // Pricing maps each submitted line once, in order. Enriched names and tax
+  // facts may differ, but the original units and identities must still agree.
+  if (
+    entry?.lines != null &&
+    (!Array.isArray(basket) ||
+      !Array.isArray(lines) ||
+      lines.length !== basket.length ||
+      lines.some((line, i) => {
+        const source = basket[i];
+        return (
+          !line ||
+          !source ||
+          line.id !== source.id ||
+          line.itemId !== source.itemId ||
+          line.quantity !== source.quantity ||
+          line.price !== source.price ||
+          (line.quantityScale ?? 1) !== (source.quantityScale ?? 1)
+        );
+      }))
+  )
+    return false;
   if (!Array.isArray(lines) || !Array.isArray(bill.items)) return false;
   const quick = require('../utils/mobile-quick-line');
   const groups = [
     quick.identify(entry._id, bill.items),
-    ...bill.items_return.map((row) => row?.returnArray?.returnValue),
+    ...(bill.items_return ?? []).map((row) => row?.returnArray?.returnValue),
   ];
   const keys = quick.receiptKeys(entry._id, lines, groups.flat());
   const sold = new Map(lines.map((line, index) => [keys[index], line]));
@@ -234,21 +315,54 @@ function archivedSelection(entry, bill, posted) {
     if (!Array.isArray(group)) return false;
     for (const line of group) {
       const key = orderLine.key(line);
-      if (!Number.isSafeInteger(line.item_quantity) || line.item_quantity < 0) return false;
-      accounted.set(key, (accounted.get(key) || 0) + line.item_quantity);
+      const source = sold.get(key);
+      if (posted === null) {
+        if (!source || !key) return false;
+        if (source.itemId) {
+          if (orderLine.product(line) !== source.itemId) return false;
+        } else if (
+          line.item_id ||
+          !orderLine.id(line) ||
+          line.item_name !== source.name ||
+          Math.round(line.item_price * 100) !== source.price
+        )
+          return false;
+      }
+      const scale = archived ? 1 : (source?.quantityScale ?? 1);
+      const units = Math.round(line.item_quantity * scale);
+      const sum = (accounted.get(key) || 0) + units;
+      if (
+        (scale !== 1 && scale !== 1000) ||
+        !Number.isSafeInteger(units) ||
+        units < 0 ||
+        units / scale !== line.item_quantity ||
+        !Number.isSafeInteger(sum)
+      )
+        return false;
+      accounted.set(key, sum);
     }
+  }
+  // New cash reviews must account for the entire receipt before any posting.
+  if (posted === null) {
+    for (const [key, source] of sold) {
+      if (
+        !(source.quantity > 0) ||
+        accounted.get(key) / (source.quantityScale ?? 1) !== source.quantity
+      )
+        return false;
+    }
+    return true;
   }
   for (const line of posted) {
     const key = orderLine.key(line);
     const source = sold.get(key);
+    const scale = archived ? 1 : (source?.quantityScale ?? 1);
     if (
       !source ||
       !key ||
-      !Number.isSafeInteger(source.quantity) ||
       !stockProof(line) ||
-      !Number.isSafeInteger(line.item_quantity) ||
       line.item_quantity <= 0 ||
-      accounted.get(key) !== source.quantity
+      accounted.get(key) / scale !== source.quantity
     )
       return false;
     if (source.itemId) {
@@ -299,11 +413,9 @@ function recordedRefund(bill, c, review, amount, payload, entry) {
     return null;
   try {
     if (!detail.returnValue.every((line) => line?.return_id === tx.return_id)) return null;
-    const matchesSelection =
-      payload === null
-        ? archivedSelection(entry, bill, detail.returnValue)
-        : sameSelection(payload?.items_return, detail.returnValue);
-    if (!matchesSelection) return null;
+    const archived = payload === null;
+    if (!archived && !sameSelection(payload?.items_return, detail.returnValue)) return null;
+    if (!quantitiesMatch(entry, bill, detail.returnValue, archived)) return null;
   } catch {
     // A malformed stored line ID must not break the rest of the receipt list.
     return null;
@@ -337,6 +449,9 @@ async function offerRecovery(req, c, page, pending) {
           items_return: 1,
           return_refund_transactions: 1,
           billing_transaction_id: 1,
+          paid_amount: 1,
+          sales_total: 1,
+          multi_payment: 1,
         },
       }
     )
@@ -345,14 +460,25 @@ async function offerRecovery(req, c, page, pending) {
   for (const row of candidates) {
     const claim = pending.get(row._id);
     const bill = linked.get('mobile:' + row._id);
+    const posted = new Set(
+      Array.isArray(bill?.return_refund_transactions)
+        ? bill.return_refund_transactions.map((tx) => tx?.mobile_review_id)
+        : []
+    );
+    const linkedReview =
+      (claim && posted.has(claim.review)) ||
+      row.cashHistory?.some((saved) => posted.has(String(saved._id)));
+    const paid = bill && cashPaymentMatches(row, bill);
+    if (bill && linkedReview && (!paid || !returnsFit(row.sale.total, bill))) {
+      row.refundReviewRequired = true;
+      pending.delete(row._id);
+    }
+    // Keep independently verified postings visible when another return is
+    // disputed. A changed tender invalidates the entire receipt.
+    if (!paid) continue;
     if (row.cashHistory?.length) {
       // Completed recoveries are history only. Do not grant a new return action.
       const history = [];
-      const posted = new Set(
-        Array.isArray(bill?.return_refund_transactions)
-          ? bill.return_refund_transactions.map((tx) => tx?.mobile_review_id)
-          : []
-      );
       for (const saved of row.cashHistory) {
         // Only flag reviews independently linked by this receipt's ledger.
         if (!posted.has(String(saved._id))) continue;
@@ -395,8 +521,8 @@ async function offerRecovery(req, c, page, pending) {
         continue;
       }
     }
-    if (!claim || !withinLimit(req, claim.amount / 100)) continue;
-    const proof = recordedRefund(bill, c, claim.review, claim.amount, row.cashSelection);
+    if (row.refundReviewRequired || !claim || !withinLimit(req, claim.amount / 100)) continue;
+    const proof = recordedRefund(bill, c, claim.review, claim.amount, row.cashSelection, row);
     if (
       Object.hasOwn(row, 'cashOutcome') &&
       (!proof || !isDeepStrictEqual(row.cashOutcome, proof))
@@ -405,7 +531,10 @@ async function offerRecovery(req, c, page, pending) {
       pending.delete(row._id);
       continue;
     }
-    if (!proof) continue;
+    if (!proof) {
+      if (posted.has(claim.review)) row.refundReviewRequired = true;
+      continue;
+    }
     const ids = bill.items_return.map((r) => r?.returnArray?.returnId);
     if (ids.every(Boolean)) {
       row.recoveryIds = ids.map(String);
@@ -413,4 +542,52 @@ async function offerRecovery(req, c, page, pending) {
     }
   }
 }
-module.exports = { offerRecovery, confirm, status, recordedRefund, cashPlanMatches };
+// Other tender types have their own checks. If either side records a cash
+// sale, both sides must describe the same cash payment.
+function consistentCashSource(entry, bill, requested = 0) {
+  if (!bill || !entry?.sale?.payment) return false;
+  const cash = entry.sale.payment.method === 'cash';
+  if (bill.payment_mode !== 'Cash') return !cash;
+  if (
+    !cash ||
+    !cashPaymentMatches(entry, bill) ||
+    !Number.isSafeInteger(requested) ||
+    requested < 0 ||
+    requested > entry.sale.total
+  )
+    return false;
+  try {
+    if (!quantitiesMatch(entry, bill, null, false)) return false;
+  } catch {
+    // Malformed receipt data must not break other results in the history list.
+    return false;
+  }
+  // New bills may initialize only one of the arrays. Missing is equivalent
+  // to empty here only if neither side contains a posting.
+  const empty = (key) =>
+    !Object.hasOwn(bill, key) || (Array.isArray(bill[key]) && bill[key].length === 0);
+  if (empty('items_return') && empty('return_refund_transactions')) return true;
+  return returnsFit(entry.sale.total - requested, bill);
+}
+// Use the same receipt facts for listing and the check under the refund lock.
+const quantityProjection = {};
+for (const prefix of ['items', 'items_return.returnArray.returnValue']) {
+  for (const field of [
+    'item_id',
+    'line_id',
+    'item_status',
+    'item_name',
+    'item_price',
+    'item_quantity',
+  ])
+    quantityProjection[prefix + '.' + field] = 1;
+}
+module.exports = {
+  quantityProjection,
+  offerRecovery,
+  confirm,
+  status,
+  recordedRefund,
+  cashPlanMatches,
+  consistentCashSource,
+};
